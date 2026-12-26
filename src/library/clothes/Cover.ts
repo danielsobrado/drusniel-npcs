@@ -1,0 +1,159 @@
+import type { Figure } from '../body/Figure';
+import { legRadius } from '../body/limbs';
+import { ringPoint, type Ring, type Weights, type Zone } from '../body/MeshDraft';
+import { lerp, smooth, type Vec3 } from '../vec';
+
+/** How the garment on the trunk is cut. */
+export interface Cut {
+  readonly zone: Zone;
+  /** How far below the hip it ends, in leg lengths. Negative ends above it. */
+  readonly hem: number;
+  /** Shares of the trunk: where the collar is at the nape, and how much lower at the throat. */
+  readonly top: number;
+  readonly drop: number;
+  /** Metres it stands off the body. */
+  readonly ease: number;
+  /** How much wider it gets on the way down. */
+  readonly flare: number;
+  /** Depth of its folds in metres. */
+  readonly folds: number;
+  /** Stitched ridges round the trunk, for padding. */
+  readonly ridges?: number;
+  /** How a surface of metal is made: 1 is rings, 0 plate. */
+  readonly mail?: number;
+  /** An opening down the front with a trimmed edge. */
+  readonly open?: boolean;
+}
+
+const WAIST = 0.24;
+
+/** The outermost thing on the trunk. Belts, aprons, straps and cloaks lie on it. */
+export class Cover {
+  private readonly leg: (v: number) => number;
+  private readonly seed: number;
+
+  public constructor(private readonly figure: Figure, public readonly cut: Cut, private readonly belted: boolean) {
+    this.leg = legRadius(figure);
+    this.seed = figure.dna.seed * 23;
+  }
+
+  public y(share: number): number {
+    return this.figure.torso.y(share);
+  }
+
+  /** Height of a point so many leg lengths below the hip. */
+  public below(depth: number): number {
+    return this.figure.frame.hipY - depth * this.figure.frame.legLength;
+  }
+
+  /** Leg lengths below the hip. */
+  public depth(y: number): number {
+    return (this.figure.frame.hipY - y) / this.figure.frame.legLength;
+  }
+
+  private ring(y: number, lift: number): Ring {
+    const { torso, frame } = this.figure;
+    const share = torso.share(y);
+    const pinch = this.belted ? 0.75 * Math.exp(-(((share - WAIST) / 0.09) ** 2)) : 0;
+    const off = this.cut.ease * frame.wide * (1 - pinch) + lift;
+    const body = torso.ring(Math.max(share, 0.02), off);
+    const depth = Math.max(0, this.depth(y) + 0.02);
+    const wide = 1 + this.cut.flare * depth;
+    const legs = frame.hipX + this.leg(Math.min(1, depth)) + 0.014 * frame.wide + off;
+    const side = lerp(body.side, Math.max(body.side, legs), smooth(0.2, 0, share)) * wide;
+    // Thighs are what a skirt lies on, before and behind.
+    const thigh = this.leg(Math.min(1, depth)) * 1.1 + 0.024 * frame.wide + off;
+    const low = smooth(0.24, 0.02, share);
+    const front = lerp(body.front, Math.max(body.front, thigh - body.c[2]), low);
+    const back = lerp(body.back ?? body.front, Math.max(body.back ?? body.front, thigh + body.c[2]), low);
+    return { ...body, c: [0, y, body.c[2]], side, front: front * (1 + this.cut.flare * depth * 1.35), back: back * (1 + this.cut.flare * depth * 1.25) };
+  }
+
+  private fold(y: number, angle: number): number {
+    if (this.figure.far) return 0;
+    const depth = this.depth(y);
+    const { folds, ridges } = this.cut;
+    const { wide } = this.figure.frame;
+    const hang = smooth(-0.12, 0.45, depth);
+    const pleats = Math.sin(angle * 8 + this.seed + Math.sin(depth * 5 + this.seed) * 0.5) + 0.5 * Math.sin(angle * 13 - this.seed * 1.7);
+    const pull = Math.sin(y * 52 + Math.sin(angle * 2 + this.seed) * 2.6) * 0.3 * smooth(0.2, -0.1, depth) * (0.4 + 0.6 * Math.abs(Math.sin(angle)));
+    const quilt = ridges ? 0.0045 * wide * Math.abs(Math.sin((angle * ridges) / 2)) : 0;
+    return folds * wide * (pleats * hang + pull) + quilt;
+  }
+
+  public at(y: number, angle: number, lift = 0): Vec3 {
+    const ring = this.ring(y, lift);
+    const swell = this.figure.torso.swell(angle, Math.max(0.02, this.figure.torso.share(y)));
+    const [forward, side] = ringPoint(ring, angle, swell + this.fold(y, angle));
+    return [side, y, ring.c[2] + forward];
+  }
+
+  public weights(y: number, angle: number): Weights {
+    const { torso } = this.figure;
+    const share = torso.share(y);
+    if (share > 0.1) return torso.yoke(share, angle);
+    // A skirt goes with the thigh beside it, and before and behind with bones that follow whichever leg is out farthest.
+    const loose = smooth(-0.06, 0.12, this.depth(y));
+    const beside = Math.abs(Math.sin(angle)) ** 1.4;
+    return [['Hips', 1 - loose], [Math.sin(angle) >= 0 ? 'LeftUpLeg' : 'RightUpLeg', loose * beside], [Math.cos(angle) >= 0 ? 'SkirtFront' : 'SkirtBack', loose * (1 - beside)]];
+  }
+
+  public shade(y: number, angle: number): number {
+    const { torso } = this.figure;
+    const fold = this.fold(y, angle) / (0.02 * this.figure.frame.wide);
+    return torso.shade(torso.share(y), angle) * lerp(1, 0.86, smooth(0, 1, this.depth(y))) + Math.min(0, fold) * 0.4;
+  }
+
+  /** Where the collar is at an angle: lower at the throat. */
+  public collar(angle: number): number {
+    const front = Math.max(0, Math.cos(angle)) ** 3;
+    return this.y(this.cut.top - this.cut.drop * front);
+  }
+}
+
+const FOLD = [[-0.012, 0.3], [-0.007, 0.8]] as const;
+
+/** Draws a garment from its hem to its collar. Both ends fold in, so it has thickness. */
+export function drawCover(figure: Figure, cover: Cover, from?: number): void {
+  const { cut } = cover;
+  const bottom = from ?? cover.below(cut.hem);
+  const tall = cover.y(cut.top) - bottom;
+  const rows = figure.count(Math.max(10, (tall / figure.frame.height) * 78), 5);
+  const turned = figure.near ? FOLD.length : 0;
+  const last = rows + turned * 2;
+  const wide = figure.frame.wide;
+  figure.draft.grid({ zone: cut.zone, cols: figure.count(cut.ridges ? 56 : 48, 10), rows: last, closed: true }, (u, v) => {
+    const row = Math.round(v * last);
+    const angle = u * Math.PI * 2;
+    const inside = row < turned ? FOLD[row] : row > last - turned ? FOLD[last - row] : undefined;
+    // Rows gather at the shoulders, where the body turns most.
+    const t = 1 - (1 - Math.min(1, Math.max(0, (row - turned) / rows))) ** 1.4;
+    const y = lerp(bottom, cover.collar(angle), t);
+    const rim = Math.min(row - turned, last - turned - row) < (figure.near ? 2 : 1);
+    const seam = cut.open === true && Math.abs(Math.sin(angle / 2)) < 0.05;
+    return {
+      p: cover.at(y, angle, (inside?.[0] ?? 0) * wide), w: cover.weights(y, angle),
+      shade: cover.shade(y, angle) * (inside?.[1] ?? 1), flush: cut.mail ?? 0, edge: rim || seam ? 1 : 0
+    };
+  });
+}
+
+/** A closed band round the trunk: a belt, a collar, a hat's ribbon has its own. */
+export function band(figure: Figure, cover: Cover, zone: Zone, middle: number, tall: number, lift: number, edge = 0): void {
+  const rows = figure.far ? 2 : 4;
+  figure.draft.grid({ zone, cols: figure.count(40, 10), rows, closed: true }, (u, v) => {
+    const angle = u * Math.PI * 2;
+    const row = Math.round(v * rows);
+    const inner = row === 0 || row === rows;
+    const across = figure.far ? v : [0, 0, 0.5, 1, 1][row]!;
+    const y = middle + (across - 0.5) * tall;
+    // Flat along its height: it is as far out as the cover is anywhere under it.
+    const out = Math.max(...[0, 0.5, 1].map((k) => Math.hypot(...flat(cover.at(middle + (k - 0.5) * tall, angle)))));
+    const p = cover.at(y, angle);
+    const now = Math.hypot(...flat(p)) || 1;
+    const k = (out + (inner ? -0.004 : lift)) / now;
+    return { p: [p[0] * k, y, p[2] * k], w: cover.weights(middle, angle), shade: inner ? 0.4 : 0.95, edge };
+  });
+}
+
+const flat = (p: Vec3): [number, number] => [p[0], p[2]];

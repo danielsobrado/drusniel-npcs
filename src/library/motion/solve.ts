@@ -1,0 +1,171 @@
+import { ARM_AXIS, PALM_AXIS, SIDES, signOf, type Side } from '../rig/Frame';
+import { NPC_BONES, NPC_PARENTS } from '../rig/bones';
+import { holdTurn } from '../rig/hold';
+import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, length, lerp, multiply, nlerp, normalize, rotate, scale, sub, type Quat, type Vec3 } from '../vec';
+import type { ArmAt, FootAt, Stance, Turn } from './Stance';
+
+/** Turns of all 55 bones against their parents, and how far the hips are moved, in metres. */
+export interface NpcPose {
+  readonly turns: Float32Array;
+  readonly hip: Float32Array;
+}
+
+/** What of a body changes how it moves. */
+export interface Bearing {
+  readonly stoop: number;
+  readonly crouch: number;
+  /** Radians the arms are held off by a broad body. */
+  readonly berth: number;
+  readonly legLength: number;
+  /** Half the distance of the hip joints, in leg lengths. */
+  readonly hipX: number;
+  readonly eyes: Turn;
+  /** 0 open to 1 closed. */
+  readonly lids: number;
+}
+
+const X: Vec3 = [1, 0, 0];
+const Y: Vec3 = [0, 1, 0];
+const Z: Vec3 = [0, 0, 1];
+const UPPER = 0.53;
+const LOWER = 0.47;
+
+export const turnOf = ([nod, turn, tilt]: Turn): Quat => multiply(axisAngle(Y, turn), multiply(axisAngle(X, nod), axisAngle(Z, tilt)));
+
+/** Two bones that reach a point: which way each of them points. The joint between them goes toward `pole`. */
+function bend(target: Vec3, pole: Vec3, first: number, second: number): { upper: Vec3; lower: Vec3; toward: Vec3 } {
+  const far = clamp(length(target), Math.abs(first - second) + 0.02, (first + second) * 0.9995);
+  const way = normalize(target);
+  const toward = normalize(along(pole, way, -dot(pole, way)));
+  const cos = clamp((first * first + far * far - second * second) / (2 * first * far), -1, 1);
+  const joint = add(scale(way, first * cos), scale(toward, first * Math.sqrt(1 - cos * cos)));
+  return { upper: normalize(joint), lower: normalize(sub(scale(way, far), joint)), toward };
+}
+
+/** Turns a leg bone from hanging straight down to `way`, its knee kept toward `front`. */
+function legTurn(way: Vec3, front: Vec3): Quat {
+  const y = scale(way, -1);
+  const z = normalize(along(front, y, -dot(front, y)));
+  return fromBasis(cross(y, z), y, z);
+}
+
+/** Turns an arm bone from its rest to `way`, the inside of the elbow toward `front`. */
+function armTurn(side: Side, way: Vec3, front: Vec3): Quat {
+  const axis = ARM_AXIS[side];
+  const f = normalize(along(front, way, -dot(front, way)));
+  return multiply(fromBasis(way, f, cross(way, f)), conjugate(fromBasis(axis, Z, cross(axis, Z))));
+}
+
+/** From a stance to the turn of every bone, for one body. */
+export function solve(stance: Stance, bearing: Bearing): NpcPose {
+  const world = new Map<string, Quat>();
+  const { stoop, crouch, berth } = bearing;
+  const root: Quat = [0, 0, 0, 1];
+  world.set('Root', root);
+  const hips = turnOf([stance.hipTurn[0] + stoop * 0.12 + crouch * 0.2, stance.hipTurn[1], stance.hipTurn[2]]);
+  const [nod, turn, tilt] = stance.chest;
+  const chest = turnOf([nod + stoop * 0.7 + crouch * 0.55, turn, tilt]);
+  world.set('Hips', hips);
+  world.set('Spine', nlerp(hips, chest, 0.3));
+  world.set('Spine1', nlerp(hips, chest, 0.65));
+  world.set('Spine2', chest);
+  // The head stays level: it takes back what the trunk leans, but not all of a bent back.
+  const bowed = nod * 0.12 + stoop * 0.26;
+  const head = turnOf([stance.head[0] + bowed, stance.head[1], stance.head[2]]);
+  world.set('Neck', nlerp(chest, head, 0.42));
+  world.set('Head', head);
+  world.set('Jaw', multiply(head, axisAngle(X, (stance.jaw ?? 0) * 0.17)));
+  const eyes = turnOf(bearing.eyes);
+  for (const side of SIDES) {
+    world.set(`${side}Eye`, multiply(head, eyes));
+    world.set(`${side}Lid`, multiply(head, axisAngle(X, bearing.lids * 0.86 + bearing.eyes[0] * 0.5)));
+  }
+
+  const hip: Vec3 = [stance.hip[0], stance.hip[1] - crouch * 0.42, stance.hip[2] - crouch * 0.12 - stoop * 0.05];
+  let [ahead, behind] = [0.02, 0.02];
+  for (const side of SIDES) {
+    const { upper } = leg(world, side, stance.feet[side], hip, hips, bearing);
+    const swing = Math.atan2(upper[2], -upper[1]);
+    ahead = Math.max(ahead, swing);
+    behind = Math.max(behind, -swing);
+    arm(world, side, stance.arms[side], chest, berth, stoop);
+  }
+  const wind = stance.wind ?? 0;
+  world.set('SkirtFront', axisAngle(X, -ahead * 0.92));
+  world.set('SkirtBack', axisAngle(X, behind * 0.8 + wind * 0.1));
+  // A cloak hangs from the shoulders, straight down whatever the back does.
+  world.set('Cape1', nlerp(chest, axisAngle(X, wind * 0.35 + behind * 0.1), 0.6));
+  world.set('Cape2', axisAngle(X, wind * 0.62 + behind * 0.32));
+  world.set('Cape3', axisAngle(X, wind * 0.8 + behind * 0.5));
+
+  const turns = new Float32Array(NPC_BONES.length * 4);
+  NPC_BONES.forEach((name, bone) => {
+    const parent = NPC_PARENTS[bone] as number;
+    const own = world.get(name) ?? root;
+    turns.set(parent < 0 ? own : multiply(conjugate(world.get(NPC_BONES[parent] as string) ?? root), own), bone * 4);
+  });
+  return { turns, hip: Float32Array.from(hip, (value) => value * bearing.legLength) };
+}
+
+function leg(world: Map<string, Quat>, side: Side, foot: FootAt, hip: Vec3, hips: Quat, { hipX }: Bearing): { upper: Vec3 } {
+  const sign = signOf(side);
+  const joint = sub(rotate(hips, [hipX * sign, 0, 0]), [hipX * sign, 0, 0]);
+  const target = sub(add([foot.at[0] * sign, foot.at[1] - 1, foot.at[2]], [0, 0, 0]), add(hip, joint));
+  const out = foot.out * sign;
+  const front: Vec3 = normalize([Math.sin(out) * 1.1, 0, 1]);
+  const { upper, lower } = bend(target, front, 0.5, 0.5);
+  world.set(`${side}UpLeg`, legTurn(upper, front));
+  world.set(`${side}Leg`, legTurn(lower, front));
+  const flat = axisAngle(Y, out);
+  world.set(`${side}Foot`, multiply(flat, axisAngle(X, foot.pitch)));
+  // Toes stay flat on the ground while the heel comes up.
+  world.set(`${side}ToeBase`, multiply(flat, axisAngle(X, Math.min(foot.pitch, 0) + Math.max(0, foot.pitch) * 0.2)));
+  return { upper };
+}
+
+function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth: number, stoop: number): void {
+  const sign = signOf(side);
+  const hangs = clamp(-at.reach[1]);
+  const mirrored = (v: Vec3): Vec3 => [v[0] * sign, v[1], v[2]];
+  // Arms that hang go straight down from a bent back.
+  const base = nlerp(chest, turnOf([0, 0, 0]), at.grasp === 'free' ? stoop * 0.6 : 0);
+  const reach = rotate(base, mirrored([at.reach[0] + berth * hangs, at.reach[1], at.reach[2]]));
+  const { upper, lower, toward } = bend(reach, rotate(base, mirrored(at.pole)), UPPER, LOWER);
+  const front = scale(toward, -1);
+  const upperTurn = armTurn(side, upper, front);
+  const lowerFront = normalize(sub(scale(front, dot(upper, lower)), scale(upper, dot(front, lower))));
+  const lowerTurn = armTurn(side, lower, lowerFront);
+  world.set(`${side}Shoulder`, multiply(chest, axisAngle(Z, sign * clamp(at.reach[1] + 0.35, 0, 0.6) * 0.5)));
+  world.set(`${side}Arm`, upperTurn);
+  world.set(`${side}ForeArm`, lowerTurn);
+  let hand = lowerTurn;
+  if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2])), holdTurn(side));
+  else if (at.grasp === 'swing') hand = multiply(lowerTurn, multiply(conjugate(armTurn(side, Z, Y)), holdTurn(side)));
+  else if (at.grasp === 'flat') hand = multiply(chest, flatHand(side));
+  world.set(`${side}Hand`, hand);
+  world.set(`${side}ForeArmTwist`, nlerp(lowerTurn, hand, 0.55));
+  fingers(world, side, hand, at.curl);
+}
+
+/** A hand laid against the other, its fingers up. */
+function flatHand(side: Side): Quat {
+  const up = normalize([-0.04 * signOf(side), 0.86, 0.5]);
+  const inward: Vec3 = normalize(along([-signOf(side), 0, 0], up, -(-signOf(side) * up[0])));
+  const rest = fromBasis(ARM_AXIS[side], PALM_AXIS[side], cross(ARM_AXIS[side], PALM_AXIS[side]));
+  return multiply(fromBasis(up, inward, cross(up, inward)), conjugate(rest));
+}
+
+function fingers(world: Map<string, Quat>, side: Side, hand: Quat, curl: number): void {
+  const axis = normalize(cross(ARM_AXIS[side], PALM_AXIS[side]));
+  ['Index', 'Middle', 'Ring', 'Pinky'].forEach((name, i) => {
+    const own = clamp(curl + (curl < 0.7 ? i * 0.045 : 0));
+    const first = multiply(hand, axisAngle(axis, own * 1.35));
+    world.set(`${side}Hand${name}1`, first);
+    world.set(`${side}Hand${name}2`, multiply(first, axisAngle(axis, own * 1.7)));
+  });
+  const across = normalize(add(ARM_AXIS[side], scale(axis, 0.6)));
+  const inward = signOf(side) * lerp(0.1, 0.75, curl);
+  const thumb = multiply(hand, multiply(axisAngle(across, -inward), axisAngle(axis, curl * 0.35)));
+  world.set(`${side}HandThumb1`, thumb);
+  world.set(`${side}HandThumb2`, multiply(thumb, axisAngle(across, -inward * 0.8)));
+}

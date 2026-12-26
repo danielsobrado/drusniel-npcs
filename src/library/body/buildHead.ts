@@ -1,0 +1,207 @@
+import { add, along, clamp, lerp, mix3, normalize, profile, scale, smooth, type Vec3 } from '../vec';
+import type { Figure } from './Figure';
+import { tube, type Weights } from './MeshDraft';
+import { beardMask } from './hairline';
+import { SIDES, signOf } from '../rig/Frame';
+
+const HEAD: Weights = [['Head', 1]];
+/** Columns gather at the face. */
+const gather = (u: number): number => {
+  const t = u * 2 - 1;
+  return Math.PI * (0.52 * t + 0.48 * t * t * t);
+};
+
+/** Direction from the middle of the head: `u` round it from the nape, `v` from the throat up. */
+export function headDirection(u: number, v: number): Vec3 {
+  const turn = gather(u);
+  // Rows gather between chin and brow.
+  const rise = Math.PI * (v - 0.055 * Math.sin(v * Math.PI * 2));
+  const ring = Math.sin(rise);
+  return [Math.sin(turn) * ring, -Math.cos(rise), Math.cos(turn) * ring];
+}
+
+/** Rows of the face lie where it has most to show, as [middle, breadth, how many more] by height: lips, the base of the nose, eyes. */
+const FACE_ROWS = [[0.86, 0.07, 3.4], [1.12, 0.09, 1.7], [1.57, 0.13, 1.2]] as const;
+const ROW_SUMS = ((): number[] => {
+  const sums = [0];
+  for (let i = 0; i < 256; i += 1) {
+    const rise = ((i + 0.5) / 256) * Math.PI;
+    sums.push(sums[i]! + 1 + FACE_ROWS.reduce((all, [middle, wide, more]) => all + more * Math.exp(-(((rise - middle) / wide) ** 2)), 0));
+  }
+  return sums.map((sum) => sum / sums[256]!);
+})();
+
+function faceDirection(u: number, v: number): Vec3 {
+  let i = 0;
+  while (i < 255 && ROW_SUMS[i + 1]! < v) i += 1;
+  const rise = ((i + clamp((v - ROW_SUMS[i]!) / (ROW_SUMS[i + 1]! - ROW_SUMS[i]!))) / 256) * Math.PI;
+  const t = u * 2 - 1;
+  const turn = Math.PI * (0.36 * t + 0.64 * t * t * t);
+  return [Math.sin(turn) * Math.sin(rise), -Math.cos(rise), Math.cos(turn) * Math.sin(rise)];
+}
+
+/** The jaw takes the chin and the lower lip along when it opens. */
+export function headWeights(figure: Figure, p: Vec3): Weights {
+  const { mouthY } = figure.head.marks;
+  const jaw = smooth(mouthY + 0.004, mouthY - 0.012, p[1]) * smooth(-0.02, 0.14, p[2]) * smooth(0.3, 0.12, Math.abs(p[0]));
+  const throat = smooth(-0.4, -0.52, p[1]) * smooth(0.2, 0, p[2]);
+  return [['Head', (1 - jaw) * (1 - throat * 0.6)], ['Jaw', jaw * (1 - throat)], ['Neck', throat * 0.6]];
+}
+
+/** An old cut across brow and cheek on one side. The material shows it on those who have scars. */
+function scarOf(figure: Figure): (p: Vec3) => number {
+  const random = figure.random('scar');
+  const sign = random.next() < 0.5 ? 1 : -1;
+  const [x, slant, top, long] = [random.between(0.07, 0.17) * sign, random.between(-0.45, 0.45), random.between(-0.08, 0.2), random.between(0.14, 0.28)];
+  return (p) => {
+    if (p[2] < 0.05) return 0;
+    const down = top - p[1];
+    return smooth(0.016, 0.006, Math.abs(p[0] - x - down * slant)) * smooth(-0.02, 0.02, down) * smooth(long + 0.02, long - 0.02, down);
+  };
+}
+
+function face(figure: Figure): void {
+  const { draft, head } = figure;
+  const scar = scarOf(figure);
+  const stubble = figure.dna.hair.beard === 'stubble' ? 0.38 : 0;
+  draft.grid({ zone: 'skin', cols: figure.count(84, 14), rows: figure.count(72, 12), closed: true }, (u, v) => {
+    const p = head.cast(faceDirection(u, v));
+    return { p: head.world(p), w: headWeights(figure, p), shade: head.shade(p) * (1 - stubble * beardMask(p)), flush: head.flush(p), edge: scar(p) };
+  });
+}
+
+function neck(figure: Figure): void {
+  const { draft, torso, frame, head } = figure;
+  const top = head.world([0, -0.24, -0.075]);
+  const low = torso.ring(1.02);
+  const thick = 0.06 * frame.wide * figure.dna.body.neck;
+  // Never wider than the jaw it disappears in.
+  const jaw = 0.205 * head.wide * frame.headHeight;
+  const cords = figure.near ? 0.0035 * frame.wide * (0.4 + figure.dna.body.muscle) : 0;
+  tube(draft, {
+    zone: 'skin', cols: figure.count(26, 8), rows: figure.count(9, 2), facing: [0, 0, 1],
+    swell: (angle, v) => cords * Math.exp(-(((Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) - 0.62 - v * 0.9) / 0.2) ** 2))
+  }, (v) => {
+    const c = mix3([0, torso.y(0.96), low.c[2]], top, v);
+    // It spreads into the shoulders, as the muscles there do.
+    const wide = 0.95 + 0.62 * Math.exp(-v * 8);
+    const under = lerp(thick * wide, Math.min(thick * wide, jaw), smooth(0.25, 0.85, v));
+    return { c, front: under, side: under, w: [['Spine2', 1 - smooth(0.05, 0.4, v)], ['Neck', smooth(0.05, 0.4, v) * (1 - smooth(0.6, 1, v))], ['Head', smooth(0.6, 1, v)]], shade: lerp(0.95, 0.5, smooth(0.3, 0.9, v)) };
+  });
+}
+
+function eyes(figure: Figure): void {
+  const { draft, head, dna } = figure;
+  const { eyeX, eyeY, eyeRadius: r } = head.marks;
+  const tilt = figure.dna.race === 'human' || dna.race === 'dwarf' ? 0.02 : 0.15;
+  const open = 0.33 + dna.face.eyes * 0.2;
+  for (const side of SIDES) {
+    const sign = signOf(side);
+    const surface = head.before(eyeX * sign, eyeY);
+    const centre: Vec3 = [eyeX * sign, eyeY, surface[2] - r * 0.76];
+    if (figure.far) {
+      // A dark almond is all that is seen of an eye from there.
+      draft.grid({ zone: 'dark', cols: 2, rows: 2, inside: head.world([0, 0, 0]) }, (u, v) => {
+        const [x, y] = [(u - 0.5) * r * 1.9, (v - 0.5) * r * 1.1 * Math.sin(Math.PI * clamp(u, 0.12, 0.88))];
+        const p = head.before(centre[0] + x, centre[1] + y);
+        return { p: head.world([p[0], p[1], p[2] + 0.012]), w: HEAD };
+      });
+      continue;
+    }
+    const ball = (from: number, to: number, zone: 'dark' | 'iris' | 'eye', rows: number, out = 1): void => {
+      draft.grid({ zone, cols: figure.count(20, 8), rows, closed: true, inside: head.world(centre) }, (u, v) => {
+        const a = lerp(from, to, v);
+        const turn = u * Math.PI * 2;
+        const p = add(centre, scale([Math.sin(a) * Math.cos(turn), Math.sin(a) * Math.sin(turn), Math.cos(a)], r * out));
+        return { p: head.world(p), w: [[`${side}Eye`, 1]], shade: zone === 'iris' ? lerp(1, 0.4, smooth(0.6, 1, v)) : zone === 'eye' ? lerp(0.95, 0.55, v) : 1 };
+      });
+    };
+    const iris = 0.46 + dna.face.eyes * 0.06;
+    ball(0, iris * 0.42, 'dark', 1, 1.004);
+    ball(iris * 0.42, iris, 'iris', figure.near ? 3 : 1, 1.004);
+    ball(iris, 1.75, 'eye', figure.count(7, 3));
+    for (const upper of [true, false]) {
+      draft.grid({ zone: 'skin', cols: figure.count(16, 6), rows: figure.count(9, 3), inside: head.world(centre) }, (u, v) => {
+        const a = lerp(-1.32, 1.32, u);
+        const lid = open * Math.cos(a * 1.16) ** 0.8 + tilt * Math.sin(a) * sign;
+        const edge = upper ? lid : -open * 0.72 * Math.cos(a * 1.16) + tilt * Math.sin(a) * sign;
+        const b = upper ? lerp(edge, 1.9, v) : lerp(-1.9, edge, v);
+        const rim = upper ? v : 1 - v;
+        const thick = 1.07 + smooth(0, 0.3, rim) * 0.05;
+        const p = add(centre, scale([Math.sin(a), Math.cos(a) * Math.sin(b), Math.cos(a) * Math.cos(b)], r * thick));
+        return { p: head.world(p), w: [[upper ? `${side}Lid` : 'Head', 1]], shade: upper ? lerp(0.2, 0.92, smooth(0, 0.22, rim)) : lerp(0.72, 1, smooth(0, 0.3, rim)), flush: 0.06 };
+      });
+    }
+  }
+}
+
+function brows(figure: Figure): void {
+  if (figure.far) return;
+  const { draft, head, dna } = figure;
+  const { eyeX } = head.marks;
+  const thick = 0.007 + dna.hair.brows * 0.012;
+  const angry = dna.face.brow * 0.028;
+  for (const side of SIDES) {
+    const sign = signOf(side);
+    tube(draft, { zone: 'hair', cols: 6, rows: figure.count(9, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
+      const x = lerp(eyeX * 0.42, eyeX * 1.62, v);
+      const y = 0.092 - angry * (1 - v) + Math.sin(v * Math.PI * 0.8) * 0.02 - v * v * 0.03;
+      const p = head.before(x * sign, y);
+      const taper = Math.sin(Math.PI * clamp(v * 0.86 + 0.13)) ** 0.6;
+      return { c: head.world(along(p, head.normal(p), thick * 0.12)), front: thick * taper * head.frame.headHeight, side: thick * 0.6 * taper * head.frame.headHeight, w: HEAD };
+    });
+  }
+}
+
+function ears(figure: Figure): void {
+  const { draft, head, dna } = figure;
+  const { ears: long, earSpread } = dna.face;
+  if (figure.far && long < 0.2) return;
+  const h = head.frame.headHeight;
+  for (const side of SIDES) {
+    const sign = signOf(side);
+    const root = head.cast(normalize([0.93 * sign, -0.1, -0.12]));
+    const out = normalize([lerp(0.32, 1, earSpread) * sign, lerp(0.75, 0.28, earSpread), lerp(-0.62, -0.34, earSpread)]);
+    const reach = 0.02 + long * 0.66;
+    const path = (v: number): Vec3 => {
+      const low: Vec3 = [root[0] - 0.012 * sign, root[1] - 0.075, root[2]];
+      const lift = add(low, [0.035 * sign * Math.sin(v * Math.PI * 0.75), 0.19 * v * (1 - long * 0.42), -0.035 * v]);
+      return along(lift, out, reach * v ** 1.35);
+    };
+    // Half width in the plane of the ear, from the lobe to the tip.
+    const width = profile([[0, 0.018], [0.2, 0.05], [0.5, 0.066 + long * 0.02], [0.78, 0.05 - long * 0.012], [1, 0.022 - long * 0.018]]);
+    tube(draft, {
+      zone: 'skin', cols: figure.count(14, 6), rows: figure.count(14, 4), facing: normalize([0.45 * sign * (1 - earSpread), 0, 1]), caps: ['round', 'round'],
+      swell: (angle, v) => {
+        // The bowl: the outer side sinks in behind the rim.
+        const outer = Math.sin(angle) * sign;
+        return figure.near && outer * (out[1] > 0 ? -1 : 1) > 0 ? -0.0075 * h * Math.sin(Math.PI * clamp(v * 1.05)) * Math.abs(Math.sin(angle)) : 0;
+      }
+    }, (v) => ({ c: head.world(path(v)), front: width(v)[0]! * h, side: 0.0155 * h * (1 - v * 0.45), w: HEAD, shade: 0.92 }));
+  }
+}
+
+function tusks(figure: Figure): void {
+  const { draft, head, dna } = figure;
+  if (dna.face.tusks < 0.08 || figure.far) return;
+  const h = head.frame.headHeight;
+  const { mouthY, mouthHalf } = head.marks;
+  const size = dna.face.tusks;
+  for (const side of SIDES) {
+    const sign = signOf(side);
+    const root = head.before(mouthHalf * 0.72 * sign, mouthY - 0.012);
+    tube(draft, { zone: 'eye', cols: 8, rows: 5, facing: [1, 0, 0], caps: ['open', 'round'] }, (v) => ({
+      c: head.world([root[0] + 0.018 * sign * v, root[1] - 0.012 + (0.03 + size * 0.085) * v, root[2] - 0.012 + 0.03 * Math.sin(v * 2)]),
+      front: (0.009 + size * 0.009) * h * (1 - v * 0.85), side: (0.009 + size * 0.009) * h * (1 - v * 0.85), w: [['Jaw', 1]], shade: lerp(0.6, 0.95, v)
+    }));
+  }
+}
+
+export function buildHead(figure: Figure): void {
+  face(figure);
+  neck(figure);
+  eyes(figure);
+  brows(figure);
+  ears(figure);
+  tusks(figure);
+}

@@ -1,0 +1,24 @@
+import type { NpcMesh } from './NpcMesh';
+import type { NpcLevel } from './rig/bones';
+
+export interface NpcRequest {
+  readonly id: number;
+  /** Text of `serializeNpcRecipe`. */
+  readonly recipe: string;
+  readonly levels: readonly NpcLevel[];
+  /** Whether the movements are wanted as matrices, for a crowd. */
+  readonly motion: boolean;
+}
+
+export interface NpcParts {
+  readonly meshes: readonly NpcMesh[];
+  readonly motion: Float32Array | null;
+}
+
+export type NpcReply = ({ readonly id: number } & NpcParts) | { readonly id: number; readonly error: string };
+
+/** Buffers that change hands instead of being copied. */
+export const npcTransferables = ({ meshes, motion }: NpcParts): Transferable[] => [
+  ...meshes.flatMap(({ position, normal, uv, skinIndex, skinWeight, traits, index }) => [position, normal, uv, skinIndex, skinWeight, traits, index].map((list) => list.buffer as ArrayBuffer)),
+  ...(motion ? [motion.buffer as ArrayBuffer] : [])
+];

@@ -1,0 +1,30 @@
+import { add, along, conjugate, cross, fromBasis, multiply, normalize, rotate, scale, type Quat, type Vec3 } from '../vec';
+import { ARM_AXIS, PALM_AXIS, jointOf, signOf, type Frame, type Side } from './Frame';
+
+/** The way a hand points, and its palm looks, when it carries something before the body. */
+const point = (side: Side): Vec3 => normalize([-0.14 * signOf(side), 0.04, 1]);
+const palm = (side: Side): Vec3 => {
+  const way = point(side);
+  const inward: Vec3 = [-signOf(side), -0.12, 0];
+  return normalize(along(inward, way, -(inward[0] * way[0] + inward[1] * way[1] + inward[2] * way[2])));
+};
+
+/** How a hand that carries something is turned from its rest: every tool is made upright for this. */
+export function holdTurn(side: Side): Quat {
+  const rest = fromBasis(ARM_AXIS[side], PALM_AXIS[side], cross(ARM_AXIS[side], PALM_AXIS[side]));
+  const held = fromBasis(point(side), palm(side), cross(point(side), palm(side)));
+  return multiply(held, conjugate(rest));
+}
+
+/** Where a fist closes, at rest. */
+export function gripPoint(frame: Frame, side: Side): Vec3 {
+  const h = frame.handLength;
+  return add(jointOf(frame, `${side}Hand`), add(scale(ARM_AXIS[side], 0.5 * h), scale(PALM_AXIS[side], 0.17 * h)));
+}
+
+/** From a place about the grip, as it is when carried, to where it is at rest. */
+export function heldSpace(frame: Frame, side: Side): { at: (p: Vec3) => Vec3; way: (v: Vec3) => Vec3 } {
+  const back = conjugate(holdTurn(side));
+  const grip = gripPoint(frame, side);
+  return { at: (p) => add(grip, rotate(back, p)), way: (v) => rotate(back, v) };
+}

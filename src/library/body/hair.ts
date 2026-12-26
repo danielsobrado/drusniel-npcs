@@ -1,0 +1,182 @@
+import type { HairStyle } from '../catalog';
+import { add, along, clamp, lerp, normalize, smooth, type Vec3 } from '../vec';
+import { SIDES, signOf } from '../rig/Frame';
+import type { Figure } from './Figure';
+import { headDirection, headWeights } from './buildHead';
+import { away, fall, lock, tangent, type LockShape } from './Lock';
+import { beardMask, scalpMask } from './hairline';
+
+/** What a hat leaves of the hair: all, what hangs below the brim, or a rim round the face. */
+export type HairRoom = 'free' | 'brim' | 'covered';
+
+interface Style {
+  /** Thickness of the hair on the head, in heads. */
+  readonly thick: number;
+  /** Waves in it, and how many go round the head. */
+  readonly wave: number;
+  readonly waves: number;
+  /** Raises the hairline, for hair that is combed off the brow. */
+  readonly brow?: number;
+  /** Strands that hang: how many, how low their roots are and what they are like. */
+  readonly locks?: { readonly count: number; readonly from: readonly [number, number]; readonly turn: readonly [number, number]; readonly shape: LockShape };
+}
+
+const STYLES: Readonly<Record<HairStyle, Style | null>> = {
+  bald: null,
+  cropped: { thick: 0.012, wave: 0.0015, waves: 40 },
+  short: { thick: 0.042, wave: 0.008, waves: 19, locks: { count: 26, from: [0.16, 0.44], turn: [0.0, 2.7], shape: { length: 0.27, width: 0.045, thick: 0.02, gravity: 0.3, lift: 0.032 } } },
+  swept: { thick: 0.056, wave: 0.011, waves: 15, brow: 0.012, locks: { count: 24, from: [0.1, 0.4], turn: [0.35, 3.05], shape: { length: 0.4, width: 0.052, thick: 0.024, gravity: 0.35, lift: 0.036, curl: 0.2 } } },
+  bob: { thick: 0.056, wave: 0.009, waves: 18, locks: { count: 30, from: [0.12, 0.34], turn: [0.62, 3.1], shape: { length: 0.62, width: 0.064, thick: 0.03, gravity: 0.6, lift: 0.036, taper: 0.55 } } },
+  long: { thick: 0.05, wave: 0.009, waves: 18, brow: 0.01, locks: { count: 32, from: [0.1, 0.36], turn: [0.72, 3.1], shape: { length: 1.12, width: 0.068, thick: 0.03, gravity: 0.62, lift: 0.03, curl: 0.14, taper: 0.8 } } },
+  ponytail: { thick: 0.03, wave: 0.007, waves: 24, brow: 0.012 },
+  braid: { thick: 0.032, wave: 0.007, waves: 24, brow: 0.01 },
+  bun: { thick: 0.032, wave: 0.007, waves: 24, brow: 0.01 },
+  mohawk: { thick: 0.007, wave: 0, waves: 0 },
+  wild: { thick: 0.05, wave: 0.014, waves: 13, locks: { count: 34, from: [-0.02, 0.46], turn: [0.3, 3.1], shape: { length: 0.42, width: 0.05, thick: 0.026, gravity: 0.02, lift: 0.03, curl: 0.5 } } }
+};
+
+/** The hair that lies on the head: its skin, moved out where hair grows and in where it does not. */
+function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: HairRoom): void {
+  const { draft, head, dna } = figure;
+  const deep = room === 'free' ? thick * dna.hair.volume : Math.min(thick, room === 'brim' ? 0.02 : 0.012);
+  const seed = dna.seed * 20;
+  const from = 0.2;
+  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? 84 : 44, 12), rows: figure.count(28, 6), closed: true }, (u, v) => {
+    const direction = headDirection(u, lerp(from, 1, v));
+    const p = head.cast(direction);
+    const turn = Math.atan2(p[0], p[2]);
+    // No hairline is drawn with a compass.
+    const grown = scalpMask(p, brow + (figure.far ? 0 : 0.006 * Math.sin(turn * 29 + seed) + 0.008 * Math.sin(turn * 11 - seed)));
+    // Strands run from a whorl behind the crown, so ridges are counted round it.
+    const round = Math.atan2(p[0], p[2] + 0.1);
+    const ridge = figure.far ? 0 : wave * Math.sin(round * waves + Math.sin(p[1] * 9 + seed) * 1.3) * smooth(0.5, 0.32, p[1]);
+    const lift = grown * (deep + (room === 'free' ? ridge : ridge * 0.25)) - (1 - grown) * 0.02;
+    return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.55, 1, smooth(0.2, 1, grown)) * (1 - (ridge < 0 ? -ridge * 16 : 0)), edge: 0 };
+  });
+}
+
+function locks(figure: Figure, { locks: set, brow = 0 }: Style, room: HairRoom): void {
+  if (!set) return;
+  const { head, dna } = figure;
+  const random = figure.random('locks');
+  const share = figure.near ? 1 : figure.far ? 0.3 : 0.5;
+  const count = Math.round(set.count * share);
+  const wide = Math.min(2.4, 1 / share) ** 0.8;
+  for (let i = 0; i < count; i += 1) {
+    const sign = i % 2 === 0 ? 1 : -1;
+    const turn = lerp(set.turn[0], set.turn[1], (i + 0.5) / count) * sign + random.around(0, 0.05);
+    const low = room === 'brim' ? Math.min(set.from[0], 0.06) : lerp(set.from[0], set.from[1], random.next());
+    const drawn = random.next();
+    const p = head.cast(normalize([Math.sin(turn), low * 2.2, Math.cos(turn)]));
+    if (scalpMask(p, brow) < 0.4) continue;
+    const out = head.normal(p);
+    const root = head.world(along(p, out, 0.018));
+    const down = set.shape.gravity < 0.1
+      ? normalize(add(out, [random.around(0, 0.3), random.around(0.25, 0.3), random.around(-0.25, 0.2)]))
+      : normalize(add(tangent([Math.sin(turn) * 0.35, -1, -0.28 * (dna.hair.style === 'short' ? 0.2 : 1)], out), [out[0] * 0.12, out[1] * 0.12, out[2] * 0.12]));
+    const shape = { ...set.shape, length: set.shape.length * lerp(0.82, 1.12, drawn) * (room === 'brim' ? 0.85 : 1), width: set.shape.width * wide * dna.hair.volume ** 0.5 };
+    lock(figure, fall(figure, root, down, shape, drawn), shape, away(figure, root));
+  }
+}
+
+const TAIL: LockShape = { length: 1.15, width: 0.1, thick: 0.085, gravity: 0.42, strands: 5, lift: 0.075, taper: 0.9 };
+const PLAIT: LockShape = { length: 1.35, width: 0.066, thick: 0.058, gravity: 0.6, plaits: 7, lift: 0.055, taper: 0.55 };
+
+/** Hair that is tied: a tail, a plait, a bun or a crest. */
+function tied(figure: Figure, style: HairStyle, room: HairRoom): void {
+  const { head, draft } = figure;
+  const knot = (p: Vec3, size: number): void => {
+    const c = head.world(p);
+    const r = size * head.frame.headHeight;
+    draft.grid({ zone: 'hair', cols: figure.count(20, 6), rows: figure.count(12, 4), closed: true, inside: c }, (u, v) => {
+      const [turn, rise] = [u * Math.PI * 2, (v - 0.5) * Math.PI];
+      const coil = figure.far ? 1 : 1 + 0.07 * Math.sin(turn * 3 + v * 9);
+      return { p: [c[0] + Math.sin(turn) * Math.cos(rise) * r * coil, c[1] + Math.sin(rise) * r * 0.86 * coil, c[2] + Math.cos(turn) * Math.cos(rise) * r * coil], w: [['Head', 1]], shade: 0.9 };
+    });
+  };
+  const back = head.cast(normalize([0, room === 'free' ? 0.42 : -0.12, -1]));
+  if (style === 'ponytail' || style === 'braid') {
+    const root = head.world(along(back, [0, 0.1, -1], 0.01));
+    const shape = style === 'braid' ? PLAIT : TAIL;
+    knot(along(back, [0, 0, -1], 0.012), 0.075);
+    lock(figure, fall(figure, root, [0, style === 'braid' ? -0.4 : 0.25, -1], shape, figure.dna.seed), shape, [0, 0, -1]);
+  } else if (style === 'bun') knot(along(back, [0, 0.4, -1], 0.07), 0.155);
+  else if (style === 'mohawk') {
+    const random = figure.random('crest');
+    const count = figure.count(15, 5);
+    for (let i = 0; i < count; i += 1) {
+      const share = i / (count - 1);
+      const rise = lerp(0.95, -0.35, share);
+      const direction = normalize([0, Math.cos((1 - rise) * 1.25), lerp(0.72, -1.05, share)]);
+      const p = head.cast(direction);
+      const shape: LockShape = { length: 0.27 * (0.7 + 0.5 * Math.sin(Math.PI * clamp(share * 0.8 + 0.2))) * lerp(0.9, 1.15, random.next()), width: 0.04, thick: 0.075 * (figure.near ? 1 : 1.7), gravity: 0.03, lift: 0.01, taper: 0.8 };
+      lock(figure, fall(figure, head.world(along(p, direction, -0.01)), normalize(add(direction, [0, 0.25, -0.35])), shape, share), shape, [0, 0.2, 1]);
+    }
+  }
+}
+
+/** A beard that lies on the jaw as hair does on the scalp. */
+function jawBeard(figure: Figure, thick: number, goatee = false): void {
+  const { draft, head } = figure;
+  const seed = figure.dna.seed * 11;
+  draft.grid({ zone: 'hair', cols: figure.count(60, 12), rows: figure.count(26, 6), closed: false }, (u, v) => {
+    const direction = headDirection(lerp(0.13, 0.87, u), lerp(0.03, 0.6, v));
+    const p = head.cast(direction);
+    const grown = beardMask(p) * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
+    const low = smooth(-0.2, -0.44, p[1]);
+    const ridge = figure.far ? 0 : thick * 0.16 * Math.sin(Math.atan2(p[0], p[2]) * 26 + Math.sin(p[1] * 16 + seed));
+    const lift = grown * (thick * (0.45 + low * 0.75) + ridge) - (1 - grown) * 0.022;
+    const way = normalize(add(direction, [0, -0.45 * low, 0]));
+    return { p: head.world(along(p, way, lift)), w: headWeights(figure, p), shade: lerp(0.6, 1, grown) * (1 - (ridge < 0 ? 0.22 : 0)) };
+  });
+}
+
+function moustache(figure: Figure, thick: number): void {
+  const { head } = figure;
+  const { mouthY, mouthHalf } = head.marks;
+  for (const side of SIDES) {
+    const sign = signOf(side);
+    const path = [0, 0.25, 0.5, 0.75, 1].map((v) => {
+      const x = lerp(0.004, mouthHalf * 1.35, v) * sign;
+      const p = head.before(x, mouthY + 0.038 - v * v * 0.068);
+      return head.world(along(p, head.normal(p), thick * lerp(0.75, 0.4, v)));
+    });
+    lock(figure, path, { length: 0.2, width: thick * 0.85, thick, gravity: 0, taper: 0.9 }, [0, 0.4, 1]);
+  }
+}
+
+function hangingBeard(figure: Figure, braided: boolean): void {
+  const { head } = figure;
+  const chin = head.before(0, -0.4);
+  if (braided) {
+    for (const x of figure.dna.seed > 0.5 ? [-0.075, 0.075] : [0]) {
+      const wide = x === 0 ? 1.35 : 1;
+      const shape: LockShape = { length: 0.72, width: 0.056 * wide, thick: 0.05 * wide, gravity: 0.7, plaits: 4, lift: 0.055, taper: 0.4 };
+      const root = head.world([x, -0.43, chin[2] - 0.02]);
+      lock(figure, fall(figure, root, [x, -0.6, 0.6], shape, 0.3), shape, [0, 0, 1], 'Jaw');
+    }
+    return;
+  }
+  for (let i = 0, count = figure.count(9, 3); i < count; i += 1) {
+    const across = (i / (count - 1)) * 2 - 1;
+    const shape: LockShape = { length: 0.8 * (1 - across * across * 0.4), width: 0.066 * (figure.near ? 1 : 1.6), thick: 0.045, gravity: 0.7, lift: 0.04 + 0.02 * (1 - Math.abs(across)), curl: 0.1, taper: 0.85 };
+    const root = head.world([across * 0.15, -0.38 + Math.abs(across) * 0.06, chin[2] - 0.045 - Math.abs(across) * 0.1]);
+    lock(figure, fall(figure, root, [across * 0.2, -0.7, 0.55], shape, i / count), shape, [0, 0, 1], 'Jaw');
+  }
+}
+
+export function buildHair(figure: Figure, room: HairRoom): void {
+  const { style, beard } = figure.dna.hair;
+  const look = STYLES[style];
+  if (look) {
+    cap(figure, look, room);
+    if (room !== 'covered') {
+      if (room === 'free' || look.locks?.shape.length! > 0.5) locks(figure, look, room);
+      if (room === 'free' || style !== 'mohawk') tied(figure, style, room);
+    }
+  }
+  if (beard === 'none' || beard === 'stubble') return;
+  if (beard !== 'moustache') jawBeard(figure, { short: 0.032, goatee: 0.05, full: 0.075, long: 0.06, braided: 0.06 }[beard], beard === 'goatee');
+  if (beard !== 'goatee' || figure.near) moustache(figure, beard === 'short' ? 0.022 : 0.032);
+  if (beard === 'long' || beard === 'braided') hangingBeard(figure, beard === 'braided');
+}

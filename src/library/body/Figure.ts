@@ -1,0 +1,43 @@
+import type { NpcDna } from '../NpcDna';
+import { seedStream, type RandomStream } from '../random';
+import { buildFrame, type Frame } from '../rig/Frame';
+import type { NpcLevel } from '../rig/bones';
+import { HeadShape } from './HeadShape';
+import { MeshDraft } from './MeshDraft';
+import { Torso } from './Torso';
+
+const FINENESS: Readonly<Record<NpcLevel, number>> = { near: 1, middle: 0.5, far: 0.26 };
+
+/** One body in the making, and what everybody who adds to it needs to know. */
+export class Figure {
+  public readonly frame: Frame;
+  public readonly torso: Torso;
+  public readonly head: HeadShape;
+  public readonly draft = new MeshDraft();
+  public readonly fineness: number;
+
+  public constructor(public readonly dna: NpcDna, public readonly level: NpcLevel) {
+    this.frame = buildFrame(dna.body);
+    this.torso = new Torso(this.frame, dna);
+    this.head = new HeadShape(this.frame, dna.face);
+    this.fineness = FINENESS[level];
+  }
+
+  public get near(): boolean {
+    return this.level === 'near';
+  }
+
+  public get far(): boolean {
+    return this.level === 'far';
+  }
+
+  /** How many quads a level spends where the nearest spends `full`. */
+  public count(full: number, least = 3): number {
+    return Math.max(least, Math.round(full * this.fineness));
+  }
+
+  /** Random numbers for one part, the same at every level. */
+  public random(part: string): RandomStream {
+    return seedStream(String(this.dna.seed), part);
+  }
+}

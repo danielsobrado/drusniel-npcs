@@ -1,0 +1,255 @@
+{
+  "app": {
+    "name": "Procedural NPC Lab",
+    "storageKey": "drusniel-npc-lab",
+    "startPreset": "neighbour"
+  },
+  "limits": {
+    "shareLink": 12000,
+    "history": 80,
+    "crowd": [
+      8,
+      1000
+    ]
+  },
+  "tabs": [
+    {
+      "id": "person",
+      "label": "Person"
+    },
+    {
+      "id": "body",
+      "label": "Body"
+    },
+    {
+      "id": "face",
+      "label": "Face"
+    },
+    {
+      "id": "clothes",
+      "label": "Clothes"
+    },
+    {
+      "id": "colour",
+      "label": "Colour"
+    },
+    {
+      "id": "motion",
+      "label": "Motion"
+    },
+    {
+      "id": "scene",
+      "label": "Scene"
+    }
+  ],
+  "times": {
+    "morning": {
+      "label": "Morning",
+      "sun": 32,
+      "turn": -28,
+      "sunColor": "#ffd9a8",
+      "sunPower": 3.4,
+      "skyTop": "#5f8fc4",
+      "skyLow": "#e6d3b8",
+      "ground": "#7d7258",
+      "fill": 1.5,
+      "exposure": 1.02,
+      "dusk": 0,
+      "fog": 0.24
+    },
+    "noon": {
+      "label": "Noon",
+      "sun": 52,
+      "turn": -40,
+      "sunColor": "#fff3df",
+      "sunPower": 3.9,
+      "skyTop": "#4a86c8",
+      "skyLow": "#c9dcea",
+      "ground": "#7c7a60",
+      "fill": 1.55,
+      "exposure": 1,
+      "dusk": 0,
+      "fog": 0.12
+    },
+    "overcast": {
+      "label": "Overcast",
+      "sun": 48,
+      "turn": -30,
+      "sunColor": "#e6ebf0",
+      "sunPower": 1.1,
+      "skyTop": "#8c9aa6",
+      "skyLow": "#c3cbd0",
+      "ground": "#6d6e66",
+      "fill": 2.7,
+      "exposure": 1,
+      "dusk": 0.15,
+      "fog": 0.4
+    },
+    "sunset": {
+      "label": "Sunset",
+      "sun": 9,
+      "turn": -62,
+      "sunColor": "#ffad66",
+      "sunPower": 3.2,
+      "skyTop": "#47619a",
+      "skyLow": "#f3b07c",
+      "ground": "#6b5648",
+      "fill": 1.25,
+      "exposure": 1.06,
+      "dusk": 0.65,
+      "fog": 0.3
+    },
+    "night": {
+      "label": "Night",
+      "sun": 38,
+      "turn": -58,
+      "sunColor": "#9db8e8",
+      "sunPower": 1.5,
+      "skyTop": "#0d1730",
+      "skyLow": "#33486e",
+      "ground": "#2b3346",
+      "fill": 3.4,
+      "exposure": 1.9,
+      "dusk": 1,
+      "fog": 0.3
+    },
+    "studio": {
+      "label": "Studio",
+      "sun": 42,
+      "turn": 36,
+      "sunColor": "#fff4e6",
+      "sunPower": 3.1,
+      "skyTop": "#59636e",
+      "skyLow": "#a9b0b5",
+      "ground": "#6b6863",
+      "fill": 2.1,
+      "exposure": 1,
+      "dusk": 0,
+      "fog": 0.05
+    }
+  },
+  "grounds": {
+    "cobble": {
+      "label": "Cobbles",
+      "color": "#7f7b72",
+      "second": "#5f5b53"
+    },
+    "grass": {
+      "label": "Grass",
+      "color": "#61733a",
+      "second": "#7f7d48"
+    },
+    "dirt": {
+      "label": "Trodden earth",
+      "color": "#81694c",
+      "second": "#6a553d"
+    },
+    "sand": {
+      "label": "Sand",
+      "color": "#c2a878",
+      "second": "#ae9466"
+    },
+    "snow": {
+      "label": "Snow",
+      "color": "#dde4ea",
+      "second": "#c3ced8"
+    },
+    "dark": {
+      "label": "Cavern floor",
+      "color": "#4a4552",
+      "second": "#35313d"
+    },
+    "studio": {
+      "label": "Plain",
+      "color": "#8d8a85",
+      "second": "#8a8782"
+    }
+  },
+  "plaza": {
+    "radius": 17,
+    "stand": 0.3,
+    "work": 0.16
+  },
+  "walk": {
+    "view": 58,
+    "distance": 3.6
+  },
+  "help": [
+    {
+      "title": "Look around",
+      "rows": [
+        [
+          "Turn",
+          "Drag, or one finger"
+        ],
+        [
+          "Move across",
+          "Right-drag, or two fingers"
+        ],
+        [
+          "Closer or farther",
+          "Wheel, or pinch"
+        ],
+        [
+          "Frame the person",
+          "F"
+        ]
+      ]
+    },
+    {
+      "title": "Settings",
+      "rows": [
+        [
+          "Change a value",
+          "Drag across its bar"
+        ],
+        [
+          "Change it finely",
+          "Hold Shift while dragging"
+        ],
+        [
+          "Type a value",
+          "Tap the number"
+        ],
+        [
+          "Back to what was drawn",
+          "Double-tap the bar"
+        ]
+      ]
+    },
+    {
+      "title": "Keys",
+      "rows": [
+        [
+          "Another person",
+          "R"
+        ],
+        [
+          "Compare",
+          "C"
+        ],
+        [
+          "Undo and redo",
+          "Ctrl Z, Ctrl Shift Z"
+        ]
+      ]
+    },
+    {
+      "title": "Walk",
+      "rows": [
+        [
+          "Move",
+          "W A S D or arrows, or the left stick"
+        ],
+        [
+          "Look",
+          "Drag"
+        ],
+        [
+          "Run",
+          "Hold Shift, or push the stick to its edge"
+        ]
+      ]
+    }
+  ]
+}

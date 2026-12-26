@@ -1,0 +1,1621 @@
+{
+  "climates": {
+    "cold": {
+      "over": {
+        "mantle": 5,
+        "shawl": 3,
+        "none": 1
+      },
+      "hands": {
+        "gloves": 4,
+        "bare": 1
+      },
+      "feet": {
+        "boots": 1
+      },
+      "head": {
+        "hood": 4,
+        "cap": 3,
+        "none": 3
+      },
+      "back": {
+        "cape": 3,
+        "none": 4
+      }
+    },
+    "mild": {},
+    "hot": {
+      "feet": {
+        "shoes": 3,
+        "wraps": 2
+      },
+      "hands": {
+        "bare": 1
+      },
+      "head": {
+        "headscarf": 2,
+        "strawHat": 1,
+        "none": 5
+      }
+    }
+  },
+  "cultures": {
+    "lumeshire": {
+      "label": "Lumeshire",
+      "note": "The paladin empire",
+      "climate": "mild",
+      "ground": "cobble",
+      "races": {
+        "human": 93,
+        "dwarf": 2,
+        "elf": 1,
+        "orc": 2,
+        "goblin": 1
+      },
+      "dyes": [
+        "#8a3a3a",
+        "#4a5a86",
+        "#7a6a50",
+        "#5c6a40",
+        "#e0d6c0",
+        "#8a6f3c"
+      ],
+      "trims": [
+        "#c8a040",
+        "#e0d2a8",
+        "#8a2f34"
+      ],
+      "patterns": {
+        "plain": 6,
+        "stripe": 2,
+        "diamond": 1
+      }
+    },
+    "zuraldi": {
+      "label": "Zuraldi",
+      "note": "Highland terraces and passes",
+      "climate": "mild",
+      "ground": "grass",
+      "races": {
+        "human": 88,
+        "orc": 6,
+        "goblin": 3,
+        "dwarf": 3
+      },
+      "dyes": [
+        "#7a5238",
+        "#5c6a4c",
+        "#6a4450",
+        "#4c6068",
+        "#8a5a2c",
+        "#7a3a5a"
+      ],
+      "trims": [
+        "#d0b060",
+        "#9a4a34",
+        "#b08a50"
+      ],
+      "patterns": {
+        "plain": 3,
+        "stripe": 4,
+        "check": 3
+      }
+    },
+    "stonehold": {
+      "label": "Stonehold",
+      "note": "The mountain and its holds",
+      "climate": "cold",
+      "ground": "cobble",
+      "races": {
+        "dwarf": 82,
+        "human": 14,
+        "goblin": 1,
+        "orc": 1
+      },
+      "dyes": [
+        "#5a2c2c",
+        "#34405a",
+        "#6a5040",
+        "#4c5560",
+        "#74706a",
+        "#4a4234"
+      ],
+      "trims": [
+        "#b89040",
+        "#8a8478",
+        "#b87a30"
+      ],
+      "patterns": {
+        "plain": 4,
+        "diamond": 4,
+        "stripe": 1
+      }
+    },
+    "frostgard": {
+      "label": "Frostgard",
+      "note": "Longhalls on the ice",
+      "climate": "cold",
+      "ground": "snow",
+      "races": {
+        "human": 95,
+        "dwarf": 3,
+        "orc": 2
+      },
+      "dyes": [
+        "#4a5a68",
+        "#5c4c40",
+        "#54584c",
+        "#4c3f4e",
+        "#34485e",
+        "#6a5040"
+      ],
+      "trims": [
+        "#a08a6a",
+        "#c0a868",
+        "#7a6a54"
+      ],
+      "patterns": {
+        "plain": 4,
+        "check": 4,
+        "stripe": 2
+      }
+    },
+    "elenoria": {
+      "label": "Elenoria",
+      "note": "Towns in the canopy",
+      "climate": "mild",
+      "ground": "grass",
+      "races": {
+        "elf": 96,
+        "human": 4
+      },
+      "dyes": [
+        "#55703c",
+        "#6a7f58",
+        "#3f5f50",
+        "#7a7050",
+        "#a8b48a",
+        "#7a6a8a"
+      ],
+      "trims": [
+        "#d8d0a0",
+        "#b8c08a",
+        "#8a9a5c"
+      ],
+      "patterns": {
+        "plain": 6,
+        "leaf": 3
+      }
+    },
+    "grukmar": {
+      "label": "Grukmar",
+      "note": "Clans of the bog marches",
+      "climate": "hot",
+      "ground": "dirt",
+      "races": {
+        "orc": 56,
+        "goblin": 38,
+        "human": 6
+      },
+      "dyes": [
+        "#4c4234",
+        "#5a3e30",
+        "#454838",
+        "#604a34",
+        "#5c5a34",
+        "#5a3028"
+      ],
+      "trims": [
+        "#8a7a40",
+        "#7a2c22",
+        "#c0a868"
+      ],
+      "patterns": {
+        "plain": 5,
+        "stripe": 3
+      }
+    },
+    "umbrakor": {
+      "label": "Umbra'kor",
+      "note": "Cities below the mountain",
+      "climate": "mild",
+      "ground": "dark",
+      "races": {
+        "darkElf": 86,
+        "goblin": 7,
+        "dwarf": 4,
+        "human": 3
+      },
+      "dyes": [
+        "#352c40",
+        "#2c3a44",
+        "#4a2038",
+        "#33254c",
+        "#3c3a58",
+        "#2f4650"
+      ],
+      "trims": [
+        "#a8a2c0",
+        "#8f7a50",
+        "#9fb4d8"
+      ],
+      "patterns": {
+        "plain": 6,
+        "diamond": 3
+      }
+    },
+    "contia": {
+      "label": "Contia",
+      "note": "Harbour leagues and colleges",
+      "climate": "mild",
+      "ground": "cobble",
+      "races": {
+        "human": 90,
+        "elf": 5,
+        "dwarf": 4,
+        "goblin": 1
+      },
+      "dyes": [
+        "#4a5f78",
+        "#6a4a58",
+        "#5c6a68",
+        "#7a6848",
+        "#3a3f78",
+        "#2f5a6a"
+      ],
+      "trims": [
+        "#c8a040",
+        "#a89468",
+        "#8a8aa0"
+      ],
+      "patterns": {
+        "plain": 5,
+        "stripe": 4
+      }
+    },
+    "wyrmreach": {
+      "label": "Wyrmreach",
+      "note": "A coast of watches and wrecks",
+      "climate": "cold",
+      "ground": "dirt",
+      "races": {
+        "human": 70,
+        "orc": 16,
+        "goblin": 10,
+        "dwarf": 4
+      },
+      "dyes": [
+        "#4a5258",
+        "#5a5048",
+        "#3c5566",
+        "#6a5c48",
+        "#54566a",
+        "#5c5040"
+      ],
+      "trims": [
+        "#8a7a5c",
+        "#8a6a3a",
+        "#8a8a94"
+      ],
+      "patterns": {
+        "plain": 5,
+        "check": 1,
+        "stripe": 2
+      }
+    }
+  },
+  "professions": {
+    "neighbour": {
+      "label": "Neighbour",
+      "wealth": 0.4,
+      "simulator": [
+        "worker",
+        "retired"
+      ],
+      "wear": {
+        "top": {
+          "tunic": 5,
+          "shirt": 3
+        },
+        "legs": {
+          "trousers": 1
+        },
+        "feet": {
+          "shoes": 3,
+          "boots": 2
+        },
+        "waist": {
+          "belt": 4,
+          "sash": 1
+        },
+        "head": {
+          "none": 6,
+          "cap": 2
+        }
+      }
+    },
+    "matron": {
+      "label": "Householder",
+      "sex": 1,
+      "wealth": 0.4,
+      "wear": {
+        "top": {
+          "dress": 1
+        },
+        "over": {
+          "apron": 3,
+          "shawl": 2,
+          "none": 2
+        },
+        "feet": {
+          "shoes": 1
+        },
+        "waist": {
+          "belt": 2,
+          "sash": 2,
+          "none": 1
+        },
+        "head": {
+          "headscarf": 3,
+          "none": 4
+        },
+        "left": {
+          "basket": 2,
+          "none": 2
+        }
+      }
+    },
+    "elder": {
+      "label": "Elder",
+      "age": 0.92,
+      "wealth": 0.5,
+      "wear": {
+        "top": {
+          "robe": 1
+        },
+        "feet": {
+          "shoes": 1
+        },
+        "waist": {
+          "sash": 2,
+          "belt": 1
+        },
+        "over": {
+          "shawl": 1,
+          "none": 1
+        },
+        "right": "cane"
+      }
+    },
+    "farmer": {
+      "label": "Farmer",
+      "wealth": 0.2,
+      "work": "tend",
+      "simulator": [
+        "farmhand",
+        "digger",
+        "woodcutter"
+      ],
+      "wear": {
+        "top": {
+          "shirt": 3,
+          "tunic": 2
+        },
+        "legs": "trousers",
+        "feet": {
+          "boots": 2,
+          "wraps": 2
+        },
+        "waist": {
+          "belt": 1
+        },
+        "over": {
+          "apron": 1,
+          "none": 1
+        },
+        "head": {
+          "strawHat": 5,
+          "headscarf": 1,
+          "none": 1
+        },
+        "right": {
+          "fork": 3,
+          "none": 1
+        }
+      }
+    },
+    "fisher": {
+      "label": "Fisher",
+      "wealth": 0.25,
+      "work": "tend",
+      "simulator": [
+        "fisher"
+      ],
+      "wear": {
+        "top": {
+          "shirt": 1,
+          "tunic": 1
+        },
+        "legs": "trousers",
+        "feet": {
+          "boots": 2,
+          "bare": 1
+        },
+        "waist": "sash",
+        "head": {
+          "cap": 3,
+          "none": 1
+        },
+        "left": "basket"
+      }
+    },
+    "smith": {
+      "label": "Smith",
+      "wealth": 0.45,
+      "work": "hammer",
+      "muscle": 0.85,
+      "simulator": [
+        "smith",
+        "artisan",
+        "carpenter"
+      ],
+      "wear": {
+        "top": {
+          "shirt": 2,
+          "vest": 2
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "over": "apron",
+        "waist": {
+          "belt": 1,
+          "none": 1
+        },
+        "hands": {
+          "bracers": 2,
+          "gloves": 1
+        },
+        "right": "hammer",
+        "head": {
+          "none": 3,
+          "headscarf": 1
+        }
+      }
+    },
+    "trader": {
+      "label": "Trader",
+      "wealth": 0.65,
+      "work": "tend",
+      "simulator": [
+        "trader",
+        "merchant",
+        "caravan master",
+        "tailor"
+      ],
+      "wear": {
+        "top": {
+          "tunic": 2,
+          "robe": 1
+        },
+        "legs": "trousers",
+        "feet": {
+          "shoes": 1,
+          "boots": 1
+        },
+        "waist": "pouches",
+        "head": {
+          "wideHat": 3,
+          "cap": 2,
+          "none": 1
+        },
+        "back": {
+          "cape": 2,
+          "none": 2
+        }
+      }
+    },
+    "innkeeper": {
+      "label": "Innkeeper",
+      "wealth": 0.5,
+      "build": 0.4,
+      "work": "tend",
+      "simulator": [
+        "innkeeper",
+        "baker"
+      ],
+      "wear": {
+        "top": {
+          "shirt": 1,
+          "tunic": 1
+        },
+        "legs": "trousers",
+        "feet": "shoes",
+        "over": "apron",
+        "waist": {
+          "belt": 1
+        },
+        "head": {
+          "cap": 1,
+          "none": 2
+        }
+      }
+    },
+    "healer": {
+      "label": "Healer",
+      "wealth": 0.5,
+      "work": "tend",
+      "simulator": [
+        "healer"
+      ],
+      "wear": {
+        "top": {
+          "robe": 2,
+          "dress": 0
+        },
+        "feet": "shoes",
+        "over": {
+          "apron": 2,
+          "shawl": 1
+        },
+        "waist": "pouches",
+        "head": {
+          "headscarf": 2,
+          "coif": 1,
+          "none": 1
+        },
+        "left": {
+          "basket": 1,
+          "none": 1
+        }
+      }
+    },
+    "cleric": {
+      "label": "Cleric",
+      "wealth": 0.6,
+      "work": "pray",
+      "simulator": [
+        "cleric"
+      ],
+      "dyes": [
+        "#e6dcc4",
+        "#d8c898"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "head": {
+          "hood": 2,
+          "coif": 1
+        },
+        "over": {
+          "tabard": 2,
+          "none": 1
+        },
+        "right": {
+          "staff": 1,
+          "none": 1
+        }
+      }
+    },
+    "wizard": {
+      "label": "Wizard",
+      "age": 0.75,
+      "wealth": 0.8,
+      "work": "tend",
+      "dyes": [
+        "#3a3f78",
+        "#5a3a78",
+        "#2f5a6a",
+        "#4a2038"
+      ],
+      "trims": [
+        "#c8a040",
+        "#a8c8f0"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": {
+          "sash": 2,
+          "pouches": 1
+        },
+        "head": {
+          "pointedHat": 4,
+          "hood": 1
+        },
+        "over": {
+          "mantle": 1,
+          "none": 2
+        },
+        "right": "staff",
+        "left": {
+          "book": 1,
+          "none": 1
+        }
+      }
+    },
+    "guard": {
+      "label": "Guard",
+      "wealth": 0.5,
+      "work": "guard",
+      "muscle": 0.7,
+      "simulator": [
+        "watchman",
+        "soldier"
+      ],
+      "wear": {
+        "top": {
+          "mail": 3,
+          "padded": 2
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "over": {
+          "tabard": 3,
+          "none": 1
+        },
+        "waist": "belt",
+        "hands": {
+          "gloves": 2,
+          "bracers": 1
+        },
+        "head": {
+          "helmet": 4,
+          "coif": 1
+        },
+        "right": "spear",
+        "left": {
+          "shield": 2,
+          "none": 1
+        }
+      }
+    },
+    "hunter": {
+      "label": "Hunter",
+      "wealth": 0.35,
+      "work": "guard",
+      "simulator": [
+        "hunter"
+      ],
+      "wear": {
+        "top": {
+          "vest": 2,
+          "tunic": 1
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "hands": "bracers",
+        "head": {
+          "hood": 3,
+          "none": 1
+        },
+        "back": "quiver",
+        "right": {
+          "spear": 1,
+          "none": 1
+        }
+      }
+    },
+    "porter": {
+      "label": "Porter",
+      "wealth": 0.25,
+      "muscle": 0.7,
+      "wear": {
+        "top": {
+          "shirt": 1,
+          "vest": 1
+        },
+        "legs": "trousers",
+        "feet": {
+          "boots": 1,
+          "wraps": 1
+        },
+        "waist": "sash",
+        "back": {
+          "backpack": 1,
+          "sack": 1
+        },
+        "head": {
+          "headscarf": 1,
+          "cap": 1,
+          "none": 1
+        }
+      }
+    },
+    "miner": {
+      "label": "Miner",
+      "wealth": 0.3,
+      "muscle": 0.7,
+      "work": "hammer",
+      "wear": {
+        "top": {
+          "shirt": 1,
+          "vest": 1
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "hands": {
+          "bracers": 1,
+          "gloves": 1
+        },
+        "head": "minerHelmet",
+        "right": "pick",
+        "back": {
+          "backpack": 1,
+          "none": 1
+        }
+      }
+    },
+    "imperial-magistrate": {
+      "label": "Registry magistrate",
+      "culture": "lumeshire",
+      "wealth": 0.9,
+      "age": 0.6,
+      "work": "tend",
+      "dyes": [
+        "#8a2f34"
+      ],
+      "trims": [
+        "#c8a040"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "over": "mantle",
+        "head": {
+          "cap": 1,
+          "circlet": 1
+        },
+        "left": "book"
+      }
+    },
+    "lumina-cleric": {
+      "label": "Cleric of Lumina",
+      "culture": "lumeshire",
+      "wealth": 0.7,
+      "work": "pray",
+      "dyes": [
+        "#e6dcc4",
+        "#d8c898"
+      ],
+      "trims": [
+        "#c8a040"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "over": "tabard",
+        "head": {
+          "hood": 2,
+          "coif": 1
+        },
+        "right": "staff"
+      }
+    },
+    "grain-reeve": {
+      "label": "Tithe and grain reeve",
+      "culture": "lumeshire",
+      "wealth": 0.6,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "head": "wideHat",
+        "left": "book"
+      }
+    },
+    "chartered-burgher": {
+      "label": "Guild merchant",
+      "culture": "lumeshire",
+      "wealth": 0.85,
+      "build": 0.35,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "shoes",
+        "waist": "pouches",
+        "head": "cap",
+        "back": "cape"
+      }
+    },
+    "border-pikeman": {
+      "label": "Border warden",
+      "culture": "lumeshire",
+      "wealth": 0.6,
+      "work": "guard",
+      "muscle": 0.75,
+      "dyes": [
+        "#a03030"
+      ],
+      "wear": {
+        "top": "mail",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "tabard",
+        "hands": "gloves",
+        "head": "helmet",
+        "right": "spear",
+        "left": "shield"
+      }
+    },
+    "guild-baker": {
+      "label": "Oven baker",
+      "culture": "lumeshire",
+      "wealth": 0.45,
+      "build": 0.5,
+      "work": "tend",
+      "dyes": [
+        "#c8b898",
+        "#a88a68"
+      ],
+      "wear": {
+        "top": "shirt",
+        "legs": "trousers",
+        "feet": "shoes",
+        "waist": "belt",
+        "over": "apron",
+        "head": "cap",
+        "left": "basket"
+      }
+    },
+    "six-offices-speaker": {
+      "label": "Speaker of the Six Offices",
+      "culture": "zuraldi",
+      "sex": 1,
+      "age": 0.65,
+      "wealth": 0.9,
+      "work": "tend",
+      "dyes": [
+        "#7a3a5a",
+        "#2f5a5a"
+      ],
+      "trims": [
+        "#d0b060"
+      ],
+      "wear": {
+        "top": "dress",
+        "feet": "shoes",
+        "waist": "sash",
+        "over": "mantle",
+        "back": "cape",
+        "head": "circlet",
+        "right": "cane"
+      }
+    },
+    "grove-druid": {
+      "label": "Highland grove keeper",
+      "culture": "zuraldi",
+      "wealth": 0.35,
+      "work": "pray",
+      "dyes": [
+        "#4f6a3c",
+        "#5c5a38"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": {
+          "wraps": 1,
+          "bare": 1
+        },
+        "waist": "sash",
+        "head": "hood",
+        "over": {
+          "shawl": 1,
+          "none": 1
+        },
+        "right": "crook"
+      }
+    },
+    "pass-warden": {
+      "label": "Pass warden",
+      "culture": "zuraldi",
+      "wealth": 0.55,
+      "work": "guard",
+      "muscle": 0.7,
+      "climate": "cold",
+      "wear": {
+        "top": "padded",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "mantle",
+        "back": "cape",
+        "hands": "gloves",
+        "head": {
+          "helmet": 1,
+          "none": 1
+        },
+        "right": "spear",
+        "left": "shield"
+      }
+    },
+    "caravan-drover": {
+      "label": "Caravan drover",
+      "culture": "zuraldi",
+      "wealth": 0.4,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "back": "backpack",
+        "head": "wideHat",
+        "right": "cane"
+      }
+    },
+    "cattle-matriarch": {
+      "label": "Herd matriarch",
+      "culture": "zuraldi",
+      "sex": 1,
+      "age": 0.6,
+      "wealth": 0.6,
+      "work": "tend",
+      "wear": {
+        "top": "dress",
+        "feet": "boots",
+        "waist": "sash",
+        "over": "shawl",
+        "head": "headscarf",
+        "right": "crook"
+      }
+    },
+    "smokehouse-curer": {
+      "label": "Cheese and meat curer",
+      "culture": "zuraldi",
+      "wealth": 0.4,
+      "work": "tend",
+      "wear": {
+        "top": "shirt",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "apron",
+        "head": "headscarf",
+        "left": "basket"
+      }
+    },
+    "deep-warden": {
+      "label": "Gate warden",
+      "culture": "stonehold",
+      "race": "dwarf",
+      "wealth": 0.7,
+      "work": "guard",
+      "muscle": 0.9,
+      "wear": {
+        "top": "plate",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "back": "cape",
+        "hands": "gloves",
+        "head": "helmet",
+        "right": "axe"
+      }
+    },
+    "forgeheart-master": {
+      "label": "Forgeheart master",
+      "culture": "stonehold",
+      "race": "dwarf",
+      "wealth": 0.7,
+      "age": 0.55,
+      "work": "hammer",
+      "muscle": 0.95,
+      "wear": {
+        "top": "vest",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "apron",
+        "hands": "bracers",
+        "head": "none",
+        "right": "hammer"
+      }
+    },
+    "ore-assayer": {
+      "label": "Ore assayer",
+      "culture": "stonehold",
+      "race": "dwarf",
+      "wealth": 0.7,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "over": "none",
+        "head": "minerHelmet",
+        "left": "book"
+      }
+    },
+    "vault-councillor": {
+      "label": "Vault councillor",
+      "culture": "stonehold",
+      "race": "dwarf",
+      "wealth": 0.95,
+      "age": 0.85,
+      "work": "tend",
+      "wear": {
+        "top": "robe",
+        "feet": "boots",
+        "waist": "sash",
+        "over": "mantle",
+        "head": "circlet",
+        "right": "cane"
+      }
+    },
+    "contract-hauler": {
+      "label": "Ore hauler",
+      "culture": "stonehold",
+      "race": "dwarf",
+      "wealth": 0.3,
+      "muscle": 0.9,
+      "wear": {
+        "top": "shirt",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "sash",
+        "over": "none",
+        "back": "sack",
+        "hands": "bracers",
+        "head": "cap"
+      }
+    },
+    "tunnel-mason": {
+      "label": "Viaduct mason",
+      "culture": "stonehold",
+      "race": "dwarf",
+      "wealth": 0.45,
+      "work": "hammer",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "apron",
+        "head": "minerHelmet",
+        "right": "hammer"
+      }
+    },
+    "jarl-huscarl": {
+      "label": "Longhall huscarl",
+      "culture": "frostgard",
+      "wealth": 0.7,
+      "work": "guard",
+      "muscle": 0.9,
+      "wear": {
+        "top": "mail",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "mantle",
+        "back": "cape",
+        "hands": "gloves",
+        "head": {
+          "helmet": 1,
+          "none": 1
+        },
+        "right": "axe",
+        "left": "shield"
+      }
+    },
+    "ice-pilot": {
+      "label": "Sea-ice whaler",
+      "culture": "frostgard",
+      "wealth": 0.45,
+      "work": "guard",
+      "wear": {
+        "top": "padded",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "mantle",
+        "hands": "gloves",
+        "head": "hood",
+        "right": "spear"
+      }
+    },
+    "saga-skald": {
+      "label": "Moot-ring skald",
+      "culture": "frostgard",
+      "wealth": 0.6,
+      "age": 0.6,
+      "work": "tend",
+      "wear": {
+        "top": "robe",
+        "feet": "boots",
+        "waist": "sash",
+        "over": "mantle",
+        "head": "none",
+        "right": "staff",
+        "left": "book"
+      }
+    },
+    "winter-provender": {
+      "label": "Store-pit keeper",
+      "culture": "frostgard",
+      "wealth": 0.45,
+      "build": 0.35,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "over": "apron",
+        "head": "cap",
+        "left": "basket"
+      }
+    },
+    "sled-wright": {
+      "label": "Runner wright",
+      "culture": "frostgard",
+      "wealth": 0.45,
+      "work": "hammer",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "mantle",
+        "hands": "gloves",
+        "head": "none",
+        "right": "hammer"
+      }
+    },
+    "grove-warden": {
+      "label": "Canopy sentinel",
+      "culture": "elenoria",
+      "race": "elf",
+      "wealth": 0.6,
+      "work": "guard",
+      "dyes": [
+        "#3f6a44",
+        "#50683a"
+      ],
+      "wear": {
+        "top": "vest",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "back": "quiver",
+        "hands": "bracers",
+        "head": "hood",
+        "right": "spear"
+      }
+    },
+    "harmony-arbiter": {
+      "label": "Bough arbiter",
+      "culture": "elenoria",
+      "race": "elf",
+      "wealth": 0.95,
+      "age": 0.6,
+      "work": "tend",
+      "dyes": [
+        "#a8b48a",
+        "#7a9a8a"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "back": "cape",
+        "head": "circlet",
+        "right": "staff"
+      }
+    },
+    "wood-shaper": {
+      "label": "Living-wood shaper",
+      "culture": "elenoria",
+      "race": "elf",
+      "wealth": 0.5,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "shoes",
+        "waist": "pouches",
+        "over": "apron",
+        "head": "none"
+      }
+    },
+    "botanical-alchemist": {
+      "label": "Herb distiller",
+      "culture": "elenoria",
+      "race": "elf",
+      "wealth": 0.65,
+      "work": "tend",
+      "wear": {
+        "top": {
+          "robe": 1,
+          "dress": 1
+        },
+        "feet": "shoes",
+        "waist": "pouches",
+        "head": "none",
+        "left": "basket"
+      }
+    },
+    "seed-keeper": {
+      "label": "Seed keeper",
+      "culture": "elenoria",
+      "race": "elf",
+      "wealth": 0.6,
+      "work": "pray",
+      "dyes": [
+        "#8a9a6a",
+        "#c0b890"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": {
+          "shoes": 1,
+          "bare": 1
+        },
+        "waist": "sash",
+        "head": "hood",
+        "left": "lantern"
+      }
+    },
+    "clan-warchief": {
+      "label": "Clan envoy",
+      "culture": "grukmar",
+      "race": "orc",
+      "wealth": 0.8,
+      "muscle": 1,
+      "work": "guard",
+      "wear": {
+        "top": "plate",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "mantle",
+        "back": "cape",
+        "hands": "bracers",
+        "head": "none",
+        "right": "axe"
+      }
+    },
+    "bog-skiff-factor": {
+      "label": "Marsh barter factor",
+      "culture": "grukmar",
+      "race": "goblin",
+      "wealth": 0.6,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "wraps",
+        "waist": "pouches",
+        "back": "backpack",
+        "head": "wideHat",
+        "right": "cane"
+      }
+    },
+    "salvage-ironsmith": {
+      "label": "Bog-iron smith",
+      "culture": "grukmar",
+      "race": "orc",
+      "wealth": 0.4,
+      "work": "hammer",
+      "muscle": 0.95,
+      "wear": {
+        "top": "vest",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "apron",
+        "hands": "bracers",
+        "head": "none",
+        "right": "hammer"
+      }
+    },
+    "ridge-outpost-guard": {
+      "label": "Palisade guard",
+      "culture": "grukmar",
+      "race": "orc",
+      "wealth": 0.4,
+      "work": "guard",
+      "wear": {
+        "top": "padded",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "hands": "bracers",
+        "head": "helmet",
+        "right": "axe",
+        "left": "shield"
+      }
+    },
+    "peat-cutter": {
+      "label": "Reed and peat cutter",
+      "culture": "grukmar",
+      "race": "goblin",
+      "wealth": 0.15,
+      "work": "tend",
+      "wear": {
+        "top": "shirt",
+        "legs": "trousers",
+        "feet": "bare",
+        "waist": "sash",
+        "back": "sack",
+        "head": {
+          "strawHat": 1,
+          "headscarf": 1
+        },
+        "right": "fork"
+      }
+    },
+    "totem-mediator": {
+      "label": "Treaty-post shaman",
+      "culture": "grukmar",
+      "race": "goblin",
+      "wealth": 0.6,
+      "age": 0.85,
+      "work": "pray",
+      "dyes": [
+        "#5a3c4a",
+        "#3f5044"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "bare",
+        "waist": "pouches",
+        "over": "mantle",
+        "head": "none",
+        "right": "crook"
+      }
+    },
+    "depth-warden": {
+      "label": "Depth warden",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 0.7,
+      "work": "guard",
+      "muscle": 0.7,
+      "metal": "#5a5c74",
+      "wear": {
+        "top": "plate",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "back": "cape",
+        "hands": "gloves",
+        "head": "helmet",
+        "right": "spear",
+        "left": "shield"
+      }
+    },
+    "house-archon": {
+      "label": "House archon",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 1,
+      "work": "tend",
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "over": "mantle",
+        "back": "cape",
+        "head": "circlet",
+        "right": "cane"
+      }
+    },
+    "venemora-acolyte": {
+      "label": "Acolyte of Venemora",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 0.6,
+      "work": "pray",
+      "trims": [
+        "#9fb4d8"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "over": "tabard",
+        "head": "hood",
+        "left": "lantern"
+      }
+    },
+    "myciculturist": {
+      "label": "Fungus steward",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 0.35,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "over": "apron",
+        "head": {
+          "headscarf": 1,
+          "none": 1
+        },
+        "left": "basket"
+      }
+    },
+    "shadow-factor": {
+      "label": "Exchange factor",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 0.8,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "back": "cape",
+        "head": {
+          "hood": 1,
+          "none": 2
+        },
+        "hands": "gloves"
+      }
+    },
+    "collegium-fellow": {
+      "label": "Natural philosopher",
+      "culture": "contia",
+      "wealth": 0.75,
+      "age": 0.6,
+      "work": "tend",
+      "dyes": [
+        "#3a3f78",
+        "#5a3a78"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "head": {
+          "pointedHat": 1,
+          "cap": 1
+        },
+        "right": "staff",
+        "left": "book"
+      }
+    },
+    "syndic-guard": {
+      "label": "Customs provost",
+      "culture": "contia",
+      "wealth": 0.6,
+      "work": "guard",
+      "dyes": [
+        "#3a3f78"
+      ],
+      "wear": {
+        "top": "mail",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "tabard",
+        "hands": "gloves",
+        "head": "helmet",
+        "right": "spear"
+      }
+    },
+    "archive-scrivener": {
+      "label": "Archive scrivener",
+      "culture": "contia",
+      "wealth": 0.55,
+      "age": 0.5,
+      "work": "tend",
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "pouches",
+        "head": "cap",
+        "left": "book"
+      }
+    },
+    "exchange-broker": {
+      "label": "Loggia factor",
+      "culture": "contia",
+      "wealth": 0.9,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "shoes",
+        "waist": "pouches",
+        "back": "cape",
+        "head": "wideHat"
+      }
+    },
+    "hydraulic-warden": {
+      "label": "Aqueduct engineer",
+      "culture": "contia",
+      "wealth": 0.55,
+      "work": "hammer",
+      "wear": {
+        "top": "vest",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "hands": "gloves",
+        "head": "minerHelmet",
+        "right": "hammer"
+      }
+    },
+    "lookout-warden": {
+      "label": "Coastal lookout",
+      "culture": "wyrmreach",
+      "wealth": 0.4,
+      "work": "guard",
+      "wear": {
+        "top": "padded",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "back": "cape",
+        "head": "hood",
+        "right": "spear",
+        "left": "lantern"
+      }
+    },
+    "waystation-quartermaster": {
+      "label": "Quartermaster",
+      "culture": "wyrmreach",
+      "wealth": 0.55,
+      "work": "tend",
+      "wear": {
+        "top": "vest",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "head": "cap",
+        "left": "book"
+      }
+    },
+    "threshold-surveyor": {
+      "label": "Ruin surveyor",
+      "culture": "wyrmreach",
+      "wealth": 0.6,
+      "work": "tend",
+      "wear": {
+        "top": "tunic",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "back": "backpack",
+        "head": "wideHat",
+        "right": "staff"
+      }
+    },
+    "breakwater-rigger": {
+      "label": "Cargo rigger",
+      "culture": "wyrmreach",
+      "wealth": 0.3,
+      "muscle": 0.8,
+      "work": "hammer",
+      "wear": {
+        "top": "shirt",
+        "legs": "trousers",
+        "feet": {
+          "boots": 1,
+          "bare": 1
+        },
+        "waist": "sash",
+        "hands": {
+          "gloves": 1,
+          "bare": 1
+        },
+        "head": "headscarf"
+      }
+    }
+  }
+}

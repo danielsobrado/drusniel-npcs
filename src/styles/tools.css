@@ -1,0 +1,44 @@
+.walk-help {
+  position: absolute;
+  z-index: 3;
+  bottom: 12px;
+  left: 14px;
+  color: #fff;
+  font-size: var(--text-small);
+  text-shadow: 0 0 3px rgb(0 0 0 / 0.8);
+  pointer-events: none;
+}
+
+.walk-stick {
+  position: absolute;
+  z-index: 3;
+  bottom: 26px;
+  display: none;
+  border: 1.5px solid rgb(255 255 255 / 0.55);
+  border-radius: 50%;
+  background: rgb(24 25 27 / 0.45);
+  touch-action: none;
+}
+
+.walk-stick { left: 22px; place-items: center; width: 116px; height: 116px; }
+.walk-stick span { width: 50px; height: 50px; border-radius: 50%; background: rgb(255 255 255 / 0.8); pointer-events: none; }
+
+[data-on-stage]:not([data-on-stage="walk"]) .walk-help,
+[data-on-stage="walk"] .performance-hud { display: none; }
+
+@media (pointer: coarse) {
+  [data-on-stage="walk"] .walk-stick { display: grid; }
+  .walk-help { display: none; }
+}
+
+@media (max-width: 1023px), (max-height: 499px) {
+  .walk-stick { bottom: calc(var(--tabs-bar) + 22px); }
+  .walk-help { bottom: calc(var(--tabs-bar) + 10px); }
+}
+
+@media (max-height: 499px) and (orientation: landscape) {
+  .walk-stick { bottom: 22px; left: calc(var(--side) + 20px); }
+  .walk-help { bottom: 12px; left: calc(var(--side) + 12px); }
+}
+
+/* Paint */

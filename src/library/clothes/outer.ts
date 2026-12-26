@@ -1,0 +1,188 @@
+import type { Figure } from '../body/Figure';
+import { buildHands } from '../body/hands';
+import { armTube } from '../body/limbs';
+import { sheet, type Weights, type Zone } from '../body/MeshDraft';
+import type { NpcWear } from '../catalog';
+import { SIDES } from '../rig/Frame';
+import { add, lerp, smooth, type Vec3 } from '../vec';
+import { Cover, band, drawCover } from './Cover';
+import { lump, rod, strap } from './shapes';
+
+/** A flat piece of cloth that lies on the trunk between two angles, from one height to another. */
+function panel(figure: Figure, cover: Cover, zone: Zone, middle: number, half: (t: number) => number, from: number, to: number, lift = 0.008): void {
+  sheet(figure.draft, { zone, cols: figure.count(14, 4), rows: figure.count(22, 5) }, (u, v, out) => {
+    const y = lerp(from, to, v);
+    const angle = middle + (u - 0.5) * 2 * half(v);
+    // Cloth hangs from what is widest above it.
+    const p = cover.at(y, angle, (lift + out * 0.004) * figure.frame.wide);
+    const rim = v < 0.06 || u < 0.09 || u > 0.91;
+    return { p, w: cover.weights(y, angle), shade: 0.97, edge: rim ? 1 : 0 };
+  });
+}
+
+/** Something that lies over the shoulders and hides them: a shawl or a collar of fur. */
+function yoke(figure: Figure, zone: Zone, low: number, thick: number, lumps: number): void {
+  const { frame, torso, draft } = figure;
+  const seed = figure.dna.seed * 41;
+  const last = figure.count(18, 6);
+  draft.grid({ zone, cols: figure.count(56, 14), rows: last, closed: true }, (u, v) => {
+    const angle = u * Math.PI * 2;
+    const row = Math.round(v * last);
+    const inner = row === 0 || row === last;
+    const t = Math.min(1, Math.max(0, (last - 1 - row) / (last - 2)));
+    const sag = low - 0.1 * Math.max(0, Math.cos(angle)) ** 2;
+    const share = lerp(1.0, sag, t ** 1.2);
+    const body = torso.ring(Math.min(1, share), 0);
+    const over = smooth(0, 0.5, t);
+    const side = lerp(body.side + 0.012, Math.max(body.side, frame.shoulder[0] + 0.062 * frame.wide) + 0.022 * frame.wide * t, over);
+    const bump = lumps && !figure.far ? lumps * (Math.sin(angle * 17 + row * 1.9 + seed) + Math.sin(angle * 11 - row * 2.7)) : 0.004 * Math.sin(angle * 10 + seed) * t;
+    const swell = torso.swell(angle, share) * 0.8 + (inner ? -0.008 : thick * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.15)) ** 0.5 + bump) * frame.wide;
+    const deep = (Math.cos(angle) >= 0 ? body.front : body.back ?? body.front) + 0.018 * frame.wide + swell;
+    const beside = Math.abs(Math.sin(angle)) ** 2 * smooth(0.15, 0.7, t) * 0.55;
+    const own = torso.weights(Math.min(0.96, share));
+    const arm = Math.sin(angle) > 0 ? 'Left' : 'Right';
+    const w: Weights = [...own.map(([bone, part]) => [bone, part * (1 - beside)] as const), [`${arm}Shoulder`, beside * 0.5], [`${arm}Arm`, beside * 0.5]];
+    return { p: [Math.sin(angle) * (side + swell * 0.7), torso.y(share), body.c[2] + Math.cos(angle) * deep], w, shade: inner ? 0.35 : lerp(0.8, 1, t), edge: row === 1 || row === 2 ? 1 : 0 };
+  });
+}
+
+/** Weights of the cloth that hangs down the back. */
+function capeWeights(figure: Figure, y: number): Weights {
+  const { torso } = figure;
+  const share = torso.share(y);
+  const top = smooth(0.72, 0.93, share);
+  const first = smooth(0.12, 0.5, share);
+  const low = smooth(-0.1, -0.6, share);
+  return [['Spine2', top], ['Cape1', (1 - top) * first], ['Cape2', (1 - top) * (1 - first) * (1 - low)], ['Cape3', (1 - top) * low]];
+}
+
+function cape(figure: Figure, cover: Cover): void {
+  const { frame, torso, draft } = figure;
+  const seed = figure.dna.seed * 13;
+  const [top, bottom] = [torso.y(0.955), cover.below(0.78)];
+  sheet(draft, { zone: 'second', cols: figure.count(30, 7), rows: figure.count(34, 7) }, (u, v, out) => {
+    const y = lerp(bottom, top, v);
+    const t = 1 - v;
+    const across = (u - 0.5) * 2;
+    const angle = Math.PI - across * lerp(1.55, 1.28, smooth(0, 0.25, t));
+    const wide = lerp(0.13, 0.245, smooth(0, 0.16, t)) * (1 + t * 0.28) * frame.wide * figure.dna.body.shoulders;
+    const [bx, , bz] = cover.at(Math.max(y, cover.below(0.1)), angle, 0.018 * frame.wide);
+    const folds = figure.far ? 0 : (Math.sin(across * 11 + seed) * 0.016 + Math.sin(across * 5 - seed) * 0.012) * smooth(0.05, 0.6, t) * frame.wide;
+    const x = Math.max(Math.abs(bx), Math.abs(Math.sin(angle)) * wide) * Math.sign(Math.sin(angle));
+    const deep = torso.ring(0.75).back ?? 0.1;
+    const z = Math.min(bz, Math.cos(angle) * deep) - 0.075 * t * frame.wide + folds * Math.max(0.2, -Math.cos(angle));
+    return { p: [x, y, z - out * 0.004], w: capeWeights(figure, y), shade: 0.95 + folds * -9, edge: v < 0.05 ? 1 : 0 };
+  });
+  if (figure.far) return;
+  band(figure, cover, 'second', torso.y(0.955), 0.034 * frame.tall, 0.02 * frame.wide);
+  const clasp = cover.at(torso.y(0.93), 0, 0.03 * frame.wide);
+  lump(figure, { zone: 'metal', c: clasp, up: [0, 0, 1], facing: [0, 1, 0], half: [0.02 * frame.wide, 0.009, 0.02 * frame.wide], square: 2, w: [['Spine2', 1]], cols: 12, rows: 2 });
+}
+
+const BACK: Weights = [['Spine2', 0.7], ['Spine1', 0.3]];
+const strapsOf = (sign: number): readonly (readonly [number, number])[] => [[Math.PI - 0.55, 0.84], [2.3, 0.925], [1.62, 0.955], [1.05, 0.925], [0.72, 0.82], [0.8, 0.66], [1.5, 0.52], [2.3, 0.46], [2.6, 0.46]].map(([angle, share]) => [angle! * sign, share!] as const);
+
+const BACKS: Readonly<Record<NpcWear['back'], (figure: Figure, cover: Cover) => void>> = {
+  none: () => undefined,
+  cape,
+  backpack: (figure, cover) => {
+    const k = figure.frame.wide;
+    const c = add(cover.at(cover.y(0.64), Math.PI), [0, 0, -0.085 * k]);
+    lump(figure, { zone: 'leather', c, half: [0.14 * k, 0.185 * k, 0.085 * k], w: BACK, cols: 24, rows: 8, form: (v) => 1 - v * 0.08 });
+    lump(figure, { zone: 'leather', c: add(c, [0, 0.15 * k, -0.012 * k]), half: [0.148 * k, 0.055 * k, 0.094 * k], w: BACK, cols: 24, rows: 3, shade: 0.8 });
+    lump(figure, { zone: 'second', c: add(c, [0, 0.235 * k, 0.01 * k]), up: [1, 0, 0], facing: [0, 1, 0], half: [0.058 * k, 0.185 * k, 0.058 * k], square: 2, w: BACK, cols: 14, rows: 8 });
+    if (figure.far) return;
+    for (const x of [-0.07, 0.07]) {
+      rod(figure, 'dark', [add(c, [x * k, 0.2 * k, -0.092 * k]), add(c, [x * k, 0.02 * k, -0.1 * k]), add(c, [x * k, -0.12 * k, -0.092 * k])], 0.011 * k, BACK, { flat: 0.35, facing: [1, 0, 0], cols: 6 });
+      lump(figure, { zone: 'metal', c: add(c, [x * k, 0.045 * k, -0.103 * k]), half: [0.015 * k, 0.013 * k, 0.005 * k], w: BACK, cols: 8, rows: 2 });
+    }
+    for (const sign of [1, -1]) strap(figure, cover, 'leather', strapsOf(sign), 0.034);
+  },
+  sack: (figure, cover) => {
+    const k = figure.frame.wide;
+    const c = add(cover.at(cover.y(0.62), Math.PI), [-0.02 * k, 0, -0.1 * k]);
+    lump(figure, { zone: 'linen', c, up: [0.16, 0.98, 0.05], half: [0.155 * k, 0.22 * k, 0.115 * k], square: 2.3, w: BACK, cols: 24, rows: 14, form: (v) => lerp(1, 0.36, smooth(0.5, 0.95, v)) * (1 + 0.03 * Math.sin(v * 21)) });
+    rod(figure, 'leather', [add(c, [0.04 * k, 0.17 * k, 0]), add(c, [0.09 * k, 0.24 * k, 0.05 * k])], 0.02 * k, BACK);
+    strap(figure, cover, 'leather', [[Math.PI - 0.3, 0.86], [2.3, 0.93], [1.62, 0.955], [0.95, 0.92], [0.4, 0.78], [-0.3, 0.56], [-1.4, 0.4], [-2.3, 0.36], [-2.9, 0.4]], 0.04);
+  },
+  quiver: (figure, cover) => {
+    const k = figure.frame.wide;
+    const up: Vec3 = [-0.34, 0.92, -0.05];
+    const c = add(cover.at(cover.y(0.66), Math.PI), [0.01 * k, 0, -0.055 * k]);
+    lump(figure, { zone: 'leather', c, up, half: [0.052 * k, 0.24 * k, 0.045 * k], square: 2.2, w: BACK, cols: 14, rows: 6, ends: 'hem', form: (v) => 0.84 + v * 0.22 });
+    const random = figure.random('arrows');
+    for (let i = 0; i < figure.count(7, 2); i += 1) {
+      const root = add(c, [random.around(0, 0.018) * k + up[0] * 0.2 * k, up[1] * 0.2 * k, random.around(0, 0.014) * k]);
+      const end = add(root, [up[0] * 0.17 * k, up[1] * (0.14 + random.next() * 0.03) * k, 0]);
+      rod(figure, 'wood', [root, end], 0.005 * k, BACK, { cols: 5, rows: 1 });
+      if (figure.near) for (const turn of [0, 1]) rod(figure, 'linen', [add(end, [up[0] * -0.06 * k, up[1] * -0.06 * k, 0]), end], 0.013 * k, BACK, { cols: 4, rows: 2, flat: 0.12, facing: turn ? [0, 0, 1] : [0.94, 0.34, 0] });
+    }
+    strap(figure, cover, 'leather', [[-2.5, 0.86], [-2.0, 0.93], [-1.4, 0.95], [-0.8, 0.88], [-0.2, 0.72], [0.6, 0.5], [1.5, 0.36], [2.4, 0.34], [2.9, 0.4]], 0.036);
+  }
+};
+
+const OVERS: Readonly<Record<NpcWear['over'], (figure: Figure, cover: Cover) => void>> = {
+  none: () => undefined,
+  apron: (figure, cover) => {
+    const smith = figure.dna.manner.work === 'hammer';
+    const zone = smith ? 'leather' : 'linen';
+    panel(figure, cover, zone, 0, (t) => lerp(0.95, 0.52, smooth(0.42, 0.62, t)), cover.below(Math.min(0.55, cover.cut.hem + 0.12)), cover.y(0.74), 0.012);
+    for (const sign of [1, -1]) strap(figure, cover, zone, [[0.42 * sign, 0.74], [0.75 * sign, 0.86], [1.4 * sign, 0.955], [2.3 * sign, 0.93], [2.9 * sign, 0.8]], 0.028);
+    band(figure, cover, zone, cover.y(0.27), 0.03 * figure.frame.tall, 0.016 * figure.frame.wide);
+  },
+  tabard: (figure, cover) => {
+    const over = new Cover(figure, { ...cover.cut, zone: 'second', mail: 0, open: false, ridges: 0, hem: -0.8, top: 0.965, drop: 0.05, ease: cover.cut.ease + 0.008, folds: 0.002 }, false);
+    drawCover(figure, over, cover.y(0.84));
+    for (const middle of [0, Math.PI]) panel(figure, cover, 'second', middle, (t) => lerp(0.78, 1.0, smooth(0.6, 1, t)), cover.below(0.5), cover.y(0.87), 0.01);
+  },
+  shawl: (figure) => yoke(figure, 'second', 0.6, 0.012, 0),
+  mantle: (figure) => yoke(figure, 'leather', 0.7, 0.04, 0.006)
+};
+
+const WAISTS: Readonly<Record<NpcWear['waist'], (figure: Figure, cover: Cover) => void>> = {
+  none: () => undefined,
+  belt: (figure, cover) => {
+    const k = figure.frame.wide;
+    const y = cover.y(0.23);
+    band(figure, cover, 'leather', y, 0.042 * figure.frame.tall, 0.009 * k);
+    if (!figure.far) lump(figure, { zone: 'metal', c: cover.at(y, 0, 0.013 * k), half: [0.027 * k, 0.025 * k, 0.007 * k], w: cover.weights(y, 0), cols: 14, rows: 3 });
+  },
+  sash: (figure, cover) => {
+    const y = cover.y(0.24);
+    band(figure, cover, 'trim', y, 0.085 * figure.frame.tall, 0.01 * figure.frame.wide);
+    if (!figure.far) panel(figure, cover, 'trim', 0.85, (t) => lerp(0.2, 0.13, t), cover.below(0.24), y, 0.014);
+  },
+  pouches: (figure, cover) => {
+    WAISTS.belt(figure, cover);
+    const k = figure.frame.wide;
+    for (const [angle, size] of figure.far ? [] : ([[0.95, 1], [-1.15, 0.82], [2.35, 0.9]] as const)) {
+      const y = cover.y(0.12);
+      const c = cover.at(y, angle, 0.024 * k * size);
+      const facing: Vec3 = [Math.sin(angle), 0, Math.cos(angle)];
+      const w = cover.weights(y, angle);
+      lump(figure, { zone: 'leather', c, facing, half: [0.043 * k * size, 0.052 * k * size, 0.027 * k * size], square: 2.8, w, cols: 14, rows: 5, form: (v) => 1.05 - v * 0.16 });
+      lump(figure, { zone: 'leather', c: add(c, [facing[0] * 0.004, 0.03 * k * size, facing[2] * 0.004]), facing, half: [0.045 * k * size, 0.021 * k * size, 0.03 * k * size], square: 2.8, w, cols: 14, rows: 2, shade: 0.75 });
+    }
+  }
+};
+
+export function buildOuter(figure: Figure, cover: Cover): void {
+  const { wear } = figure.dna;
+  OVERS[wear.over](figure, cover);
+  WAISTS[wear.waist](figure, cover);
+  BACKS[wear.back](figure, cover);
+}
+
+/** Hands, or gloves in their place, and the bare part of the arms. */
+export function buildArms(figure: Figure, bareArm: number): void {
+  const { hands } = figure.dna.wear;
+  const k = figure.frame.wide;
+  buildHands(figure, hands === 'gloves' ? 'leather' : 'skin', hands === 'gloves' ? 1.12 : 1);
+  for (const side of SIDES) {
+    if (hands !== 'gloves' || bareArm < 0.75) armTube(figure, side, { zone: 'skin', from: Math.max(0, bareArm - 0.06), to: 1.015, lift: () => 0, caps: ['open', 'open'] });
+    if (hands === 'bare') continue;
+    const [from, to] = hands === 'gloves' ? [0.84, 1.03] : [0.68, 0.96];
+    armTube(figure, side, { zone: 'leather', from, to, rows: 40, caps: ['hem', 'hem'], lift: (v) => k * (0.02 + (hands === 'gloves' ? 0.012 * smooth(to, from, v) : 0.004 * smooth(to, from, v))) });
+    if (hands === 'bracers' && figure.near) for (const at of [0.74, 0.88]) armTube(figure, side, { zone: 'metal', from: at, to: at + 0.022, rows: 90, caps: ['hem', 'hem'], lift: () => k * 0.028 });
+  }
+}

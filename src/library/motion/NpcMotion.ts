@@ -1,0 +1,123 @@
+import type { NpcDna } from '../NpcDna';
+import { buildFrame, type Side } from '../rig/Frame';
+import { clamp, lerp, smooth } from '../vec';
+import { CLIP_SECONDS, stanceAt, type NpcClip } from './clips';
+import { RUN, WALK } from './gait';
+import type { Stance, Turn } from './Stance';
+import { solve, type Bearing, type NpcPose } from './solve';
+
+const HUMAN_LEG = 0.809;
+const HUMAN_PACE = 1.28;
+const HUMAN_RUN = 3.3;
+
+export interface MotionState {
+  readonly clip: NpcClip;
+  /** Seconds since any moment, the same one from call to call. */
+  readonly time: number;
+  /** Share of a step gone, for `walk` and `run`: add `stepRate(speed)` × seconds to it. Other clips go by `time`. */
+  readonly phase?: number | undefined;
+  /** Metres a second. The natural pace if left out. */
+  readonly speed?: number | undefined;
+  /** Where they look, from straight ahead: radians to their left and up. */
+  readonly gaze?: readonly [turn: number, rise: number] | undefined;
+  readonly speaking?: boolean | undefined;
+}
+
+/** How one body moves. Knows nothing of time but what it is told, so any moment can be asked for in any order. */
+export class NpcMotion {
+  /** Metres a second they walk by themselves: as pendulums of their legs do, by the root of its length. */
+  public readonly pace: number;
+  public readonly runPace: number;
+  private readonly legLength: number;
+  private readonly hipX: number;
+  private readonly berth: number;
+  private readonly held: Readonly<Record<Side, boolean>>;
+
+  public constructor(private readonly dna: NpcDna) {
+    const frame = buildFrame(dna.body);
+    const { energy, crouch } = dna.manner;
+    this.legLength = frame.legLength;
+    this.hipX = frame.hipX / frame.legLength;
+    const swiftness = Math.sqrt(frame.legLength / HUMAN_LEG) * energy * (1 - crouch * 0.4);
+    this.pace = HUMAN_PACE * swiftness;
+    this.runPace = HUMAN_RUN * swiftness;
+    const { build, belly, muscle } = dna.body;
+    const skirted = dna.wear.top === 'robe' || dna.wear.top === 'dress' ? 0.07 : dna.wear.top === 'tunic' || dna.wear.top === 'mail' ? 0.035 : 0;
+    this.berth = clamp(0.045 + Math.max(0, build) * 0.12 + belly * 0.05 + muscle * 0.05 + (dna.body.width - 1) * 0.14 + skirted + (dna.wear.top === 'plate' ? 0.06 : 0), 0, 0.4);
+    this.held = { Left: dna.wear.left !== 'none', Right: dna.wear.right !== 'none' };
+  }
+
+  /** How long a step is against the natural one at a speed. */
+  private stride(clip: 'walk' | 'run', speed: number): number {
+    const natural = clip === 'walk' ? this.pace : this.runPace;
+    return clamp(Math.sqrt(speed / natural), 0.3, 1.18) * (1 - this.dna.manner.crouch * 0.35);
+  }
+
+  /** Rounds of a walk or a run a second at a speed: just so many that a foot on the ground stays where it is. */
+  public stepRate(clip: 'walk' | 'run', speed: number): number {
+    const gait = clip === 'walk' ? WALK : RUN;
+    return (speed * gait.stance) / (2 * gait.reach * this.stride(clip, speed) * this.legLength);
+  }
+
+  public seconds(clip: NpcClip): number {
+    return clip === 'walk' || clip === 'run' ? 1 / this.stepRate(clip, clip === 'walk' ? this.pace : this.runPace) : CLIP_SECONDS[clip] / this.dna.manner.energy;
+  }
+
+  public at({ clip, time, phase, speed, gaze = [0, 0], speaking }: MotionState): NpcPose {
+    const { manner, seed } = this.dna;
+    const going = clip === 'walk' || clip === 'run';
+    const stride = going ? this.stride(clip, speed ?? (clip === 'walk' ? this.pace : this.runPace)) : 1;
+    const p = phase ?? time / this.seconds(clip) + manner.phase;
+    const stance = this.breathe(stanceAt(clip, p, { stride, held: this.held }), time + seed * 60, going ? 1.5 : 1);
+    const [turn, rise] = [clamp(gaze[0], -1.25, 1.25), clamp(gaze[1], -0.6, 0.6)];
+    // Eyes go first and take a third of the way, the head the rest.
+    const looking: Stance = {
+      ...stance,
+      head: [stance.head[0] - rise * 0.62, stance.head[1] * (turn === 0 ? 1 : 0.3) + turn * 0.7, stance.head[2]],
+      chest: [stance.chest[0], stance.chest[1] + turn * 0.12, stance.chest[2]],
+      jaw: speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0
+    };
+    return solve(looking, this.bearing([-rise * 0.38, turn * 0.3, 0], time + seed * 97));
+  }
+
+  private bearing(look: Turn, time: number): Bearing {
+    const { stoop, crouch } = this.dna.manner;
+    return { stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: blink(time) };
+  }
+
+  /** Eyes are never still: they jump to another point now and then. */
+  private glance(look: Turn, time: number): Turn {
+    const beat = Math.floor(time / 1.7);
+    const jump = (k: number): number => ((Math.sin(beat * 12.9898 * k + this.dna.seed * 78.2) * 43758.5453) % 1) * 0.09;
+    return [look[0] + jump(1.7) * 0.5, look[1] + jump(1), 0];
+  }
+
+  private breathe(stance: Stance, time: number, effort: number): Stance {
+    const breath = Math.sin(time * 1.45 * effort) * effort;
+    return { ...stance, chest: [stance.chest[0] - breath * 0.012, stance.chest[1], stance.chest[2]], head: [stance.head[0] + breath * 0.004, stance.head[1], stance.head[2]] };
+  }
+}
+
+/** Shut for an instant every few seconds, now and then twice. */
+function blink(time: number): number {
+  const beat = Math.floor(time / 3.7);
+  const at = time - beat * 3.7 - 1 - 1.6 * Math.abs(Math.sin(beat * 7.3));
+  const once = (t: number): number => (t < 0 || t > 0.2 ? 0 : smooth(0, 0.07, t) * smooth(0.2, 0.09, t));
+  return Math.max(once(at), beat % 4 === 0 ? once(at - 0.26) : 0);
+}
+
+/** Part of the way from one pose to another. */
+export function mixPoses(a: NpcPose, b: NpcPose, t: number): NpcPose {
+  const turns = new Float32Array(a.turns.length);
+  for (let i = 0; i < turns.length; i += 4) {
+    let side = 0;
+    for (let k = 0; k < 4; k += 1) side += a.turns[i + k]! * b.turns[i + k]!;
+    let sum = 0;
+    for (let k = 0; k < 4; k += 1) {
+      turns[i + k] = lerp(a.turns[i + k]!, side < 0 ? -b.turns[i + k]! : b.turns[i + k]!, t);
+      sum += turns[i + k]! ** 2;
+    }
+    for (let k = 0; k < 4; k += 1) turns[i + k]! /= Math.sqrt(sum) || 1;
+  }
+  return { turns, hip: a.hip.map((value, k) => lerp(value, b.hip[k]!, t)) };
+}
