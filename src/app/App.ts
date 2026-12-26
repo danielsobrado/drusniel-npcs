@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { LAB, type TabId } from '../config/labConfig';
 import { LabStage } from '../engine/LabStage';
 import { LineupScene } from '../engine/LineupScene';
-import { PersonScene } from '../engine/PersonScene';
+import { PersonScene, type Framing } from '../engine/PersonScene';
 import { PlazaScene } from '../engine/PlazaScene';
 import { Walker } from '../engine/Walker';
 import type { CameraView } from '../engine/view';
@@ -14,18 +14,22 @@ import { LibraryPanel } from '../ui/LibraryPanel';
 import { controlGroups } from '../ui/parameters';
 import { Shell, type ShownMode } from '../ui/Shell';
 import { downloadBlob } from '../utils/download';
+import { BodyDesk } from './BodyDesk';
 import { lineupOf } from './lineup';
-import { dnaOf, presetLabel, startProject, withMode, withPreset, type Project, type StageMode } from './Project';
+import { dnaOf, presetLabel, startProject, withMode, withPreset, withTrade, type Project, type StageMode } from './Project';
 import { ProjectFiles } from './ProjectFiles';
 import { ProjectStore } from './ProjectStore';
 import { readShareLink } from './ShareLink';
 import { UiPreferences } from './UiPreferences';
+import { VariationDesk } from './VariationDesk';
 
 /** A drag asks for many people; only the last of a burst is built. */
 const BURST_MS = 40;
 const WORKERS = Math.min(4, Math.max(2, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
 const SUMMARY_MS = 700;
 const REFIT_MS = 160;
+/** Bearing and lift of each framing. */
+const ANGLES: Readonly<Record<Framing, readonly [number, number]>> = { whole: [0.42, 0.06], portrait: [0.38, 0.03], face: [0.34, 0.02], back: [Math.PI - 0.3, 0.06], feet: [0.55, 0.22] };
 /** Where a walk begins on the square, in front of the fountain. */
 const START = { x: 0, z: 6.4, yaw: Math.PI };
 
@@ -43,13 +47,19 @@ export class App {
   private readonly libraryPanel: LibraryPanel;
   private readonly files: ProjectFiles;
   private readonly exports: ExportDialog;
+  private readonly preferences = new UiPreferences();
+  private readonly variations: VariationDesk;
+  private readonly body: BodyDesk;
+  /** The project before the running drag in the inspector. */
+  private before: Project | null = null;
   private walker: Walker | null = null;
   private compare: { a: Project; b: Project; side: 'a' | 'b' } | null = null;
   private shownLineup = '';
   private shownPlaza = '';
   private framed = '';
-  /** Whether the camera was last put close to a face. */
-  private close = false;
+  private framing: Framing = 'whole';
+  /** A body for the running drag is being built, and whether another is wanted after it. */
+  private preview: 'none' | 'building' | 'again' = 'none';
   private fitting = 0;
   private pending = 0;
   private jobs = 0;
@@ -63,9 +73,18 @@ export class App {
     this.inspector = new Inspector(shell.inspector, {
       project: () => this.store.project,
       groups: () => controlGroups(this.store.project),
-      change: (next, commit) => this.store.update(next, commit)
-    }, new UiPreferences());
-    this.libraryPanel = new LibraryPanel(shell.library, (id) => this.pickPreset(id));
+      change: (next, commit) => this.change(next, commit),
+      locksChanged: () => this.variations.render()
+    }, this.preferences);
+    this.libraryPanel = new LibraryPanel(shell.library, (id) => this.pickPreset(id), { on: this.preferences.dress, change: (on) => this.setDress(on) });
+    const fail = (error: unknown): void => void this.attempt(() => Promise.reject(error as Error));
+    this.variations = new VariationDesk(stage, this.builder, shell, this.store, this.preferences, () => this.close, fail);
+    this.variations.onLocks = () => this.inspector.render();
+    this.body = new BodyDesk(stage, this.person, this.store, shell, this.inspector, {
+      ready: () => this.store.project.mode === 'person' && !this.walker && this.person.npc !== null,
+      close: () => this.close,
+      shaped: (before, after) => this.variations.keep(before, after, true)
+    });
     this.exports = new ExportDialog(shell.root, (choice) => this.attempt(() => this.files.saveModel(choice)));
     this.bind();
     window.setInterval(() => {
@@ -91,6 +110,7 @@ export class App {
     app.draw();
     await app.attempt(() => app.refresh());
     if (notice) shell.toast(notice, 'error');
+    void app.person.warm(project.recipe).catch((error: unknown) => console.warn(error));
     return app;
   }
 
@@ -99,9 +119,14 @@ export class App {
     return this.jobs === 0 && this.pending === 0;
   }
 
-  public get tools(): { readonly stage: LabStage; readonly store: ProjectStore; readonly person: PersonScene; readonly lineup: LineupScene; readonly plaza: PlazaScene; view(face: boolean, bearing?: number, lift?: number): CameraView } {
-    const { stage, store, person, lineup, plaza } = this;
-    return { stage, store, person, lineup, plaza, view: (face, bearing, lift) => stage.viewOf(this.box(face), bearing, lift) };
+  public get tools(): { readonly stage: LabStage; readonly store: ProjectStore; readonly person: PersonScene; readonly lineup: LineupScene; readonly plaza: PlazaScene; readonly variations: VariationDesk; view(face: boolean, bearing?: number, lift?: number): CameraView } {
+    const { stage, store, person, lineup, plaza, variations } = this;
+    return { stage, store, person, lineup, plaza, variations, view: (face, bearing, lift) => stage.viewOf(this.box(face), bearing, lift) };
+  }
+
+  /** Close enough to a face to work on its features. */
+  private get close(): boolean {
+    return this.framing === 'face';
   }
 
   private get shown(): ShownMode {
@@ -121,12 +146,15 @@ export class App {
       this.leaveWalk();
       stage.rig.look(side);
     });
+    shell.onPick('framing', (framing) => this.frame(true, framing as Framing));
+    shell.onPick('lens', (mm) => store.update({ ...store.project, scene: { ...store.project.scene, lens: Number(mm) } }));
     shell.onPick('side', (side) => this.showSide(side as 'a' | 'b'));
     const commands: Record<string, () => void> = {
       undo: () => store.undo(),
       redo: () => store.redo(),
       reroll: () => this.reroll(),
-      portrait: () => this.frame(true, true),
+      variations: () => this.variations.toggle(),
+      portrait: () => this.frame(true, this.close ? 'whole' : 'face'),
       camera: () => shell.toggleCameraMenu(),
       frame: () => this.frame(true),
       turntable: () => {
@@ -151,6 +179,7 @@ export class App {
       save: () => this.files.save(),
       restart: () => {
         this.endCompare();
+        this.preferences.letGo();
         store.update(startProject());
         shell.toast('Started over. Undo brings the last person back.');
       },
@@ -183,27 +212,63 @@ export class App {
       return;
     }
     if (event.altKey) return;
-    if (key === 'escape') this.leaveWalk();
+    if (key === 'escape') {
+      if (!this.body.letGo()) this.leaveWalk();
+    } else if (/^[1-6]$/u.test(key)) this.variations.pick(Number(key) - 1);
+    else if (key === 'n') this.variations.more();
     else if (key === 'r') this.reroll();
     else if (key === 'c') (this.compare ? this.endCompare() : this.beginCompare());
     else if (key === 'f') this.frame(true);
-    else if (key === 'v') this.frame(true, true);
+    else if (key === 'v') this.frame(true, this.close ? 'whole' : 'face');
+  }
+
+  /** A step of the inspector. What is set by hand is kept from then on. */
+  private change(next: Project, commit: boolean): void {
+    const before = (this.before ??= this.store.project);
+    this.store.update(next, commit);
+    if (!commit) return;
+    this.before = null;
+    this.variations.keep(before, next);
   }
 
   private follow(project: Project, before: Project): void {
     if (project.scene !== before.scene) this.stage.setLook(project.scene);
-    if (project.playing !== before.playing) this.conduct(project);
+    if (project.scene.lens !== before.scene.lens) this.refit();
+    if (project.playing !== before.playing || project.check !== before.check) this.conduct(project);
     if (this.walker && (project.mode !== before.mode || plazaKey(project) !== plazaKey(before) || project.recipe !== before.recipe)) this.leaveWalk();
     this.draw();
     window.clearTimeout(this.pending);
+    if (project.mode === 'person' && this.store.dragging && project.recipe !== before.recipe) {
+      this.pending = 0;
+      void this.attempt(() => this.follower());
+      return;
+    }
     this.pending = window.setTimeout(() => {
       this.pending = 0;
       void this.attempt(() => this.refresh());
     }, BURST_MS);
   }
 
-  private conduct({ playing }: Project): void {
-    this.person.setPlaying(playing);
+  /** Bodies while a drag runs: always the newest, one after the other, and lighter ones where nobody looks closely. */
+  private async follower(): Promise<void> {
+    if (this.preview !== 'none') {
+      this.preview = 'again';
+      return;
+    }
+    try {
+      do {
+        this.preview = 'building';
+        const { recipe, level } = this.store.project;
+        await this.person.show(recipe, level === 'near' && !this.close ? 'middle' : level);
+        this.body.render();
+      } while ((this.preview as string) === 'again' && this.store.dragging);
+    } finally {
+      this.preview = 'none';
+    }
+  }
+
+  private conduct({ playing, check }: Project): void {
+    this.person.setPlaying(playing, check.stress);
     this.lineup.setPlaying(playing);
   }
 
@@ -216,6 +281,9 @@ export class App {
     shell.setEnabled('undo', canUndo);
     shell.setEnabled('redo', canRedo);
     shell.setEnabled('portrait', project.mode === 'person' && !this.walker);
+    shell.setLens(project.scene.lens);
+    this.body.render();
+    this.variations.render();
     this.inspector.render();
     this.libraryPanel.render(project);
     this.describe();
@@ -275,6 +343,7 @@ export class App {
     if (this.store.project.mode !== mode) return;
     this.setStage(mode);
     this.describe();
+    this.body.render();
     const box = this.box(false);
     const size = box.getSize(box.min.clone());
     if (!this.walker) this.stage.coverWithShadow(box.getCenter(box.max.clone()).setY(0), mode === 'plaza' ? LAB.plaza.radius * 1.15 : Math.max(1.6, size.x * 0.75, size.y * 0.9));
@@ -283,7 +352,7 @@ export class App {
     if (framed === this.framed || this.walker) return;
     const first = this.framed === '';
     this.framed = framed;
-    this.frame(!first, this.close && mode === 'person');
+    this.frame(!first, mode === 'person' ? this.framing : 'whole');
   }
 
   private setStage(mode: StageMode): void {
@@ -293,9 +362,9 @@ export class App {
     this.stage.invalidate();
   }
 
-  private box(face: boolean): THREE.Box3 {
+  private box(framing: Framing | boolean): THREE.Box3 {
     const { mode } = this.store.project;
-    return mode === 'plaza' ? this.plaza.box() : mode === 'lineup' ? this.lineup.box() : face ? this.person.faceBox() : this.person.box();
+    return mode === 'plaza' ? this.plaza.box() : mode === 'lineup' ? this.lineup.box() : this.person.boxOf(typeof framing === 'string' ? framing : framing ? 'face' : 'whole');
   }
 
   /** Panels that open or close leave another space to see somebody in. */
@@ -303,7 +372,7 @@ export class App {
     window.clearTimeout(this.fitting);
     if (this.framed === '') return;
     this.fitting = window.setTimeout(() => {
-      if (!this.walker) this.frame(true, this.close);
+      if (!this.walker) this.frame(true, this.framing);
     }, REFIT_MS);
   }
 
@@ -311,21 +380,32 @@ export class App {
   private lookAtTab(tab: TabId): void {
     const close = tab === 'face';
     if (this.framed === '' || this.walker || this.store.project.mode !== 'person' || close === this.close) return;
-    this.frame(true, close);
+    this.frame(true, close ? 'face' : 'whole');
   }
 
-  private frame(fly: boolean, face = false): void {
+  private frame(fly: boolean, framing: Framing = 'whole'): void {
     this.leaveWalk();
-    this.close = face;
+    const was = this.close;
+    this.framing = framing;
     const { mode } = this.store.project;
-    const view = mode === 'plaza' ? this.stage.viewOf(this.box(false), 0.5, 0.26) : mode === 'lineup' ? this.stage.viewOf(this.box(false), 0.08, 0.05) : this.stage.viewOf(this.box(face), face ? 0.34 : 0.42, face ? 0.02 : 0.06);
+    const view = mode === 'plaza' ? this.stage.viewOf(this.box(false), 0.5, 0.26) : mode === 'lineup' ? this.stage.viewOf(this.box(false), 0.08, 0.05) : this.stage.viewOf(this.box(framing), ...ANGLES[framing]);
     if (fly) this.stage.rig.fly(view);
     else this.stage.rig.set(view);
+    if (was === this.close) return;
+    this.body.render();
+    this.variations.render();
+  }
+
+  private setDress(on: boolean): void {
+    this.preferences.dress = on;
+    this.preferences.keep();
   }
 
   private pickPreset(id: string): void {
     this.leaveWalk();
-    this.store.update(withPreset(this.store.project, id));
+    const { dress } = this.preferences;
+    if (!dress) this.preferences.letGo();
+    this.store.update((dress ? withTrade : withPreset)(this.store.project, id));
   }
 
   private reroll(): void {

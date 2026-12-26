@@ -28,6 +28,7 @@ const MODES: readonly { readonly id: ShownMode; readonly label: string; readonly
 ];
 
 const TOOLS: readonly Command[] = [
+  { id: 'variations', label: 'Variations', icon: 'variations', title: 'Six others to choose from' },
   { id: 'reroll', label: 'Another person', icon: 'dice', title: 'Another person (R)' },
   { id: 'portrait', label: 'Face', icon: 'face', title: 'Close to the face (V)' },
   { id: 'camera', label: 'Camera', icon: 'camera', title: 'Views and turntable' },
@@ -52,6 +53,7 @@ const MENU: readonly (readonly Command[])[] = [
   ]
 ];
 
+const FRAMINGS = [['whole', 'Whole'], ['portrait', 'Portrait'], ['face', 'Face'], ['back', 'Back'], ['feet', 'Feet']] as const;
 const VIEWS = ['front', 'right', 'back', 'left', 'top'] as const;
 
 function required<T extends Element>(root: ParentNode, selector: string): T {
@@ -86,6 +88,7 @@ export class Shell {
   public readonly library: HTMLElement;
   public readonly inspector: HTMLElement;
   public readonly pad: HTMLElement;
+  public readonly variations: HTMLElement;
   public readonly fileInput: HTMLInputElement;
 
   private readonly sheet: Sheet;
@@ -118,6 +121,7 @@ export class Shell {
             <div class="segmented" role="group" aria-label="Version shown"><button type="button" data-side="a">A</button><button type="button" data-side="b">B</button></div>
             <button class="icon-button" type="button" data-command="compare-end" aria-label="Keep this version" title="Keep this version">${icon('check')}</button>
           </div>
+          <section class="variations" data-role="variations" aria-label="Variations"></section>
           <div class="walk-stick" aria-hidden="true"><span></span></div>
           <p class="walk-help">W A S D to walk · Shift to run · drag to look</p>
           <p class="performance-hud" data-role="performance"></p>
@@ -127,6 +131,8 @@ export class Shell {
         <aside class="sheet inspector-sheet" aria-label="Settings"><button class="sheet-handle" type="button" aria-label="Resize panel"></button><div class="panel" data-role="inspector"></div></aside>
         <div class="popover menu" id="lab-menu" popover>${MENU.map((rows) => `<div class="menu-section">${rows.map(menuRow).join('')}</div>`).join('')}</div>
         <div class="popover camera-menu" id="camera-menu" popover>
+          <div class="menu-section view-grid person-only" role="group" aria-label="Framing">${FRAMINGS.map(([id, label]) => `<button class="chip" type="button" data-framing="${id}">${label}</button>`).join('')}</div>
+          <div class="menu-section view-grid" role="group" aria-label="Lens">${LAB.lenses.map(({ mm, label }) => `<button class="chip" type="button" data-lens="${mm}">${label}</button>`).join('')}</div>
           <div class="menu-section">${menuRow({ id: 'frame', label: 'Frame the scene', icon: 'frame' })}${menuRow({ id: 'turntable', label: 'Turntable', icon: 'turntable' })}</div>
           <div class="menu-section view-grid">${VIEWS.map((id) => `<button class="chip" type="button" data-view="${id}">${id.charAt(0).toUpperCase()}${id.slice(1)}</button>`).join('')}</div>
         </div>
@@ -139,6 +145,7 @@ export class Shell {
     this.viewport = required(host, '.viewport');
     this.library = this.role('library');
     this.inspector = this.role('inspector');
+    this.variations = this.role('variations');
     this.pad = required(host, '.walk-stick');
     this.fileInput = required(host, 'input[type="file"]');
     this.sheet = new Sheet(this.root, host.querySelectorAll<HTMLElement>('.sheet-handle'), () => this.openPanel(null));
@@ -152,7 +159,7 @@ export class Shell {
   }
 
   /** Clicks on `[data-<name>]` buttons, with the attribute's value. */
-  public onPick(name: 'mode' | 'view' | 'side', callback: (value: string) => void): void {
+  public onPick(name: 'mode' | 'view' | 'side' | 'framing' | 'lens', callback: (value: string) => void): void {
     this.root.addEventListener('click', ({ target }) => {
       const value = (target as HTMLElement).closest<HTMLElement>(`[data-${name}]`)?.dataset[name];
       if (value !== undefined) callback(value);
@@ -167,7 +174,7 @@ export class Shell {
   public onInsets(callback: (insets: ViewInsets) => void): void {
     const report = (): void => callback(this.insets());
     const observer = new ResizeObserver(report);
-    for (const element of this.root.querySelectorAll('.viewport, .topbar, .tabs, .sheet')) observer.observe(element);
+    for (const element of this.root.querySelectorAll('.viewport, .topbar, .tabs, .sheet, .variations')) observer.observe(element);
     report();
   }
 
@@ -181,6 +188,29 @@ export class Shell {
     }
     this.root.dataset.open = panel === null ? 'none' : panel === 'library' ? 'library' : 'inspector';
     this.markTabs();
+  }
+
+  public get isCompact(): boolean {
+    return this.compact.matches;
+  }
+
+  /** The tab of settings that is seen, if any is. */
+  public get shownTab(): TabId | null {
+    return this.compact.matches && (this.panel === null || this.panel === 'library') ? null : this.tab;
+  }
+
+  public setVariations(open: boolean): void {
+    this.root.dataset.variations = open ? 'open' : 'closed';
+    this.setPressed('variations', open);
+  }
+
+  /** Whether there is room for the variations now. */
+  public get showsVariations(): boolean {
+    return this.variations.offsetHeight > 0;
+  }
+
+  public setLens(mm: number): void {
+    this.press('lens', String(mm));
   }
 
   public setMode(mode: ShownMode): void {
@@ -251,7 +281,7 @@ export class Shell {
     return required<HTMLElement>(this.root, `[data-role="${name}"]`);
   }
 
-  private press(name: 'mode' | 'side', value: string): void {
+  private press(name: 'mode' | 'side' | 'lens', value: string): void {
     for (const button of this.root.querySelectorAll<HTMLElement>(`[data-${name}]`)) button.setAttribute('aria-pressed', String(button.dataset[name] === value));
   }
 
@@ -279,14 +309,15 @@ export class Shell {
   }
 
   private insets(): ViewInsets {
-    if (!this.compact.matches) return { top: 0, right: 0, bottom: 0, left: 0 };
+    const strip = this.variations.offsetHeight;
+    if (!this.compact.matches) return { top: 0, right: 0, bottom: strip, left: 0 };
     const size = (selector: string): DOMRect => required<HTMLElement>(this.root, selector).getBoundingClientRect();
     const tabs = size('.tabs');
     const { open } = this.root.dataset;
     const sheet = open === 'none' ? undefined : size(`.${open}-sheet`);
     const top = size('.topbar').height;
     return this.low.matches
-      ? { top, right: sheet?.width ?? 0, bottom: 0, left: tabs.width }
-      : { top, right: 0, bottom: Math.max(tabs.height, sheet?.height ?? 0), left: 0 };
+      ? { top, right: sheet?.width ?? 0, bottom: strip, left: tabs.width }
+      : { top, right: 0, bottom: Math.max(tabs.height + strip, sheet?.height ?? 0), left: 0 };
   }
 }

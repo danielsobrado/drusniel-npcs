@@ -125,7 +125,9 @@ const LABEL = 26;
 
 /** Pictures subjects from several sides, on one sheet. */
 export async function photograph(app: App, { subjects, views, width, height, columns }: Shot): Promise<Picture> {
-  const { stage } = app.tools;
+  const { stage, variations } = app.tools;
+  // Nobody looks at them here, and they would be built for every picture.
+  if (variations.open) variations.toggle();
   const tiles: { readonly bitmap: ImageBitmap; readonly label: string }[] = [];
   const notes: string[] = [];
   for (const [i, subject] of subjects.entries()) {

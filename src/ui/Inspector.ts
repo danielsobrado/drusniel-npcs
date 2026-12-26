@@ -1,4 +1,5 @@
 import { startingPoint, type Project } from '../app/Project';
+import { isTraitGroup } from '../app/traits';
 import type { UiPreferences } from '../app/UiPreferences';
 import type { TabId } from '../config/labConfig';
 import { escapeHtml } from '../utils/html';
@@ -12,6 +13,7 @@ export interface InspectorHost {
   groups(): ControlGroup[];
   /** `commit` ends a step that can be undone. */
   change(project: Project, commit: boolean): void;
+  locksChanged(): void;
 }
 
 function choiceMarkup({ id, type, label, options }: ChoiceControl): string {
@@ -104,6 +106,25 @@ export class Inspector {
     this.body.scrollTop = 0;
   }
 
+  /** Brings one setting into view and marks it for a moment. */
+  public reveal(id: string): void {
+    if (this.query !== '') {
+      this.search.value = '';
+      this.refresh();
+    }
+    const field = this.body.querySelector<HTMLElement>(`[data-field="${id}"]`);
+    const group = field?.closest<HTMLElement>('[data-group]')?.dataset.group;
+    if (!field || group === undefined) return;
+    if (!field.offsetParent) {
+      this.preferences.flipFolded(group);
+      this.sync();
+    }
+    field.scrollIntoView({ block: 'nearest' });
+    field.classList.remove('is-revealed');
+    void field.offsetWidth;
+    field.classList.add('is-revealed');
+  }
+
   public render(): void {
     if (this.scrubs.active) this.sync();
     else this.refresh();
@@ -138,13 +159,13 @@ export class Inspector {
 
   private groupMarkup({ id, label, note, controls }: ControlGroup): string {
     const name = escapeHtml(label);
-    const lockable = controls.some((control) => control.fixed !== true && control.type !== 'toggle' && control.type !== 'color');
+    const lockable = isTraitGroup(id) || controls.some((control) => control.fixed !== true && control.type !== 'toggle' && control.type !== 'color');
     return `
       <section class="group" data-group="${id}">
         <header class="group-heading">
           <button class="group-title" type="button" data-inspect="fold">${icon('chevron')}<span>${name}</span><i class="changed-mark" title="Set by hand"></i></button>
           <button class="icon-button" type="button" data-inspect="reset" title="Back to what was drawn" aria-label="Reset ${name}">${icon('reset')}</button>
-          ${lockable ? `<button class="icon-button" type="button" data-inspect="lock" title="Keep this group when varying" aria-label="Lock ${name}">${icon('unlock')}</button>` : ''}
+          ${lockable ? `<button class="icon-button" type="button" data-inspect="lock" title="Keep this when varying" aria-label="Lock ${name}">${icon('unlock')}</button>` : ''}
         </header>
         <div class="group-body">${note === undefined ? '' : `<p class="group-note">${escapeHtml(note)}</p>`}${controls.map(controlMarkup).join('')}</div>
       </section>`;
@@ -158,7 +179,7 @@ export class Inspector {
       const section = this.body.querySelector<HTMLElement>(`[data-group="${id}"]`);
       if (!section) continue;
       const open = this.query !== '' || this.preferences.folded.has(id) === folded;
-      const locked = this.preferences.locked.has(id);
+      const locked = this.preferences.isLocked(id);
       section.classList.toggle('is-open', open);
       section.classList.toggle('is-changed', controls.some((control) => isChanged(project, start, control)));
       section.querySelector('[data-inspect="fold"]')?.setAttribute('aria-expanded', String(open));
@@ -225,7 +246,7 @@ export class Inspector {
     }
     const action = target.closest<HTMLElement>('[data-inspect]')?.dataset.inspect;
     if (action === 'vary') {
-      const open = this.groups.filter(({ id }) => !this.preferences.locked.has(id));
+      const open = this.groups.filter(({ id }) => !this.preferences.isLocked(id));
       this.host.change(open.flatMap(({ controls }) => controls).reduce((next, control) => varied(next, control, Math.random), project), true);
       return;
     }
@@ -236,8 +257,10 @@ export class Inspector {
       const start = startingPoint(project);
       this.host.change(group.controls.reduce((next, control) => restored(next, start, control), project), true);
     } else {
-      this.preferences.flip(action === 'lock' ? 'locked' : 'folded', group.id);
+      if (action === 'lock') this.preferences.setLocked([group.id], !this.preferences.isLocked(group.id));
+      else this.preferences.flipFolded(group.id);
       this.sync();
+      if (action === 'lock') this.host.locksChanged();
     }
   }
 }

@@ -1,6 +1,6 @@
 import raw from './lab.generated.json';
 
-export type TabId = 'person' | 'body' | 'face' | 'clothes' | 'colour' | 'motion' | 'scene';
+export type TabId = 'person' | 'body' | 'face' | 'clothes' | 'colour' | 'motion' | 'scene' | 'check';
 export type TimeId = keyof typeof raw.times;
 export type GroundId = keyof typeof raw.grounds;
 
@@ -35,6 +35,7 @@ interface LabConfig {
   readonly app: { readonly name: string; readonly storageKey: string; readonly startPreset: string };
   readonly limits: { readonly shareLink: number; readonly history: number; readonly crowd: readonly [number, number] };
   readonly tabs: readonly { readonly id: TabId; readonly label: string }[];
+  readonly lenses: readonly { readonly mm: number; readonly label: string }[];
   readonly times: Readonly<Record<TimeId, TimeOfDay>>;
   readonly grounds: Readonly<Record<GroundId, GroundLook>>;
   readonly plaza: { readonly radius: number; readonly stand: number; readonly work: number };

@@ -20,6 +20,11 @@ export class ProjectStore {
     return this.present;
   }
 
+  /** Whether a drag is under way. */
+  public get dragging(): boolean {
+    return this.pending !== null;
+  }
+
   public get canUndo(): boolean {
     return this.past.length > 0 || this.pending !== null;
   }

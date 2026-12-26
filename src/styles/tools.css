@@ -42,3 +42,131 @@
 }
 
 /* Paint */
+
+/* Variations: six others along the foot of the stage */
+.variations {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  background: var(--overlay);
+}
+
+[data-on-stage="person"][data-variations="open"] .variations { display: grid; }
+[data-variations="open"][data-on-stage="person"] .performance-hud { display: none; }
+
+.variations-bar { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.lock-row { display: flex; flex: 1; gap: 4px; overflow-x: auto; min-width: 0; scrollbar-width: none; }
+
+.lock-chip {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  min-height: calc(var(--target) - 4px);
+  padding: 0 9px 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+  font-weight: 540;
+}
+
+.lock-chip span { display: contents; }
+.lock-chip .icon { width: 15px; height: 15px; }
+.lock-chip[aria-pressed="true"] { border-color: #e69f00; color: #f2b84b; }
+.lock-chip[aria-pressed="mixed"] { border: 1px dashed #e69f00; color: #f2b84b; }
+.variations .segmented { flex: none; }
+.variations .segmented button { min-height: calc(var(--target) - 10px); padding: 0 9px; }
+
+.variation-cards { display: flex; gap: 6px; justify-content: center; }
+
+.variation-card {
+  position: relative;
+  flex: 1 1 0;
+  overflow: hidden;
+  max-width: 118px;
+  height: 126px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: #3b4046;
+}
+
+.variation-card canvas { display: block; width: 100%; height: 100%; transition: opacity 120ms; }
+.variation-card:disabled { opacity: 1; }
+.variation-card:disabled canvas { opacity: 0.35; }
+.variation-card:focus-visible { border-color: var(--accent); }
+.variation-card kbd { position: absolute; right: 5px; bottom: 3px; color: #fff; font: 600 11px/1.3 inherit; text-shadow: 0 0 3px #000; }
+.variation-note { align-self: center; padding: 20px; color: var(--ink-soft); }
+
+@media (hover: hover) {
+  .lock-chip:hover { background: var(--raised); }
+  .variation-card:not(:disabled):hover { border-color: var(--accent); }
+}
+
+@media (pointer: coarse) { .variation-card kbd { display: none; } }
+
+@media (max-width: 1023px), (max-height: 499px) {
+  .variations { bottom: var(--tabs-bar); gap: 4px; padding: 4px 6px 6px; }
+  .variations-bar { flex-wrap: wrap; gap: 4px; }
+  .lock-row { flex: 1 0 100%; }
+  .variations .segmented { flex: 1; }
+  .variation-cards { gap: 4px; }
+  .variation-card { max-width: 96px; height: 92px; }
+  [data-on-stage="person"][data-variations="open"]:not([data-open="none"]) .variations { display: none; }
+}
+
+@media (max-height: 499px) and (orientation: landscape) {
+  .variations { bottom: 0; left: var(--side); }
+  .variations-bar { display: none; }
+  .variation-card { height: 84px; }
+}
+
+/* The part of the body that is held */
+.body-tag {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 2px 4px 6px 12px;
+  border-left: 3px solid #0072b2;
+  border-radius: var(--radius);
+  background: var(--overlay);
+  color: #fff;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.body-tag strong { font-size: var(--text-title); }
+.body-tag .icon-button { pointer-events: auto; }
+.pull { display: flex; grid-column: 1 / -1; gap: 6px; padding-right: 8px; }
+.pull i { color: #56b4e9; font-style: normal; }
+.pull output { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+
+[data-on-stage]:not([data-on-stage="person"]) :is(.person-only, [data-command="variations"]) { display: none; }
+
+.is-revealed { animation: revealed 1.1s ease-out; }
+@keyframes revealed { from { box-shadow: 0 0 0 2px #56b4e9; } to { box-shadow: 0 0 0 2px transparent; } }
+
+/* Messages stay clear of the pictures */
+[data-on-stage="person"][data-variations="open"] .toast { bottom: 190px; }
+@media (max-width: 1023px), (max-height: 499px) {
+  [data-on-stage="person"][data-variations="open"] .toast { bottom: calc(var(--tabs-bar) + 206px); }
+  [data-on-stage="person"][data-variations="open"]:not([data-open="none"]) .toast { bottom: calc(var(--tabs-bar) + 14px); }
+}
+@media (max-height: 499px) and (orientation: landscape) {
+  [data-on-stage="person"][data-variations="open"] .toast { bottom: 106px; }
+}
+
+/* Nine tabs down the side of a phone */
+@media (max-height: 499px) and (orientation: landscape) {
+  .tabs .tab { gap: 0; min-height: 0; font-size: 10px; line-height: 1.2; }
+  .tabs .tab .icon { width: 17px; height: 17px; }
+}

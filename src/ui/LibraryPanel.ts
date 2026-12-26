@@ -31,10 +31,14 @@ export class LibraryPanel {
   private shelf: string | null = null;
   private shown: string | null = null;
 
-  public constructor(private readonly host: HTMLElement, private readonly onPreset: (id: string) => void) {
+  public constructor(private readonly host: HTMLElement, private readonly onPreset: (id: string) => void, dress: { readonly on: boolean; change(on: boolean): void }) {
     host.innerHTML = `
       <div class="panel-tools">
         <label class="search-field">${icon('search')}<input type="search" placeholder="Search ${NPC_PRESETS.length} trades" aria-label="Search trades" enterkeyhint="search"></label>
+      </div>
+      <div class="segmented" role="group" aria-label="Who a trade is put on">
+        <button type="button" data-dress="false" title="Whoever does this work: another face, body and race">Somebody new</button>
+        <button type="button" data-dress="true" title="Only clothes, tools and dyes change">Same person</button>
       </div>
       <div class="panel-scroll">
         <div class="chips tag-row" role="group" aria-label="Shelves">${SHELVES.map(({ label }) => `<button class="chip" type="button" data-shelf="${escapeHtml(label)}">${escapeHtml(label)}</button>`).join('')}</div>
@@ -50,6 +54,16 @@ export class LibraryPanel {
     host.addEventListener('error', (event) => (event.target as HTMLElement).remove(), true);
     this.search.addEventListener('input', () => this.filter());
     host.addEventListener('click', (event) => this.handleClick(event));
+    const mark = (on: boolean): void => {
+      for (const button of host.querySelectorAll<HTMLElement>('[data-dress]')) button.setAttribute('aria-pressed', String(button.dataset.dress === String(on)));
+    };
+    mark(dress.on);
+    host.addEventListener('click', ({ target }) => {
+      const on = (target as HTMLElement).closest<HTMLElement>('[data-dress]')?.dataset.dress;
+      if (on === undefined) return;
+      mark(on === 'true');
+      dress.change(on === 'true');
+    });
     this.filter();
   }
 

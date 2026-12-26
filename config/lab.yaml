@@ -15,6 +15,12 @@ tabs:
   - { id: colour, label: Colour }
   - { id: motion, label: Motion }
   - { id: scene, label: Scene }
+  - { id: check, label: Check }
+# Focal lengths on full frame.
+lenses:
+  - { mm: 35, label: 35 mm }
+  - { mm: 50, label: 50 mm }
+  - { mm: 85, label: 85 mm }
 # Colours are sRGB. `sun` is degrees above the horizon, `turn` degrees round the compass.
 times:
   morning:
@@ -119,6 +125,19 @@ help:
       - [Move across, 'Right-drag, or two fingers']
       - [Closer or farther, 'Wheel, or pinch']
       - [Frame the person, 'F']
+  - title: On the person
+    rows:
+      - [Choose a part, 'Click or tap it']
+      - [Shape it, 'Drag across it once it is chosen']
+      - [Shape it finely, 'Hold Shift while dragging']
+      - [Shape nose or chin, 'Go close to the face first: V']
+      - [Let go, 'Escape, or click beside the person']
+  - title: Variations
+    rows:
+      - [Take one, 'Click it, or 1 to 6']
+      - [Six others, 'N']
+      - [Keep something, 'Lock it']
+      - [Back to the last six, 'Undo']
   - title: Settings
     rows:
       - [Change a value, 'Drag across its bar']

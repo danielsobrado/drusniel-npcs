@@ -315,6 +315,7 @@
     top: var(--bar);
     right: auto;
     flex-direction: column;
+    bottom: 0;
     width: var(--side);
     height: auto;
     padding: 0 0 var(--safe-bottom) var(--safe-left);

@@ -8,7 +8,10 @@ import { Ground } from './Ground';
 import { Sky } from './Sky';
 import type { CameraView, StageStats, ViewInsets } from './view';
 
-const FIELD_OF_VIEW = 32;
+/** Height of full frame, which lenses are named for, in millimetres. */
+const FRAME = 24;
+const viewOfLens = (mm: number): number => THREE.MathUtils.radToDeg(2 * Math.atan(FRAME / 2 / mm));
+const FIRST_LENS = 50;
 /** Frames drawn after the last change, for textures and pipelines that arrive late. */
 const SETTLE_FRAMES = 24;
 const STATS_EVERY_MS = 500;
@@ -23,7 +26,7 @@ export type FrameTask = (seconds: number) => boolean;
 /** The renderer, the land and the light. What stands on it is somebody else's concern. */
 export class LabStage {
   public readonly scene = new THREE.Scene();
-  public readonly camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.05, 900);
+  public readonly camera = new THREE.PerspectiveCamera(viewOfLens(FIRST_LENS), 1, 0.05, 900);
   public readonly controls: OrbitControls;
   public readonly rig: CameraRig;
   public readonly ground: Ground;
@@ -34,6 +37,7 @@ export class LabStage {
   private readonly sunFrom = new THREE.Vector3(0, 1, 0);
   private readonly governor = new FrameGovernor({ slowMs: 27, smoothMs: 15, pauseMs: 220, samples: 24, step: 0.84, smallest: 0.5, retryMs: 6000 });
   private readonly pixelRatio = Math.min(window.devicePixelRatio, COARSE ? 1.75 : 2);
+  private lens = viewOfLens(FIRST_LENS);
   private insets: ViewInsets = { top: 0, right: 0, bottom: 0, left: 0 };
   private drawn = 0;
   private shadowFrames = SETTLE_FRAMES;
@@ -80,7 +84,7 @@ export class LabStage {
 
   /** Throws when the browser can draw neither with WebGPU nor with WebGL 2. */
   public static async open(host: HTMLElement): Promise<LabStage> {
-    const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance', forceWebGL: new URLSearchParams(window.location.search).has('webgl') });
     await renderer.init();
     return new LabStage(host, renderer);
   }
@@ -102,6 +106,8 @@ export class LabStage {
 
   /** Ask for new frames after only the camera moved: the shadows stay as they are. */
   public look(): void {
+    // Close by, the same turn of the hand should turn less.
+    this.controls.rotateSpeed = THREE.MathUtils.clamp(this.controls.getDistance() * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * 1.1, 0.45, 1);
     this.wanted = Math.max(this.wanted, SETTLE_FRAMES);
   }
 
@@ -116,6 +122,11 @@ export class LabStage {
     this.sunFrom.set(Math.sin(turn) * Math.cos(height), Math.sin(height), Math.cos(turn) * Math.cos(height));
     this.sun.color.set(time.sunColor);
     this.sun.intensity = time.sunPower * look.power;
+    if (look.lens !== this.shownLook?.lens) {
+      const onFoot = this.camera.fov !== this.lens;
+      this.lens = viewOfLens(look.lens);
+      if (!onFoot) this.fieldOfView = null;
+    }
     this.shownLook = look;
     this.sky.set(look.time, this.sunFrom, look.fog, this.reach || 16);
     this.renderer.toneMappingExposure = time.exposure * look.exposure;
@@ -125,7 +136,7 @@ export class LabStage {
 
   /** How much is seen at once, in degrees from top to bottom: more on foot than from afar. */
   public set fieldOfView(degrees: number | null) {
-    this.camera.fov = degrees ?? FIELD_OF_VIEW;
+    this.camera.fov = degrees ?? this.lens;
     this.camera.updateProjectionMatrix();
     this.look();
   }
@@ -148,7 +159,7 @@ export class LabStage {
     const centre = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
     const free = this.free();
-    const tall = Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW) / 2);
+    const tall = Math.tan(THREE.MathUtils.degToRad(this.lens) / 2);
     const across = Math.hypot(size.x * Math.cos(bearing), size.z * Math.sin(bearing)) / 2;
     const deep = Math.hypot(size.x * Math.sin(bearing), size.z * Math.cos(bearing)) / 2;
     const distance = Math.max(
@@ -164,6 +175,11 @@ export class LabStage {
         target[2] + Math.cos(bearing) * Math.cos(lift) * distance
       ]
     };
+  }
+
+  /** Draws the stage again at once, over whatever else was drawn on its canvas. */
+  public redraw(): void {
+    this.renderer.render(this.scene, this.camera);
   }
 
   /** One frame drawn now, as a picture. */
@@ -207,6 +223,13 @@ export class LabStage {
       this.last = 0;
       this.renderer.setAnimationLoop((time: number) => this.frame(time));
     }
+  }
+
+  /** The canvas in pixels, and what the panels leave free of it. */
+  public get window(): { readonly width: number; readonly height: number; readonly free: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } } {
+    const { width, height } = this.size;
+    const { top, right, bottom, left } = this.insets;
+    return { width, height, free: { left, top, right: width - right, bottom: height - bottom } };
   }
 
   private free(): { width: number; height: number } {

@@ -1,5 +1,6 @@
 import { LAB, type GroundId, type TimeId } from '../config/labConfig';
-import { CULTURES, NPC_CLIPS, normalizeNpcRecipe, resolveNpc, type CultureId, type NpcClip, type NpcDna, type NpcLevel, type NpcRecipe, type NpcRecipeInput } from '../library/index';
+import { CULTURES, NPC_CLIPS, PROFESSIONS, normalizeNpcRecipe, resolveNpc, type CultureId, type NpcClip, type NpcDna, type NpcLevel, type NpcRecipe, type NpcRecipeInput } from '../library/index';
+import { recipeWith, valueOf } from './traits';
 import { NPC_PRESETS, presetRecipe } from '../library/presets';
 
 export type StageMode = 'person' | 'lineup' | 'plaza';
@@ -13,6 +14,19 @@ export interface SceneLook {
   readonly exposure: number;
   readonly fog: number;
   readonly ground: GroundId;
+  /** Millimetres on full frame. */
+  readonly lens: number;
+}
+
+/** Poses in which cloth and joints give way first. */
+export const STRESSES = ['none', 'reach', 'crouch', 'bow', 'stride', 'twist'] as const;
+export type Stress = (typeof STRESSES)[number];
+
+/** What is laid over somebody to judge how they are made. */
+export interface Check {
+  readonly wire: boolean;
+  readonly bones: boolean;
+  readonly stress: Stress;
 }
 
 export interface Playing {
@@ -39,6 +53,7 @@ export interface Project {
   readonly mode: StageMode;
   readonly recipe: NpcRecipe;
   readonly level: NpcLevel;
+  readonly check: Check;
   readonly playing: Playing;
   readonly scene: SceneLook;
   readonly lineup: { readonly kind: LineupKind; readonly count: number };
@@ -50,13 +65,14 @@ export function lookOf(time: TimeId): Pick<SceneLook, 'time' | 'sun' | 'turn' | 
   return { time, sun, turn, fog };
 }
 
-const SCENE: SceneLook = { ...lookOf('studio'), power: 1, exposure: 1, ground: 'studio' };
+const SCENE: SceneLook = { ...lookOf('studio'), power: 1, exposure: 1, ground: 'studio', lens: 50 };
+const CHECK: Check = { wire: false, bones: false, stress: 'none' };
 const PLAYING: Playing = { clip: 'idle', speed: 1, still: false, moment: 0, watch: true };
 const PLAZA: Plaza = { culture: 'lumeshire', people: 120, looks: 14, seed: 1 };
 const LINEUP: Project['lineup'] = { kind: 'people', count: 6 };
 
 export const startProject = (): Project => ({
-  mode: 'person', recipe: normalizeNpcRecipe(presetRecipe(LAB.app.startPreset, 'drusniel-1')), level: 'near', playing: PLAYING, scene: SCENE, lineup: LINEUP, plaza: PLAZA
+  mode: 'person', recipe: normalizeNpcRecipe(presetRecipe(LAB.app.startPreset, 'drusniel-1')), level: 'near', check: CHECK, playing: PLAYING, scene: SCENE, lineup: LINEUP, plaza: PLAZA
 });
 
 /** Somebody of another trade in place of the present one: the same id, so a town keeps its people. */
@@ -64,6 +80,20 @@ export function withPreset(project: Project, id: string): Project {
   const { npcId, seedSalt, context } = project.recipe;
   return { ...project, mode: project.mode === 'plaza' ? 'person' : project.mode, recipe: normalizeNpcRecipe({ ...presetRecipe(id, npcId, context.culture), seedSalt }) };
 }
+
+/** The same person in another trade: face, hair and body stay, clothes and dyes are drawn anew. */
+export function withTrade(project: Project, id: string): Project {
+  const { recipe } = project;
+  const trade = PROFESSIONS[id];
+  if (!trade) throw new Error(`Unknown trade: ${id}.`);
+  const own = resolveNpc(recipe);
+  const culture = trade.culture ?? recipe.context.culture;
+  const next = normalizeNpcRecipe({ ...recipe, context: { profession: id, culture, wealth: trade.wealth, climate: trade.climate ?? CULTURES[culture].climate }, overrides: {} });
+  const drawn = resolveNpc(next);
+  const dressed = recipeWith(next, (field) => valueOf(WORN.includes(field.group) ? drawn : own, field));
+  return { ...project, mode: project.mode === 'plaza' ? 'person' : project.mode, recipe: dressed };
+}
+const WORN: readonly string[] = ['wear', 'cloth', 'dyes'];
 
 /** Another thing on stage. A square is not paved with studio floor, nor is it lit by lamps. */
 export function withMode(project: Project, mode: StageMode): Project {
@@ -116,6 +146,7 @@ export function normalizeProject(data: unknown): Project {
   const start = startProject();
   const scene = fitted(SCENE, data.scene);
   const playing = fitted(PLAYING, data.playing);
+  const check = fitted(CHECK, data.check);
   const plaza = fitted(PLAZA, data.plaza);
   const lineup = fitted(LINEUP, data.lineup);
   const [least, most] = LAB.limits.crowd;
@@ -123,10 +154,12 @@ export function normalizeProject(data: unknown): Project {
     mode: oneOf(['person', 'lineup', 'plaza'], data.mode, 'person'),
     recipe: isRecord(data.recipe) ? normalizeNpcRecipe(data.recipe as unknown as NpcRecipeInput) : start.recipe,
     level: oneOf(['near', 'middle', 'far'], data.level, 'near'),
+    check: { ...check, stress: oneOf(STRESSES, check.stress, 'none') },
     playing: { ...playing, clip: oneOf(NPC_CLIPS, playing.clip, 'idle'), speed: clamp(playing.speed, 0.3, 2), moment: clamp(playing.moment, 0, 1) },
     scene: {
       ...scene, time: scene.time in LAB.times ? scene.time : SCENE.time, ground: scene.ground in LAB.grounds ? scene.ground : SCENE.ground,
-      sun: clamp(scene.sun, 2, 88), power: clamp(scene.power, 0, 3), exposure: clamp(scene.exposure, 0.2, 3), fog: clamp(scene.fog, 0, 1)
+      sun: clamp(scene.sun, 2, 88), power: clamp(scene.power, 0, 3), exposure: clamp(scene.exposure, 0.2, 3), fog: clamp(scene.fog, 0, 1),
+      lens: LAB.lenses.some(({ mm }) => mm === scene.lens) ? scene.lens : SCENE.lens
     },
     lineup: { kind: oneOf(['people', 'races', 'ages', 'wealth', 'levels'], lineup.kind, 'people'), count: Math.round(clamp(lineup.count, 2, 12)) },
     plaza: { culture: plaza.culture in CULTURES ? plaza.culture : PLAZA.culture, people: Math.round(clamp(plaza.people, least, most)), looks: Math.round(clamp(plaza.looks, 1, 32)), seed: Math.round(clamp(plaza.seed, 0, 9999)) }

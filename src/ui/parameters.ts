@@ -1,4 +1,4 @@
-import { dnaOf, lookOf, type LineupKind, type Project } from '../app/Project';
+import { STRESSES, dnaOf, lookOf, type Stress, type LineupKind, type Project } from '../app/Project';
 import { LAB, type GroundId, type TimeId } from '../config/labConfig';
 import { CLIMATES, CULTURES, CULTURE_IDS, NPC_BEARDS, NPC_CLIPS, NPC_HAIR, NPC_LIMITS, NPC_PATTERNS, NPC_PIECES, NPC_SLOTS, PROFESSIONS, PROFESSION_IDS, RACES, RACE_IDS, normalizeNpcRecipe, type NpcClip, type NpcDna, type NpcLevel, type NpcRecipe, type NpcRecipeInput } from '../library/index';
 import type { ChoiceControl, ColorControl, Control, ControlGroup, Option, RangeControl, ToggleControl } from './controls';
@@ -118,10 +118,11 @@ function sceneGroups({ mode }: Project): ControlGroup[] {
   ] }] : mode === 'lineup' ? [{ id: 'lineup', tab: 'scene', label: 'Line-up', controls: [
     { type: 'chips', id: 'lineup-kind', label: 'Side by side', fixed: true, options: LINEUPS, read: (project) => project.lineup.kind, write: (project, kind) => ({ ...project, lineup: { ...project.lineup, kind: kind as LineupKind } }) },
     setting('lineup-count', 'How many', 2, 12, 1, (project) => project.lineup.count, (project, count) => ({ ...project, lineup: { ...project.lineup, count } }))
-  ] }] : [{ id: 'detail', tab: 'scene', label: 'Detail', controls: [
-    { type: 'chips', id: 'level', label: 'Level of detail', fixed: true, options: LEVELS, read: (project) => project.level, write: (project, level) => ({ ...project, level: level as NpcLevel }) }
-  ] }];
+  ] }] : [];
   return [...own,
+    { id: 'lens', tab: 'scene', label: 'Lens', note: 'Long lenses flatten a face, short ones show more of what is round it.', controls: [
+      { type: 'chips', id: 'lens', label: 'Focal length', fixed: true, options: LAB.lenses.map(({ mm, label }) => ({ id: String(mm), label })), read: (project) => String(project.scene.lens), write: (project, lens) => scene(project, { lens: Number(lens) }) }
+    ] },
     { id: 'light', tab: 'scene', label: 'Light', controls: [
       { type: 'chips', id: 'time', label: 'Time of day', fixed: true, options: Object.entries(LAB.times).map(([id, { label }]) => ({ id, label })), read: (project) => project.scene.time, write: (project, time) => scene(project, lookOf(time as TimeId)) },
       setting('sun', 'Sun height', 2, 88, 1, (project) => project.scene.sun, (project, sun) => scene(project, { sun })),
@@ -136,5 +137,24 @@ function sceneGroups({ mode }: Project): ControlGroup[] {
   ];
 }
 
+const STRESS_LABELS: Readonly<Record<Stress, string>> = { none: 'None', reach: 'Reach up', crouch: 'Crouch', bow: 'Bow', stride: 'Stride', twist: 'Twist' };
+
+/** For whoever has to judge how somebody is made. */
+function checkGroups(): ControlGroup[] {
+  const check = (project: Project, change: Partial<Project['check']>): Project => ({ ...project, check: { ...project.check, ...change } });
+  return [
+    { id: 'detail', tab: 'check', label: 'Detail', note: 'Lighter bodies are built anew with fewer points, never thinned out. Line-up, Detail shows all three.', controls: [
+      { type: 'chips', id: 'level', label: 'Level of detail', fixed: true, options: LEVELS, read: (project) => project.level, write: (project, level) => ({ ...project, level: level as NpcLevel }) }
+    ] },
+    { id: 'overlay', tab: 'check', label: 'Show', controls: [
+      toggle('wire', 'Wires', (project) => project.check.wire, (project, wire) => check(project, { wire })),
+      toggle('bones', 'Bones', (project) => project.check.bones, (project, bones) => check(project, { bones }))
+    ] },
+    { id: 'stress', tab: 'check', label: 'Hard poses', note: 'Where cloth cuts into cloth or a joint folds badly, it shows here first.', controls: [
+      { type: 'chips', id: 'stress', label: 'Pose', words: 'clipping stress', fixed: true, options: STRESSES.map((id) => ({ id, label: STRESS_LABELS[id] })), read: (project) => project.check.stress, write: (project, stress) => check(project, { stress: stress as Stress }) }
+    ] }
+  ];
+}
+
 /** Every setting that applies to what is on stage. */
-export const controlGroups = (project: Project): ControlGroup[] => (project.mode === 'plaza' ? sceneGroups(project) : [...personGroups(project), ...motionGroups(), ...sceneGroups(project)]);
+export const controlGroups = (project: Project): ControlGroup[] => (project.mode === 'plaza' ? sceneGroups(project) : [...personGroups(project), ...motionGroups(), ...sceneGroups(project), ...(project.mode === 'person' ? checkGroups() : [])]);

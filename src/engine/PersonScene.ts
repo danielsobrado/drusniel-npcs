@@ -1,8 +1,12 @@
 import * as THREE from 'three/webgpu';
-import type { Playing } from '../app/Project';
+import type { Playing, Stress } from '../app/Project';
 import { resolveNpc, type NpcDna, type NpcLevel, type NpcMesh, type NpcRecipe } from '../library/index';
 import { NpcObject, type NpcBuilder } from '../library/three/index';
 import type { LabStage } from './LabStage';
+import { BodyOverlay } from './BodyOverlay';
+import { strain } from './stressPoses';
+
+export type Framing = 'whole' | 'portrait' | 'face' | 'back' | 'feet';
 
 /** What the shape follows from. Colours and wear are only repainted. */
 export const shapeKey = ({ palette, cloth, skin, ...shape }: NpcDna, level: NpcLevel): string => JSON.stringify([shape, level]);
@@ -35,6 +39,7 @@ export class PersonScene {
   private key = '';
   private order = 0;
   private playing: Playing | null = null;
+  private stress: Stress = 'none';
   private visible = false;
 
   public constructor(private readonly stage: LabStage, private readonly builder: NpcBuilder) {
@@ -71,8 +76,34 @@ export class PersonScene {
     return true;
   }
 
-  public setPlaying(playing: Playing): void {
+  /**
+   * Readies what a first drag needs, unseen: the lighter body and the glow on either. Each number of bones is a
+   * pipeline of its own, and compiled in the middle of a drag it would stop the picture for a second.
+   */
+  public async warm(recipe: NpcRecipe): Promise<void> {
+    const { renderer, scene, camera } = this.stage;
+    for (const level of ['near', 'middle'] as const) {
+      const npc = await this.builder.build(recipe, { level });
+      const overlay = new BodyOverlay(npc, false);
+      const [zone] = overlay.zones.zones;
+      overlay.show('chosen', zone ?? null);
+      overlay.show('hover', zone ?? null);
+      npc.updateMatrixWorld(true);
+      await renderer.compileAsync(npc, camera, scene);
+      // The shadow is another pipeline. Under the ground, nobody sees who throws it.
+      npc.position.y = -6;
+      scene.add(npc);
+      this.stage.invalidate();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      overlay.dispose();
+      npc.dispose();
+    }
+    this.stage.invalidate();
+  }
+
+  public setPlaying(playing: Playing, stress: Stress = 'none'): void {
     this.playing = playing;
+    this.stress = stress;
     this.stage.invalidate();
   }
 
@@ -84,10 +115,21 @@ export class PersonScene {
   /** A box round the person as they stand, whatever they carry aside. */
   public box(): THREE.Box3 {
     const height = this.npc?.dna.body.height ?? 1.75;
-    return new THREE.Box3(new THREE.Vector3(-height * 0.24, 0, -height * 0.14), new THREE.Vector3(height * 0.24, height * 1.04, height * 0.14));
+    return new THREE.Box3(new THREE.Vector3(-height * 0.24, 0, -height * 0.14), new THREE.Vector3(height * 0.24, height * (this.stress === 'reach' ? 1.26 : 1.04), height * 0.14));
   }
 
-  /** From the chest up. */
+  /** What a named framing shows. */
+  public boxOf(framing: Framing): THREE.Box3 {
+    if (framing === 'face') return this.faceBox();
+    const box = this.box();
+    const { height } = this.npc?.dna.body ?? { height: 1.75 };
+    const bent = (this.npc?.dna.manner.crouch ?? 0) * 0.17 * height;
+    if (framing === 'portrait') box.set(new THREE.Vector3(-height * 0.13, height * 0.6 - bent, -0.1), new THREE.Vector3(height * 0.13, height * 1.02 - bent, 0.1));
+    if (framing === 'feet') box.max.y = height * 0.3;
+    return box;
+  }
+
+  /** The head alone. */
   public faceBox(): THREE.Box3 {
     const { height, head } = this.npc?.dna.body ?? { height: 1.75, head: 1 };
     const tall = 0.144 * height * head;
@@ -97,6 +139,11 @@ export class PersonScene {
 
   private step(seconds: number): boolean {
     if (!this.visible || !this.npc || !this.playing) return false;
+    if (this.stress !== 'none') {
+      this.npc.hold('idle', 0);
+      strain(this.npc, this.stress);
+      return false;
+    }
     conduct(this.npc, this.playing, seconds, this.stage.camera.position);
     return !this.playing.still;
   }

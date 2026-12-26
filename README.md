@@ -28,10 +28,23 @@ npm run dev
 | **Plaza** | 8 to 1000 people of a realm walking, talking and working |
 | **Walk** | Cross the square as the person you made: keys, or a thumb stick on a phone |
 
-Lock a section to keep it while the rest is drawn again. Compare two versions with **A/B**, share a person as a link, and
+![The Lab: six variations under the person on stage](docs/images/lab.jpg)
+
+In **Person** there are three ways to go about it, from quick to exact:
+
+1. **Variations** at the foot of the stage: take one of six (`1` to `6`), or ask for six others (`N`). *Subtle*, *Balanced*
+   and *Wild* say how far they go. Lock race, age, face, body, clothes or colours to keep them. What you set by hand locks
+   itself, and undo brings back the last six.
+2. **On the body:** click a part, then drag it: sideways for one measure, up and down for another. Close to the face (`V`),
+   eyes, nose, mouth, chin, cheeks, ears and hair are parts of their own.
+3. **Settings** on the right, with every number. **Check** shows wires, bones, levels of detail and hard poses, where cloth
+   and joints give way first.
+
+In the library, **Same person** puts another trade's clothes on whoever is there; **Somebody new** draws another person.
+The camera menu has framings and three lenses. Compare two versions with **A/B**, share a person as a link, and
 save projects or recipes as files. The Lab works on phones, upright and sideways.
 
-`/?thumbnails` on the dev server draws the library's pictures anew after bodies or clothes change.
+`/?webgl` runs the Lab without WebGPU. `/?thumbnails` on the dev server draws the library's pictures anew after bodies or clothes change.
 
 ## Use the people in a game
 
