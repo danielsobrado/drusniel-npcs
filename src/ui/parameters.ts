@@ -1,16 +1,11 @@
-import { STRESSES, dnaOf, lookOf, type Stress, type LineupKind, type Project } from '../app/Project';
+import { STRESSES, creatureOf, dnaOf, lookOf, type Stress, type LineupKind, type Project } from '../app/Project';
 import { LAB, type GroundId, type TimeId } from '../config/labConfig';
-import { CLIMATES, CULTURES, CULTURE_IDS, NPC_BEARDS, NPC_CLIPS, NPC_HAIR, NPC_LIMITS, NPC_PATTERNS, NPC_PIECES, NPC_SLOTS, PROFESSIONS, PROFESSION_IDS, RACES, RACE_IDS, normalizeNpcRecipe, type NpcClip, type NpcDna, type NpcLevel, type NpcRecipe, type NpcRecipeInput } from '../library/index';
-import type { ChoiceControl, ColorControl, Control, ControlGroup, Option, RangeControl, ToggleControl } from './controls';
+import { CLIMATES, CREATURE_CLIPS, CULTURES, CULTURE_IDS, NPC_BEARDS, NPC_CLIPS, NPC_EARS, NPC_EYES, NPC_HAIR, NPC_LIMITS, NPC_MOODS, NPC_PATTERNS, NPC_PIECES, NPC_SHOULDERS, NPC_SLOTS, NPC_TUSKS, PROFESSIONS, PROFESSION_IDS, RACES, RACE_IDS, normalizeNpcRecipe, type CreatureClip, type NpcClip, type NpcDna, type NpcLevel, type NpcMood, type NpcRecipe, type NpcRecipeInput } from '../library/index';
+import type { ChoiceControl, ColorControl, Control, ControlGroup, Option, RangeControl } from './controls';
+import { creatureGroups, creatureManner } from './creatureParameters';
+import { named, setting, toggle } from './makeControls';
 
 type Section = keyof typeof NPC_LIMITS;
-
-/** "strawHat" as "Straw hat". */
-export const words = (id: string): string => {
-  const text = id.replace(/([A-Z])/gu, ' $1').toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-const named = (ids: readonly string[]): Option[] => ids.map((id) => ({ id, label: words(id) }));
 
 const withRecipe = (project: Project, change: Partial<NpcRecipe>): Project => ({ ...project, recipe: normalizeNpcRecipe({ ...project.recipe, ...change } as NpcRecipeInput) });
 const withContext = (project: Project, change: Partial<NpcRecipe['context']>): Project => withRecipe(project, { context: { ...project.recipe.context, ...change } });
@@ -42,9 +37,6 @@ const pick = (section: keyof NpcDna, key: string, label: string, options: readon
 });
 
 const color = (key: string, label: string): ColorControl => ({ type: 'color', id: `palette-${key}`, label, words: 'color colour dye', read: (project) => detail(project, 'palette', key), write: (project, value) => withDetail(project, 'palette', key, value) });
-
-const setting = (id: string, label: string, min: number, max: number, step: number, read: (project: Project) => number, write: (project: Project, value: number) => Project, more = ''): RangeControl => ({ type: 'range', id, label, words: more, range: { min, max, step }, read, write });
-const toggle = (id: string, label: string, read: (project: Project) => boolean, write: (project: Project, value: boolean) => Project): ToggleControl => ({ type: 'toggle', id, label, read, write });
 
 const tradesOf = (culture: string): Option[] => PROFESSION_IDS.filter((id) => !PROFESSIONS[id]!.culture || PROFESSIONS[id]!.culture === culture).map((id) => ({ id, label: PROFESSIONS[id]!.label }));
 
@@ -80,6 +72,7 @@ function personGroups({ recipe }: Project): ControlGroup[] {
     { id: 'features', tab: 'face', label: 'Features', controls: [slider('face', 'width', 'Face width'), slider('face', 'jaw', 'Jaw'), slider('face', 'chin', 'Chin'), slider('face', 'cheeks', 'Cheekbones'), slider('face', 'brow', 'Brow'), slider('face', 'eyes', 'Eyes'), slider('face', 'nose', 'Nose'), slider('face', 'noseWidth', 'Nose width'), slider('face', 'mouth', 'Mouth'), slider('face', 'lips', 'Lips'), slider('face', 'ears', 'Pointed ears'), slider('face', 'earSpread', 'Ears spread'), slider('face', 'tusks', 'Tusks')] },
     { id: 'hair', tab: 'face', label: 'Hair', controls: [pick('hair', 'style', 'Hair', named(NPC_HAIR), 'chips'), pick('hair', 'beard', 'Beard', named(NPC_BEARDS), 'chips'), slider('hair', 'volume', 'Fullness'), slider('hair', 'brows', 'Eyebrows')] },
     { id: 'skin', tab: 'face', label: 'Skin', controls: [slider('skin', 'wrinkles', 'Wrinkles', 'age'), slider('skin', 'freckles', 'Freckles'), slider('skin', 'scars', 'Scar')] },
+    { id: 'marks', tab: 'face', label: 'One side only', note: 'Nobody is the same on both sides.', controls: [slider('marks', 'uneven', 'Crooked face', 'asymmetry uneven'), pick('marks', 'eye', 'Eyes', named(NPC_EYES)), pick('marks', 'ear', 'Ears', named(NPC_EARS)), pick('marks', 'tusk', 'Tusks', named(NPC_TUSKS)), pick('marks', 'shoulder', 'Shoulder piece', named(NPC_SHOULDERS))] },
     { id: 'wear', tab: 'clothes', label: 'Worn and carried', controls: NPC_SLOTS.map((slot) => pick('wear', slot, SLOT_LABELS[slot], named(NPC_PIECES[slot]))) },
     { id: 'cloth', tab: 'clothes', label: 'Cloth', controls: [pick('cloth', 'pattern', 'Pattern', named(NPC_PATTERNS), 'chips'), slider('cloth', 'patternSize', 'Pattern size'), slider('cloth', 'wear', 'Wear', 'old frayed'), slider('cloth', 'dirt', 'Mud', 'dirt')] },
     { id: 'dyes', tab: 'colour', label: 'Dyes', controls: [color('main', 'Main'), color('second', 'Second'), color('trim', 'Trimmings'), color('leather', 'Leather'), color('metal', 'Metal')] },
@@ -90,33 +83,44 @@ function personGroups({ recipe }: Project): ControlGroup[] {
 const SLOT_LABELS: Readonly<Record<(typeof NPC_SLOTS)[number], string>> = { top: 'Body', legs: 'Legs', feet: 'Feet', over: 'Over it', back: 'Back', head: 'Head', waist: 'Waist', hands: 'Hands', right: 'Right hand', left: 'Left hand' };
 
 const LEVELS: readonly Option[] = [{ id: 'near', label: 'Near' }, { id: 'middle', label: 'Middle' }, { id: 'far', label: 'Far' }];
+const CREATURE_LINEUPS: readonly Option[] = [{ id: 'people', label: 'Variations' }, { id: 'races', label: 'Kinds' }, { id: 'levels', label: 'Detail' }];
 const LINEUPS: readonly Option[] = [{ id: 'people', label: 'Variations' }, { id: 'races', label: 'Races' }, { id: 'ages', label: 'Ages' }, { id: 'wealth', label: 'Wealth' }, { id: 'levels', label: 'Detail' }];
 
-function motionGroups(): ControlGroup[] {
+function motionGroups(project: Project): ControlGroup[] {
   const playing = (project: Project, change: Partial<Project['playing']>): Project => ({ ...project, playing: { ...project.playing, ...change } });
+  const creature = project.subject === 'creature';
+  const doing: Control = creature
+    ? { type: 'chips', id: 'clip', label: 'Clip', fixed: true, options: named(CREATURE_CLIPS.filter((clip) => clip !== 'fly' || creatureOf(project).body.wings > 0.05)), read: ({ playing: { creatureClip } }) => creatureClip, write: (next, clip) => playing(next, { creatureClip: clip as CreatureClip }) }
+    : { type: 'chips', id: 'clip', label: 'Clip', fixed: true, options: named(NPC_CLIPS), read: (project) => project.playing.clip, write: (next, clip) => playing(next, { clip: clip as NpcClip }) };
   return [
     { id: 'clip', tab: 'motion', label: 'Doing', controls: [
-      { type: 'chips', id: 'clip', label: 'Clip', fixed: true, options: named(NPC_CLIPS), read: (project) => project.playing.clip, write: (project, clip) => playing(project, { clip: clip as NpcClip }) },
+      doing,
       setting('speed', 'Speed', 0.3, 2, 0.01, (project) => project.playing.speed, (project, speed) => playing(project, { speed }), 'pace'),
       toggle('watch', 'Looks at the camera', (project) => project.playing.watch, (project, watch) => playing(project, { watch })),
       toggle('still', 'Stand still', (project) => project.playing.still, (project, still) => playing(project, { still })),
       setting('moment', 'Moment', 0, 1, 0.01, (project) => project.playing.moment, (project, moment) => playing(project, { moment, still: true }), 'phase pose')
     ] },
-    { id: 'manner', tab: 'motion', label: 'Manner', note: 'Legs decide the natural pace: short ones take quick steps.', controls: [slider('manner', 'energy', 'Energy', 'brisk weary'), pick('manner', 'work', 'Work', named(['none', 'hammer', 'tend', 'pray', 'guard']), 'chips')] }
+    ...(creature ? [] : [{ id: 'mood', tab: 'motion' as const, label: 'Expression', note: 'Every face can make them all. Go close to see them: V.', controls: [
+      { type: 'chips', id: 'mood', label: 'Face', words: 'smile sad angry expression mood', fixed: true, options: named(NPC_MOODS), read: (next) => next.playing.mood, write: (next, mood) => playing(next, { mood: mood as NpcMood }) },
+      setting('mood-strength', 'How much', 0, 1, 0.01, (next) => next.playing.moodStrength, (next, moodStrength) => playing(next, { moodStrength }), 'strength')
+    ] } satisfies ControlGroup]),
+    creature ? creatureManner() : { id: 'manner', tab: 'motion', label: 'Manner', note: 'Legs decide the natural pace: short ones take quick steps.', controls: [slider('manner', 'energy', 'Energy', 'brisk weary'), pick('manner', 'work', 'Work', named(['none', 'hammer', 'tend', 'pray', 'guard']), 'chips')] }
   ];
 }
 
-function sceneGroups({ mode }: Project): ControlGroup[] {
+function sceneGroups({ mode, subject }: Project): ControlGroup[] {
   const scene = (project: Project, change: Partial<Project['scene']>): Project => ({ ...project, scene: { ...project.scene, ...change } });
   const plaza = (project: Project, change: Partial<Project['plaza']>): Project => ({ ...project, plaza: { ...project.plaza, ...change } });
   const [least, most] = LAB.limits.crowd;
   const own: ControlGroup[] = mode === 'plaza' ? [{ id: 'plaza', tab: 'scene', label: 'Crowd', controls: [
     { type: 'select', id: 'plaza-culture', label: 'Realm', fixed: true, options: CULTURE_IDS.map((id) => ({ id, label: CULTURES[id].label })), read: (project) => project.plaza.culture, write: (project, culture) => plaza(scene(project, { ground: CULTURES[culture as Project['plaza']['culture']].ground as GroundId }), { culture: culture as Project['plaza']['culture'] }) },
     setting('plaza-people', 'People', least, most, 1, (project) => project.plaza.people, (project, people) => plaza(project, { people }), 'crowd number'),
+    setting('plaza-animals', 'Animals', 0, 60, 1, (project) => project.plaza.animals, (project, animals) => plaza(project, { animals }), 'dogs sheep horses'),
     setting('plaza-looks', 'Different bodies', 1, 32, 1, (project) => project.plaza.looks, (project, looks) => plaza(project, { looks })),
+    setting('plaza-flat', 'Pictures from', 0, 140, 1, (project) => project.plaza.flat, (project, flat) => plaza(project, { flat }), 'impostor distance metres far'),
     { type: 'number', id: 'plaza-seed', label: 'Seed', range: { min: 0, max: 9999, step: 1 }, read: (project) => project.plaza.seed, write: (project, seed) => plaza(project, { seed }) }
   ] }] : mode === 'lineup' ? [{ id: 'lineup', tab: 'scene', label: 'Line-up', controls: [
-    { type: 'chips', id: 'lineup-kind', label: 'Side by side', fixed: true, options: LINEUPS, read: (project) => project.lineup.kind, write: (project, kind) => ({ ...project, lineup: { ...project.lineup, kind: kind as LineupKind } }) },
+    { type: 'chips', id: 'lineup-kind', label: 'Side by side', fixed: true, options: subject === 'creature' ? CREATURE_LINEUPS : LINEUPS, read: (project) => project.lineup.kind, write: (project, kind) => ({ ...project, lineup: { ...project.lineup, kind: kind as LineupKind } }) },
     setting('lineup-count', 'How many', 2, 12, 1, (project) => project.lineup.count, (project, count) => ({ ...project, lineup: { ...project.lineup, count } }))
   ] }] : [];
   return [...own,
@@ -137,10 +141,10 @@ function sceneGroups({ mode }: Project): ControlGroup[] {
   ];
 }
 
-const STRESS_LABELS: Readonly<Record<Stress, string>> = { none: 'None', reach: 'Reach up', crouch: 'Crouch', bow: 'Bow', stride: 'Stride', twist: 'Twist' };
+const STRESS_LABELS: Readonly<Record<Stress, string>> = { none: 'None', reach: 'Reach up', crouch: 'Crouch', bow: 'Bow', stride: 'Stride', twist: 'Twist', look: 'Look aside', fists: 'Fists' };
 
 /** For whoever has to judge how somebody is made. */
-function checkGroups(): ControlGroup[] {
+function checkGroups({ subject }: Project): ControlGroup[] {
   const check = (project: Project, change: Partial<Project['check']>): Project => ({ ...project, check: { ...project.check, ...change } });
   return [
     { id: 'detail', tab: 'check', label: 'Detail', note: 'Lighter bodies are built anew with fewer points, never thinned out. Line-up, Detail shows all three.', controls: [
@@ -150,11 +154,11 @@ function checkGroups(): ControlGroup[] {
       toggle('wire', 'Wires', (project) => project.check.wire, (project, wire) => check(project, { wire })),
       toggle('bones', 'Bones', (project) => project.check.bones, (project, bones) => check(project, { bones }))
     ] },
-    { id: 'stress', tab: 'check', label: 'Hard poses', note: 'Where cloth cuts into cloth or a joint folds badly, it shows here first.', controls: [
+    ...(subject === 'creature' ? [] : [{ id: 'stress', tab: 'check' as const, label: 'Hard poses', note: 'Where cloth cuts into cloth or a joint folds badly, it shows here first.', controls: [
       { type: 'chips', id: 'stress', label: 'Pose', words: 'clipping stress', fixed: true, options: STRESSES.map((id) => ({ id, label: STRESS_LABELS[id] })), read: (project) => project.check.stress, write: (project, stress) => check(project, { stress: stress as Stress }) }
-    ] }
+    ] } satisfies ControlGroup])
   ];
 }
 
 /** Every setting that applies to what is on stage. */
-export const controlGroups = (project: Project): ControlGroup[] => (project.mode === 'plaza' ? sceneGroups(project) : [...personGroups(project), ...motionGroups(), ...sceneGroups(project), ...(project.mode === 'person' ? checkGroups() : [])]);
+export const controlGroups = (project: Project): ControlGroup[] => (project.mode === 'plaza' ? sceneGroups(project) : [...(project.subject === 'creature' ? creatureGroups() : personGroups(project)), ...motionGroups(project), ...sceneGroups(project), ...(project.mode === 'person' ? checkGroups(project) : [])]);

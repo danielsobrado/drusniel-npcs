@@ -4,7 +4,8 @@ import { clamp, cross, dot, length, normalize, sub, type Vec3 } from '../vec';
 /** What a surface is made of, and so which colour of the palette it takes. */
 export const ZONE = {
   skin: 0, hair: 1, main: 2, second: 3, trim: 4, leather: 5, metal: 6, wood: 7,
-  eye: 8, iris: 9, dark: 10, glow: 11, straw: 12, linen: 13
+  eye: 8, iris: 9, dark: 10, glow: 11, straw: 12, linen: 13,
+  fur: 14, under: 15, scale: 16, membrane: 17, horn: 18
 } as const;
 export type Zone = keyof typeof ZONE;
 
@@ -18,7 +19,7 @@ export interface Vertex {
   readonly shade?: number;
   /** Blood under the skin: lips, cheeks, tips of ears. On metal, 1 is rings and 0 plate. */
   readonly flush?: number;
-  /** 1 at a hem or a rim, where things wear out and trimmings sit. On skin, a scar. */
+  /** 1 at a hem or a rim, where things wear out and trimmings sit. On skin, a scar. On fur and scales, the colour of the belly. */
   readonly edge?: number;
 }
 
@@ -41,6 +42,8 @@ export interface Chart {
   readonly height: number;
 }
 
+const LEAST_SHARE = 0.004;
+
 /** A mesh in the making: surfaces are grids of any fineness, so that every level of detail is built, not reduced. */
 export class MeshDraft {
   public readonly position: number[] = [];
@@ -52,6 +55,8 @@ export class MeshDraft {
   public readonly traits: number[] = [];
   public readonly index: number[] = [];
   public readonly charts: Chart[] = [];
+
+  public constructor(private readonly boneOf: (name: string) => number = boneIndex) {}
 
   public get vertices(): number {
     return this.position.length / 3;
@@ -79,11 +84,14 @@ export class MeshDraft {
   }
 
   private skin(weights: Weights): void {
-    const total = weights.reduce((sum, [, share]) => sum + Math.max(0, share), 0) || 1;
+    // The four that count most. A share below one step of a byte would be lost in a file, and its sum with it.
+    const all = weights.reduce((sum, [, share]) => sum + Math.max(0, share), 0) || 1;
+    const kept = weights.filter(([, share]) => share / all > LEAST_SHARE).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const total = kept.reduce((sum, [, share]) => sum + share, 0) || 1;
     for (let k = 0; k < 4; k += 1) {
-      const [bone, share] = weights[k] ?? ['Root', 0];
-      this.skinIndex.push(share > 0 ? boneIndex(bone) : 0);
-      this.skinWeight.push(Math.max(0, share) / total);
+      const entry = kept[k];
+      this.skinIndex.push(entry ? this.boneOf(entry[0]) : 0);
+      this.skinWeight.push(entry ? entry[1] / total : 0);
     }
   }
 

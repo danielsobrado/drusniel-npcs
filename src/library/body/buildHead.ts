@@ -1,6 +1,7 @@
 import { add, along, clamp, lerp, mix3, normalize, profile, scale, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
 import { tube, type Weights } from './MeshDraft';
+import { sideOf } from './faceField';
 import { beardMask } from './hairline';
 import { SIDES, signOf } from '../rig/Frame';
 
@@ -117,8 +118,11 @@ function eyes(figure: Figure): void {
       });
     };
     const iris = 0.46 + dna.face.eyes * 0.06;
-    ball(0, iris * 0.42, 'dark', 1, 1.004);
-    ball(iris * 0.42, iris, 'iris', figure.near ? 3 : 1, 1.004);
+    const { eye } = dna.marks;
+    // A blind eye is milk white from rim to rim.
+    const blind = eye.startsWith('blind') && sideOf(eye) === sign;
+    ball(0, iris * 0.42, blind ? 'eye' : 'dark', 1, 1.004);
+    ball(iris * 0.42, iris, blind ? 'eye' : 'iris', figure.near ? 3 : 1, 1.004);
     ball(iris, 1.75, 'eye', figure.count(7, 3));
     for (const upper of [true, false]) {
       draft.grid({ zone: 'skin', cols: figure.count(16, 6), rows: figure.count(9, 3), inside: head.world(centre) }, (u, v) => {
@@ -158,14 +162,18 @@ function ears(figure: Figure): void {
   const { ears: long, earSpread } = dna.face;
   if (figure.far && long < 0.2) return;
   const h = head.frame.headHeight;
+  const torn = sideOf(dna.marks.ear);
   for (const side of SIDES) {
     const sign = signOf(side);
     const root = head.cast(normalize([0.93 * sign, -0.1, -0.12]));
     const out = normalize([lerp(0.32, 1, earSpread) * sign, lerp(0.75, 0.28, earSpread), lerp(-0.62, -0.34, earSpread)]);
-    const reach = 0.02 + long * 0.66;
+    // A torn ear lost its tip and has a nick in its rim.
+    const whole = torn === sign ? 0.62 : 1;
+    const nick = (v: number): number => (torn === sign ? 1 - 0.5 * Math.exp(-(((v - 0.66) / 0.09) ** 2)) : 1);
+    const reach = (0.02 + long * 0.66) * whole;
     const path = (v: number): Vec3 => {
       const low: Vec3 = [root[0] - 0.012 * sign, root[1] - 0.075, root[2]];
-      const lift = add(low, [0.035 * sign * Math.sin(v * Math.PI * 0.75), 0.19 * v * (1 - long * 0.42), -0.035 * v]);
+      const lift = add(low, [0.035 * sign * Math.sin(v * Math.PI * 0.75), 0.19 * v * (1 - long * 0.42) * lerp(whole, 1, 0.5), -0.035 * v]);
       return along(lift, out, reach * v ** 1.35);
     };
     // Half width in the plane of the ear, from the lobe to the tip.
@@ -177,7 +185,7 @@ function ears(figure: Figure): void {
         const outer = Math.sin(angle) * sign;
         return figure.near && outer * (out[1] > 0 ? -1 : 1) > 0 ? -0.0075 * h * Math.sin(Math.PI * clamp(v * 1.05)) * Math.abs(Math.sin(angle)) : 0;
       }
-    }, (v) => ({ c: head.world(path(v)), front: width(v)[0]! * h, side: 0.0155 * h * (1 - v * 0.45), w: HEAD, shade: 0.92 }));
+    }, (v) => ({ c: head.world(path(v)), front: width(v)[0]! * nick(v) * h, side: 0.0155 * h * (1 - v * 0.45), w: HEAD, shade: 0.92 }));
   }
 }
 
@@ -186,15 +194,43 @@ function tusks(figure: Figure): void {
   if (dna.face.tusks < 0.08 || figure.far) return;
   const h = head.frame.headHeight;
   const { mouthY, mouthHalf } = head.marks;
-  const size = dna.face.tusks;
+  const broken = sideOf(dna.marks.tusk);
   for (const side of SIDES) {
     const sign = signOf(side);
+    const size = dna.face.tusks;
+    const left = broken === sign ? 0.42 : 1;
     const root = head.before(mouthHalf * 0.72 * sign, mouthY - 0.012);
-    tube(draft, { zone: 'eye', cols: 8, rows: 5, facing: [1, 0, 0], caps: ['open', 'round'] }, (v) => ({
+    tube(draft, { zone: 'eye', cols: 8, rows: 5, facing: [1, 0, 0], caps: ['open', broken === sign ? 'flat' : 'round'] }, (t) => {
+      const v = t * left;
+      return {
       c: head.world([root[0] + 0.018 * sign * v, root[1] - 0.012 + (0.03 + size * 0.085) * v, root[2] - 0.012 + 0.03 * Math.sin(v * 2)]),
       front: (0.009 + size * 0.009) * h * (1 - v * 0.85), side: (0.009 + size * 0.009) * h * (1 - v * 0.85), w: [['Jaw', 1]], shade: lerp(0.6, 0.95, v)
-    }));
+      };
+    });
   }
+}
+
+/** A patch over a lost eye, on a strap that goes round the head slantwise. */
+function eyePatch(figure: Figure): void {
+  const { draft, head, dna } = figure;
+  const { eye } = dna.marks;
+  const sign = sideOf(eye);
+  if (!eye.startsWith('patch') || sign === 0) return;
+  const { eyeX, eyeY } = head.marks;
+  draft.grid({ zone: 'leather', cols: figure.count(14, 4), rows: figure.count(12, 4), inside: head.world([0, 0, 0]) }, (u, v) => {
+    const [x, y] = [(u - 0.5) * 2, (v - 0.5) * 2];
+    // A rounded shield: straight above, pointed below.
+    const half = 0.092 * Math.sqrt(Math.max(0.02, 1 - Math.max(0, -y) ** 1.7 * 0.96));
+    const p = head.before((eyeX + x * half) * sign, eyeY + 0.014 + y * 0.078);
+    const bulge = 0.026 * (1 - x * x) * (1 - y * y) + 0.012;
+    return { p: head.world([p[0], p[1], Math.max(p[2], 0.27) + bulge]), w: HEAD, edge: Math.max(Math.abs(x), Math.abs(y)) > 0.85 ? 1 : 0 };
+  });
+  if (figure.far) return;
+  draft.grid({ zone: 'leather', cols: figure.count(64, 12), rows: 2, closed: true, inside: head.world([0, 0, 0]) }, (u, v) => {
+    const turn = u * Math.PI * 2;
+    const p = head.cast(normalize([Math.sin(turn), 0.12 + 0.2 * Math.sin(turn) * -sign + (v - 0.5) * 0.045, Math.cos(turn)]));
+    return { p: head.world(along(p, head.normal(p), v === 0.5 ? 0.013 : 0.008)), w: HEAD };
+  });
 }
 
 export function buildHead(figure: Figure): void {
@@ -204,4 +240,5 @@ export function buildHead(figure: Figure): void {
   brows(figure);
   ears(figure);
   tusks(figure);
+  eyePatch(figure);
 }

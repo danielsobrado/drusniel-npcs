@@ -1,11 +1,10 @@
-import type { NpcDna } from '../NpcDna';
+import { resolveBeing, serializeBeing, type BeingRecipeInput, type DnaOf } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
-import { normalizeNpcRecipe, serializeNpcRecipe, type NpcRecipeInput } from '../NpcRecipe';
 import type { NpcParts, NpcReply, NpcRequest } from '../npcMessages';
-import { resolveNpc } from '../resolveNpc';
 import type { NpcLevel } from '../rig/bones';
 import type { CrowdLook } from './NpcCrowd';
-import { NpcObject, type NpcObjectOptions } from './NpcObject';
+import type { NpcObjectOptions } from './BeingObject';
+import { stage, type ObjectOf } from './createNpc';
 
 export interface NpcBuilderOptions {
   /** Threads to build on. Two by default. */
@@ -26,7 +25,7 @@ interface Thread {
 
 const spawn = (): Worker => new Worker(new URL('../worker.ts', import.meta.url), { type: 'module' });
 
-/** Builds people away from the thread that draws. */
+/** Builds people and creatures away from the thread that draws. */
 export class NpcBuilder {
   private readonly threads: Thread[];
   private next = 0;
@@ -49,32 +48,32 @@ export class NpcBuilder {
   }
 
   /** The numbers of somebody, before they are on stage. */
-  public async mesh(recipe: NpcRecipeInput, level: NpcLevel = 'near'): Promise<{ dna: NpcDna; mesh: NpcMesh }> {
+  public async mesh<Recipe extends BeingRecipeInput>(recipe: Recipe, level: NpcLevel = 'near'): Promise<{ dna: DnaOf<Recipe>; mesh: NpcMesh }> {
     const { dna, parts } = await this.parts(recipe, [level], false);
     return { dna, mesh: parts.meshes[0] as NpcMesh };
   }
 
   /** Somebody with a skeleton of their own. */
-  public async build(recipe: NpcRecipeInput, { level = 'near', ...options }: NpcObjectOptions & { readonly level?: NpcLevel } = {}): Promise<NpcObject> {
+  public async build<Recipe extends BeingRecipeInput>(recipe: Recipe, { level = 'near', ...options }: NpcObjectOptions & { readonly level?: NpcLevel } = {}): Promise<ObjectOf<Recipe>> {
     const { dna, mesh } = await this.mesh(recipe, level);
-    return new NpcObject(dna, mesh, options);
+    return stage(dna, mesh, options) as ObjectOf<Recipe>;
   }
 
   /** Somebody of whom a crowd can show many. */
-  public async look(recipe: NpcRecipeInput): Promise<CrowdLook> {
+  public async look(recipe: BeingRecipeInput): Promise<CrowdLook> {
     const { dna, parts } = await this.parts(recipe, ['middle', 'far'], true);
     return { dna, middle: parts.meshes[0] as NpcMesh, far: parts.meshes[1] as NpcMesh, motion: parts.motion as Float32Array };
   }
 
-  private async parts(input: NpcRecipeInput, levels: readonly NpcLevel[], motion: boolean): Promise<{ dna: NpcDna; parts: NpcParts }> {
-    const recipe = normalizeNpcRecipe(input);
+  private async parts<Recipe extends BeingRecipeInput>(input: Recipe, levels: readonly NpcLevel[], motion: boolean): Promise<{ dna: DnaOf<Recipe>; parts: NpcParts }> {
+    const recipe = serializeBeing(input);
     const thread = this.threads.reduce((least, other) => (other.waiting.size < least.waiting.size ? other : least));
     const id = (this.next += 1);
     const parts = await new Promise<NpcParts>((resolve, reject) => {
       thread.waiting.set(id, { resolve, reject });
-      thread.worker.postMessage({ id, recipe: serializeNpcRecipe(recipe), levels, motion } satisfies NpcRequest);
+      thread.worker.postMessage({ id, recipe, levels, motion } satisfies NpcRequest);
     });
-    return { dna: resolveNpc(recipe), parts };
+    return { dna: resolveBeing(input) as DnaOf<Recipe>, parts };
   }
 
   public dispose(): void {

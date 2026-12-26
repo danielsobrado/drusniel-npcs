@@ -1,6 +1,6 @@
 import type { Project } from '../app/Project';
-import { CULTURES, CULTURE_IDS } from '../library/index';
-import { NPC_PRESETS, type NpcPreset } from '../library/presets';
+import { CREATURES, CREATURE_GROUPS, CREATURE_KINDS, CULTURES, CULTURE_IDS, type CreatureGroup } from '../library/index';
+import { NPC_PRESETS } from '../library/presets';
 import { escapeHtml } from '../utils/html';
 import { icon } from './icons';
 
@@ -9,32 +9,46 @@ const THUMBNAILS = './thumbnails';
 interface Shelf {
   readonly label: string;
   readonly note: string;
-  readonly presets: readonly NpcPreset[];
+  readonly presets: readonly Entry[];
 }
+
+/** A trade, or a kind of creature. */
+interface Entry {
+  readonly id: string;
+  readonly label: string;
+  readonly creature?: boolean;
+}
+
+const creaturesOf = (group: CreatureGroup): Entry[] => CREATURE_KINDS.filter((kind) => CREATURES[kind].group === group).map((id) => ({ id, label: CREATURES[id].label, creature: true }));
 
 const SHELVES: readonly Shelf[] = [
   { label: 'Everyday', note: 'Found in every realm', presets: NPC_PRESETS.filter(({ culture }) => culture === null) },
+  ...(Object.keys(CREATURE_GROUPS) as CreatureGroup[]).map((id) => ({ ...CREATURE_GROUPS[id], presets: creaturesOf(id) })),
   ...CULTURE_IDS.map((id) => ({ label: CULTURES[id].label, note: CULTURES[id].note, presets: NPC_PRESETS.filter(({ culture }) => culture === id) }))
 ].filter(({ presets }) => presets.length > 0);
 
-function tile({ id, label }: NpcPreset, shelf: string): string {
+/** Marks of a tile: kinds and trades never share one. */
+const keyOf = (id: string, creature = false): string => (creature ? `creature-${id}` : id);
+
+function tile({ id, label, creature }: Entry, shelf: string): string {
+  const key = keyOf(id, creature);
   return `
-    <button class="tile" type="button" data-preset="${id}" data-words="${escapeHtml(`${label} ${shelf} ${id}`.toLowerCase())}" title="${escapeHtml(label)}">
-      <span class="tile-picture">${icon('person')}<img src="${THUMBNAILS}/${id}.webp" alt="" loading="lazy" decoding="async"></span>
+    <button class="tile" type="button" data-preset="${key}" data-words="${escapeHtml(`${label} ${shelf} ${id}`.toLowerCase())}" title="${escapeHtml(label)}">
+      <span class="tile-picture">${icon('person')}<img src="${THUMBNAILS}/${key}.webp" alt="" loading="lazy" decoding="async"></span>
       <span class="tile-label">${escapeHtml(label)}</span>
     </button>`;
 }
 
-/** Pictures of every trade, by shelf, filtered in place. */
+/** Pictures of every trade and creature, by shelf, filtered in place. */
 export class LibraryPanel {
   private readonly search: HTMLInputElement;
   private shelf: string | null = null;
   private shown: string | null = null;
 
-  public constructor(private readonly host: HTMLElement, private readonly onPreset: (id: string) => void, dress: { readonly on: boolean; change(on: boolean): void }) {
+  public constructor(private readonly host: HTMLElement, private readonly onPreset: (id: string, creature: boolean) => void, dress: { readonly on: boolean; change(on: boolean): void }) {
     host.innerHTML = `
       <div class="panel-tools">
-        <label class="search-field">${icon('search')}<input type="search" placeholder="Search ${NPC_PRESETS.length} trades" aria-label="Search trades" enterkeyhint="search"></label>
+        <label class="search-field">${icon('search')}<input type="search" placeholder="Search ${NPC_PRESETS.length} trades, ${CREATURE_KINDS.length} creatures" aria-label="Search trades and creatures" enterkeyhint="search"></label>
       </div>
       <div class="segmented" role="group" aria-label="Who a trade is put on">
         <button type="button" data-dress="false" title="Whoever does this work: another face, body and race">Somebody new</button>
@@ -67,8 +81,8 @@ export class LibraryPanel {
     this.filter();
   }
 
-  public render({ mode, recipe }: Project): void {
-    const shown = mode === 'plaza' ? null : recipe.context.profession;
+  public render({ mode, subject, recipe, creature }: Project): void {
+    const shown = mode === 'plaza' ? null : subject === 'creature' ? keyOf(creature.kind, true) : recipe.context.profession;
     if (shown === this.shown) return;
     this.shown = shown;
     for (const element of this.host.querySelectorAll<HTMLElement>('.tile')) {
@@ -96,7 +110,8 @@ export class LibraryPanel {
     const target = event.target as HTMLElement;
     const preset = target.closest<HTMLElement>('[data-preset]')?.dataset.preset;
     if (preset !== undefined) {
-      this.onPreset(preset);
+      const creature = preset.startsWith('creature-');
+      this.onPreset(creature ? preset.slice('creature-'.length) : preset, creature);
       return;
     }
     const shelf = target.closest<HTMLElement>('[data-shelf]')?.dataset.shelf;

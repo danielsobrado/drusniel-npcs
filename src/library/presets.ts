@@ -1,4 +1,6 @@
 import { CULTURES, CULTURE_IDS, PROFESSIONS, PROFESSION_IDS, RACES, type CultureId, type RaceId } from './catalog';
+import { CREATURES, CREATURE_KINDS, type CreatureKind } from './creatures/catalog';
+import type { CreatureRecipeInput } from './creatures/CreatureRecipe';
 import type { NpcRecipeInput } from './NpcRecipe';
 import { seedStream } from './random';
 
@@ -38,5 +40,18 @@ export function townsfolk(town: string, culture: CultureId, count: number): NpcR
   return Array.from({ length: count }, (_, i) => {
     const npcId = `${town}-${i}`;
     return presetRecipe(seedStream(npcId, 'trade').weighted(weights), npcId, culture);
+  });
+}
+
+/** The animals of a town: `count` recipes of the kinds its realm keeps. */
+export function livestock(town: string, culture: CultureId, count: number): CreatureRecipeInput[] {
+  const weights = Object.fromEntries(CREATURE_KINDS.flatMap((kind) => {
+    const weight = CREATURES[kind].realms?.[culture];
+    return weight ? [[kind, weight] as const] : [];
+  }));
+  if (Object.keys(weights).length === 0) return [];
+  return Array.from({ length: count }, (_, i) => {
+    const creatureId = `${town}-animal-${i}`;
+    return { creatureId, kind: seedStream(creatureId, 'kind').weighted(weights) as CreatureKind };
   });
 }

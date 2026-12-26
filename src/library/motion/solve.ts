@@ -1,3 +1,4 @@
+import { boneIndex } from '../rig/bones';
 import { ARM_AXIS, PALM_AXIS, SIDES, signOf, type Side } from '../rig/Frame';
 import { NPC_BONES, NPC_PARENTS } from '../rig/bones';
 import { holdTurn } from '../rig/hold';
@@ -168,4 +169,17 @@ function fingers(world: Map<string, Quat>, side: Side, hand: Quat, curl: number)
   const thumb = multiply(hand, multiply(axisAngle(across, -inward), axisAngle(axis, curl * 0.35)));
   world.set(`${side}HandThumb1`, thumb);
   world.set(`${side}HandThumb2`, multiply(thumb, axisAngle(across, -inward * 0.8)));
+}
+
+/** Writes how fingers are turned in hands that close, 0 open to 1 a fist, into the turns of a whole skeleton. */
+export function curlFingers(turns: Float32Array, curl: number): void {
+  for (const side of ['Left', 'Right'] as const) {
+    const world = new Map<string, Quat>();
+    fingers(world, side, [0, 0, 0, 1], curl);
+    for (const finger of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) {
+      const [first, second] = [world.get(`${side}Hand${finger}1`)!, world.get(`${side}Hand${finger}2`)!];
+      turns.set(first, boneIndex(`${side}Hand${finger}1`) * 4);
+      turns.set(multiply(conjugate(first), second), boneIndex(`${side}Hand${finger}2`) * 4);
+    }
+  }
 }

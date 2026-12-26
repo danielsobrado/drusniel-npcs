@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
 import type { Playing, Stress } from '../app/Project';
-import { resolveNpc, type NpcDna, type NpcLevel, type NpcMesh, type NpcRecipe } from '../library/index';
+import { resolveNpc, type NpcDna, type NpcLevel, type NpcMesh, type NpcRecipe, type Strain } from '../library/index';
 import { NpcObject, type NpcBuilder } from '../library/three/index';
 import type { LabStage } from './LabStage';
 import { BodyOverlay } from './BodyOverlay';
-import { strain } from './stressPoses';
+import { strain, strainNow } from './stressPoses';
 
 export type Framing = 'whole' | 'portrait' | 'face' | 'back' | 'feet';
 
@@ -22,12 +22,13 @@ export function gazeAt(npc: THREE.Object3D, height: number, eye: THREE.Vector3):
 /** Has a person do what the project says. Walking happens on the spot, as on a treadmill. */
 export function conduct(npc: NpcObject, playing: Playing, seconds: number, eye: THREE.Vector3): void {
   if (playing.still) {
+    npc.play({ clip: playing.clip, mood: { name: playing.mood, strength: playing.moodStrength } });
     npc.hold(playing.clip, playing.moment);
     return;
   }
   const { motion } = npc;
   const pace = playing.clip === 'run' ? motion.runPace : motion.pace;
-  npc.play({ clip: playing.clip, speed: pace * playing.speed, gaze: playing.watch ? gazeAt(npc, npc.dna.body.height, eye) : undefined });
+  npc.play({ clip: playing.clip, mood: { name: playing.mood, strength: playing.moodStrength }, speed: pace * playing.speed, gaze: playing.watch ? gazeAt(npc, npc.dna.body.height, eye) : undefined });
   npc.update(playing.clip === 'walk' || playing.clip === 'run' ? seconds : seconds * playing.speed);
 }
 
@@ -105,6 +106,13 @@ export class PersonScene {
     this.playing = playing;
     this.stress = stress;
     this.stage.invalidate();
+  }
+
+  /** What the hard pose does to the body, or nothing when there is none. */
+  public strained(): Strain | null {
+    if (this.stress === 'none' || !this.npc || !this.mesh) return null;
+    this.step(0);
+    return strainNow(this.npc, this.mesh);
   }
 
   public setVisible(visible: boolean): void {

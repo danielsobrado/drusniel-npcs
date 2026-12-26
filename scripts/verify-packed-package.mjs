@@ -79,8 +79,8 @@ try {
   }
 
   const smokeSource = `
-import { NPC_CLIPS, NpcMotion, buildNpcMesh, parseNpcRecipe, normalizeNpcRecipe, recipeOfResident, resolveNpc, serializeNpcRecipe } from '@drusniel/procedural-npc';
-import { NPC_PRESETS, presetRecipe, townsfolk } from '@drusniel/procedural-npc/presets';
+import { CREATURE_KINDS, NPC_CLIPS, NpcMotion, buildNpcMesh, parseNpcRecipe, normalizeNpcRecipe, recipeOfResident, resolveNpc, serializeNpcRecipe } from '@drusniel/procedural-npc';
+import { NPC_PRESETS, livestock, presetRecipe, townsfolk } from '@drusniel/procedural-npc/presets';
 import { createNpc } from '@drusniel/procedural-npc/three';
 
 if (NPC_PRESETS.length < 60) throw new Error('Presets are missing.');
@@ -96,6 +96,12 @@ npc.play({ clip: 'walk' });
 npc.update(0.1);
 if (npc.children.length === 0) throw new Error('The object is empty.');
 npc.dispose();
+const wolf = createNpc({ creatureId: 'smoke-2', kind: 'wolf' }, { level: 'far' });
+wolf.play({ clip: 'run' });
+wolf.update(0.1);
+if (CREATURE_KINDS.length !== 11 || wolf.children.length === 0) throw new Error('The creatures are missing.');
+wolf.dispose();
+if (livestock('smoke', 'lumeshire', 3).length !== 3) throw new Error('The stables are empty.');
 `;
   await writeFile(join(consumerDirectory, 'smoke.mjs'), smokeSource.trimStart(), 'utf8');
   await run(process.execPath, [join(consumerDirectory, 'smoke.mjs')], consumerDirectory);
@@ -103,12 +109,13 @@ npc.dispose();
   const typeSource = `
 import { buildNpcMesh, normalizeNpcRecipe, resolveNpc, type NpcDna, type NpcMesh, type NpcRecipe } from '@drusniel/procedural-npc';
 import { presetRecipe } from '@drusniel/procedural-npc/presets';
-import { createNpc, createNpcBuilder, type CrowdLook, type NpcObject } from '@drusniel/procedural-npc/three';
+import { createNpc, createNpcBuilder, type CrowdLook, type CreatureObject, type NpcObject } from '@drusniel/procedural-npc/three';
 
 const recipe: NpcRecipe = normalizeNpcRecipe({ npcId: 'a', race: 'goblin', overrides: { face: { nose: 0.9 } } });
 const dna: NpcDna = resolveNpc(recipe);
 export const mesh: NpcMesh = buildNpcMesh(dna, 'far');
 export const npc: NpcObject = createNpc(presetRecipe('smith', 'b'));
+export const ox: CreatureObject = createNpc({ creatureId: 'c', kind: 'ox' });
 export const look: Promise<CrowdLook> = createNpcBuilder().look(recipe);
 `;
   await writeFile(join(consumerDirectory, 'consumer.ts'), typeSource.trimStart(), 'utf8');

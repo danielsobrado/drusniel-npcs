@@ -65,6 +65,20 @@ export interface NpcManner {
   readonly phase: number;
 }
 
+/** What is on one side of somebody and not on the other. */
+export interface NpcMarks {
+  /** How far the halves of the face differ: 0 mirrored, 1 crooked. */
+  readonly uneven: number;
+  readonly eye: (typeof NPC_EYES)[number];
+  readonly ear: (typeof NPC_EARS)[number];
+  readonly tusk: (typeof NPC_TUSKS)[number];
+  readonly shoulder: (typeof NPC_SHOULDERS)[number];
+}
+export const NPC_EYES = ['both', 'patchLeft', 'patchRight', 'blindLeft', 'blindRight'] as const;
+export const NPC_EARS = ['whole', 'tornLeft', 'tornRight'] as const;
+export const NPC_TUSKS = ['whole', 'brokenLeft', 'brokenRight'] as const;
+export const NPC_SHOULDERS = ['none', 'left', 'right'] as const;
+
 /** Somebody decided to the last detail: what the geometry, the material and the movements are made from. */
 export interface NpcDna {
   readonly race: RaceId;
@@ -78,9 +92,10 @@ export interface NpcDna {
   readonly palette: NpcPalette;
   readonly cloth: NpcCloth;
   readonly manner: NpcManner;
+  readonly marks: NpcMarks;
 }
 
-type Section = 'body' | 'face' | 'skin' | 'hair' | 'wear' | 'palette' | 'cloth' | 'manner';
+type Section = 'body' | 'face' | 'skin' | 'hair' | 'wear' | 'palette' | 'cloth' | 'manner' | 'marks';
 export type NpcDnaOverrides = { readonly [Key in Section]?: Partial<NpcDna[Key]> | undefined };
 
 /** What each number may be. */
@@ -90,7 +105,8 @@ export const NPC_LIMITS = {
   skin: { wrinkles: [0, 1], freckles: [0, 1], scars: [0, 1] },
   hair: { brows: [0, 1], volume: [0.5, 1.6] },
   cloth: { patternSize: [0.4, 2.5], wear: [0, 1], dirt: [0, 1] },
-  manner: { stoop: [0, 1], crouch: [0, 0.6], energy: [0.6, 1.4], phase: [0, 1] }
+  manner: { stoop: [0, 1], crouch: [0, 0.6], energy: [0.6, 1.4], phase: [0, 1] },
+  marks: { uneven: [0, 1] }
 } as const;
 
 const NAMES: Readonly<Record<string, readonly string[]>> = {
@@ -98,7 +114,11 @@ const NAMES: Readonly<Record<string, readonly string[]>> = {
   'hair.style': NPC_HAIR,
   'hair.beard': NPC_BEARDS,
   'cloth.pattern': NPC_PATTERNS,
-  'manner.work': ['none', 'hammer', 'tend', 'pray', 'guard']
+  'manner.work': ['none', 'hammer', 'tend', 'pray', 'guard'],
+  'marks.eye': NPC_EYES,
+  'marks.ear': NPC_EARS,
+  'marks.tusk': NPC_TUSKS,
+  'marks.shoulder': NPC_SHOULDERS
 };
 const PALETTE = ['skin', 'hair', 'iris', 'main', 'second', 'trim', 'leather', 'metal'];
 
@@ -125,7 +145,7 @@ export function mergeDna<T extends NpcDnaOverrides>(base: T, changes: NpcDnaOver
   const result: Record<string, unknown> = { ...base };
   for (const [section, fields] of Object.entries(changes)) {
     if (fields === undefined) continue;
-    if (!['body', 'face', 'skin', 'hair', 'wear', 'palette', 'cloth', 'manner'].includes(section)) throw new Error(`Unknown section: ${section}.`);
+    if (!['body', 'face', 'skin', 'hair', 'wear', 'palette', 'cloth', 'manner', 'marks'].includes(section)) throw new Error(`Unknown section: ${section}.`);
     const entries = Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => [key, checked(section, key, value)]);
     if (entries.length > 0) result[section] = { ...(base as Record<string, object | undefined>)[section], ...Object.fromEntries(entries) };
   }

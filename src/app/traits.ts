@@ -5,6 +5,7 @@ const FIELDS = {
   features: { face: ['width', 'jaw', 'chin', 'cheeks', 'brow', 'nose', 'noseWidth', 'eyes', 'mouth', 'lips', 'ears', 'earSpread', 'tusks'] },
   hair: { hair: ['style', 'beard', 'volume', 'brows'] },
   skin: { skin: ['wrinkles', 'freckles', 'scars'] },
+  marks: { marks: ['uneven', 'eye', 'ear', 'tusk', 'shoulder'] },
   'person-colours': { palette: ['skin', 'hair', 'iris'] },
   build: { body: ['height', 'build', 'muscle', 'belly', 'chest'] },
   proportions: { body: ['head', 'neck', 'shoulders', 'width', 'hips', 'legs', 'arms', 'hands'] },
@@ -43,7 +44,7 @@ export interface Domain {
 export const DOMAINS: readonly Domain[] = [
   { id: 'race', label: 'Race', locks: ['race'] },
   { id: 'age', label: 'Age', locks: ['age'] },
-  { id: 'face', label: 'Face', locks: ['features', 'hair', 'skin', 'person-colours'] },
+  { id: 'face', label: 'Face', locks: ['features', 'hair', 'skin', 'marks', 'person-colours'] },
   { id: 'body', label: 'Body', locks: ['build', 'proportions', 'posture'] },
   { id: 'clothes', label: 'Clothes', locks: ['wear'] },
   { id: 'colours', label: 'Colours', locks: ['dyes', 'cloth'] }

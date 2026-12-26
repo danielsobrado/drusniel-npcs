@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, dFdx, dFdy, float, normalize, uniform, vec3, vec4 } from 'three/tsl';
-import type { NpcDna } from '../NpcDna';
+import type { BeingDna } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
 import { packAtlas } from './atlas';
 import { createNpcGeometry } from './geometry';
@@ -56,7 +56,7 @@ function canvasOf(raw: ArrayLike<number>, size: number, empty: readonly [number,
 }
 
 /** Paints what the material would show onto pictures: the same nodes, drawn flat instead of on the body. */
-export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: NpcDna, mesh: NpcMesh, size: number): Promise<BakedLook> {
+export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna, mesh: NpcMesh, size: number): Promise<BakedLook> {
   const { scale, corners } = packAtlas(mesh.charts, size);
   const flat = new Float32Array((mesh.position.length / 3) * 3);
   const uv = new Float32Array((mesh.position.length / 3) * 2);

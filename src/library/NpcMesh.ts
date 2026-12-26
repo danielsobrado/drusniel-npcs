@@ -2,14 +2,16 @@ import type { NpcDna } from './NpcDna';
 import { Figure } from './body/Figure';
 import { buildHead } from './body/buildHead';
 import { buildHair } from './body/hair';
-import type { Chart } from './body/MeshDraft';
+import type { Chart, MeshDraft } from './body/MeshDraft';
+import { shapeFace } from './body/faceField';
 import { buildGear } from './clothes/gear';
 import { HAIR_UNDER, buildHeadwear } from './clothes/headwear';
 import { buildLegs } from './clothes/legs';
 import { buildArms, buildOuter } from './clothes/outer';
 import { buildTop } from './clothes/tops';
 import { restOffsets } from './rig/Frame';
-import { LEVEL_MAP, type NpcLevel } from './rig/bones';
+import { HUMANOID, type NpcLevel } from './rig/bones';
+import type { Rig } from './rig/Rig';
 import type { Vec3 } from './vec';
 
 /** One body with all it wears, in one surface: a single draw call. Metres, feet on y = 0, looking along +z. */
@@ -19,7 +21,7 @@ export interface NpcMesh {
   readonly normal: Float32Array;
   /** Metres along the surface, so that a weave is as fine on a sleeve as on a skirt. */
   readonly uv: Float32Array;
-  /** Places in `LEVEL_BONES[level]`. */
+  /** Places in `levels[level]` of the rig. */
   readonly skinIndex: Uint8Array;
   readonly skinWeight: Float32Array;
   /** Zone, light that reaches it, flush of skin or rings of mail, and trimmed edge. */
@@ -40,6 +42,19 @@ function boundsOf(position: Float32Array): NpcMesh['bounds'] {
   return { min, max };
 }
 
+/** What was drafted as lists that a graphics card can take, with bones numbered as the level does. */
+export function finishMesh(draft: MeshDraft, { maps }: Rig, level: NpcLevel): NpcMesh {
+  const position = Float32Array.from(draft.position);
+  const map = maps[level];
+  return {
+    level, position,
+    normal: Float32Array.from(draft.normal), uv: Float32Array.from(draft.uv),
+    skinIndex: Uint8Array.from(draft.skinIndex, (bone) => map[bone]!), skinWeight: Float32Array.from(draft.skinWeight),
+    traits: Float32Array.from(draft.traits), index: Uint32Array.from(draft.index),
+    charts: draft.charts, bounds: boundsOf(position)
+  };
+}
+
 /** Builds somebody at one level of detail. Every level is made from the same functions, never reduced from another. */
 export function buildNpcMesh(dna: NpcDna, level: NpcLevel = 'near'): NpcMesh {
   const figure = new Figure(dna, level);
@@ -51,16 +66,8 @@ export function buildNpcMesh(dna: NpcDna, level: NpcLevel = 'near'): NpcMesh {
   buildOuter(figure, cover);
   buildHeadwear(figure);
   buildGear(figure);
-  const { draft } = figure;
-  const position = Float32Array.from(draft.position);
-  const map = LEVEL_MAP[level];
-  return {
-    level, position,
-    normal: Float32Array.from(draft.normal), uv: Float32Array.from(draft.uv),
-    skinIndex: Uint8Array.from(draft.skinIndex, (bone) => map[bone]!), skinWeight: Float32Array.from(draft.skinWeight),
-    traits: Float32Array.from(draft.traits), index: Uint32Array.from(draft.index),
-    charts: draft.charts, bounds: boundsOf(position)
-  };
+  shapeFace(figure);
+  return finishMesh(figure.draft, HUMANOID, level);
 }
 
 /** Joints of somebody's skeleton from their parents, 3 numbers to a bone. */

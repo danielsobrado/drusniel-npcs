@@ -1,6 +1,6 @@
 # Procedural NPC Lab
 
-Medieval townsfolk of six races made entirely in code: body, face, hair, clothes, tools and movement. A library for
+Medieval townsfolk of six races, and the animals and monsters round them, made entirely in code: body, face, hair, clothes, tools and movement. A library for
 Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it.
 
 ![Six races side by side](docs/images/races.jpg)
@@ -8,9 +8,14 @@ Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it
 - **The same id is always the same person.** A recipe is a few lines of JSON; everything else is drawn from its id.
 - **Six races:** human, elf, dark elf, dwarf, goblin and orc, as rows in `config/races.yaml`.
 - **63 trades** in ten kinds of dress, from the neighbour to the deep warden, as rows in `config/wardrobe.yaml`.
+- **Eleven creatures** from one kit of bones and shapes: dog, sheep, ox, horse, wolf, boar, stag, bear, warg, drake and wyvern, as rows in `config/creatures.yaml`. They stand, look up, walk, run, eat, rest and attack; winged ones fly.
+- **Seven expressions** for every face, and marks on one side only: an eye patch, a blind eye, a torn ear, a broken tusk or horn, one shoulder of armour, a face that is not its own mirror image.
+- **Cloaks and tails swing** after whoever wears them.
 - **Eight movements** that fit every body: idle, guard, walk, run, talk, hammer, tend and pray. Pace follows the length of the legs.
-- **Three levels of detail**, and crowds at two draw calls for every different body.
-- **GLB export** with baked textures, 55 bones and all clips.
+- **Three levels of detail**, and crowds at two draw calls for every different body. From 45 m on, one draw call shows everybody as pictures.
+- **GLB export** with baked textures, bones, expressions and all clips, packed to about a tenth if wanted.
+
+![Eleven creatures side by side](docs/images/creatures.jpg)
 
 ![A square with 120 people](docs/images/plaza.jpg)
 
@@ -25,7 +30,7 @@ npm run dev
 | --- | --- |
 | **Person** | One person, close up or whole, with every setting |
 | **Line-up** | Variations, races, ages, wealth or levels of detail side by side |
-| **Plaza** | 8 to 1000 people of a realm walking, talking and working |
+| **Plaza** | 8 to 1000 people of a realm walking, talking and working, with their animals |
 | **Walk** | Cross the square as the person you made: keys, or a thumb stick on a phone |
 
 ![The Lab: six variations under the person on stage](docs/images/lab.jpg)
@@ -40,7 +45,8 @@ In **Person** there are three ways to go about it, from quick to exact:
 3. **Settings** on the right, with every number. **Check** shows wires, bones, levels of detail and hard poses, where cloth
    and joints give way first.
 
-In the library, **Same person** puts another trade's clothes on whoever is there; **Somebody new** draws another person.
+The library has **People** and creatures (tame, wild and monsters). A creature takes the place of the person on stage, and has its
+own settings, line-ups, link and export. In the library, **Same person** puts another trade's clothes on whoever is there; **Somebody new** draws another person.
 The camera menu has framings and three lenses. Compare two versions with **A/B**, share a person as a link, and
 save projects or recipes as files. The Lab works on phones, upright and sideways.
 
@@ -55,10 +61,12 @@ See [the library guide](docs/library.md) and [`examples/three-crowd`](examples/t
 `mcp/server.mjs` is an MCP server that pictures people, changes them and compares before and after, without opening a
 window. See [pictures over MCP](docs/mcp.md).
 
+Whether people find the Lab easy is not measured yet: [the usability test](docs/usability-test.md) says how to.
+
 ## Checks
 
 ```bash
-npm test             # bodies, clothes, movement, recipes, crowds
+npm test             # bodies, creatures, faces, clothes, movement, recipes, crowds, packing
 npm run build        # the Lab
 npm run pack:check   # the package, installed in a project of its own
 npm run mcp:check    # the MCP server, through a real client

@@ -39,7 +39,7 @@ export class LabCamera {
       const page = await this.#open();
       return await page.evaluate(async ([fn, given]) => {
         const studio = await import('/src/dev/photograph.ts');
-        const needsApp = fn === 'photograph' || fn === 'model';
+        const needsApp = fn === 'photograph' || fn === 'model' || fn === 'readModel';
         return studio[fn](...(needsApp ? [window.npcLab, ...given] : given));
       }, [name, args]);
     } catch (error) {

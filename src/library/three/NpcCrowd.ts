@@ -1,11 +1,12 @@
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, cos, float, int, ivec2, mix, normalGeometry, normalLocal, positionGeometry, sin, textureLoad, varying, vec3, vec4 } from 'three/tsl';
-import type { NpcDna } from '../NpcDna';
+import { Fn, attribute, cos, normalLocal, sin, varying, vec3 } from 'three/tsl';
+import { moverOf, skeletonOf, type BeingClip, type BeingDna } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
-import { BAKED_FRAMES, BAKED_ROWS, BAKED_TEXELS, bakedRow } from '../motion/bakeMotion';
-import type { NpcClip } from '../motion/clips';
-import { NpcMotion } from '../motion/NpcMotion';
-import { LEVEL_BONES } from '../rig/bones';
+import { BAKED_FRAMES, BAKED_ROWS, bakedRow, bakedTexels } from '../motion/bakeMotion';
+import { rateOf, type Mover } from '../motion/Mover';
+import type { Rig } from '../rig/Rig';
+import { CrowdPictures } from './CrowdPictures';
+import { PAGE, bentByBones } from './crowdBones';
 import { createNpcGeometry } from './geometry';
 import { dressMaterial, npcLooks } from './material';
 
@@ -13,7 +14,7 @@ type Any = any;
 
 /** One body and its movements, of which a crowd shows many copies. */
 export interface CrowdLook {
-  readonly dna: NpcDna;
+  readonly dna: BeingDna;
   readonly middle: NpcMesh;
   readonly far: NpcMesh;
   readonly motion: Float32Array;
@@ -23,15 +24,15 @@ export interface NpcCrowdOptions {
   /** Most people of one look at a time. */
   readonly copies?: number;
   /** Colours for copies of a look to pick from besides its own: other people of the same town. */
-  readonly palettes?: readonly NpcDna[];
+  readonly palettes?: readonly BeingDna[];
   /** Metres from the camera to where bodies get simpler, and to where they are no longer drawn. */
   readonly simpler?: number;
   readonly gone?: number;
+  /** Metres from the camera to where people become pictures, once `paint` has taken them. Pictures throw no shadow. */
+  readonly flat?: number;
   readonly castShadow?: boolean;
 }
 
-/** Texture rows on a page: old graphics cards end at 8192. */
-const PAGE = 8192;
 const FADE = 0.3;
 
 /** Somebody in a crowd. Move them by writing to their fields; `play` changes what they do. */
@@ -45,19 +46,19 @@ export class CrowdPerson {
   /** Not drawn by the crowd: somebody with a skeleton of their own stands in. */
   public hidden = false;
   public phase: number;
-  private clip: NpcClip = 'idle';
+  private clip: BeingClip = 'idle';
   private left = 0;
   private fade = 1;
 
-  public constructor(public readonly look: number, public readonly palette: number, public readonly motion: NpcMotion, phase: number) {
+  public constructor(public readonly look: number, public readonly palette: number, public readonly motion: Mover, phase: number) {
     this.phase = phase;
   }
 
-  public get doing(): NpcClip {
+  public get doing(): BeingClip {
     return this.clip;
   }
 
-  public play(clip: NpcClip): void {
+  public play(clip: BeingClip): void {
     if (clip === this.clip) return;
     this.left = this.row();
     this.fade = 0;
@@ -65,14 +66,12 @@ export class CrowdPerson {
   }
 
   public advance(seconds: number): void {
-    const { clip, motion, speed } = this;
-    const rate = clip === 'walk' || clip === 'run' ? motion.stepRate(clip, speed ?? (clip === 'walk' ? motion.pace : motion.runPace)) : 1 / motion.seconds(clip);
-    this.phase = (this.phase + seconds * rate) % 1;
+    this.phase = (this.phase + seconds * rateOf(this.motion, this.clip, this.speed)) % 1;
     this.fade = Math.min(1, this.fade + seconds / FADE);
   }
 
   private row(): number {
-    return bakedRow(this.clip) + Math.floor(this.phase * BAKED_FRAMES) % BAKED_FRAMES;
+    return bakedRow(this.motion, this.clip) + Math.floor(this.phase * BAKED_FRAMES) % BAKED_FRAMES;
   }
 
   /** Two rows of the motion texture and how far it is from one to the other. */
@@ -86,7 +85,7 @@ export class CrowdPerson {
     }
     const frame = this.phase * BAKED_FRAMES;
     out[at] = base + now;
-    out[at + 1] = base + bakedRow(this.clip) + (Math.floor(frame) + 1) % BAKED_FRAMES;
+    out[at + 1] = base + bakedRow(this.motion, this.clip) + (Math.floor(frame) + 1) % BAKED_FRAMES;
     out[at + 2] = frame - Math.floor(frame);
   }
 }
@@ -100,9 +99,9 @@ interface Batch {
 }
 
 /** Everybody of a level at bones they share with the level above. */
-function sharedBones(mesh: NpcMesh): NpcMesh {
+function sharedBones(mesh: NpcMesh, { levels }: Rig): NpcMesh {
   if (mesh.level === 'middle') return mesh;
-  const to = LEVEL_BONES[mesh.level].map((bone) => LEVEL_BONES.middle.indexOf(bone));
+  const to = levels[mesh.level].map((bone) => levels.middle.indexOf(bone));
   return { ...mesh, skinIndex: mesh.skinIndex.map((bone) => to[bone] as number) };
 }
 
@@ -110,30 +109,47 @@ function sharedBones(mesh: NpcMesh): NpcMesh {
 export class NpcCrowd extends THREE.Group {
   public readonly people: CrowdPerson[] = [];
   private readonly batches: { readonly middle: Batch; readonly far: Batch }[];
-  private readonly motions: readonly NpcMotion[];
+  private readonly motions: readonly Mover[];
   private readonly rows: readonly number[];
   private readonly bones: THREE.DataTexture;
   private readonly material: THREE.MeshPhysicalNodeMaterial;
   private readonly simpler: number;
   private readonly gone: number;
+  /** Metres to where people become pictures. */
+  public flat: number;
+  private readonly pictures: CrowdPictures;
   private readonly copies: number;
   private readonly frustum = new THREE.Frustum();
   private readonly sphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
   private readonly eye = new THREE.Vector3();
 
-  public constructor(looks: readonly CrowdLook[], { copies = 128, palettes = [], simpler = 13, gone = 140, castShadow = true }: NpcCrowdOptions = {}) {
+  public constructor(looks: readonly CrowdLook[], { copies = 128, palettes = [], simpler = 13, flat = 45, gone = 140, castShadow = true }: NpcCrowdOptions = {}) {
     super();
     this.name = 'npc-crowd';
     this.simpler = simpler;
     this.gone = gone;
+    this.flat = flat;
     this.copies = copies;
-    this.motions = looks.map(({ dna }) => new NpcMotion(dna));
+    this.motions = looks.map(({ dna }) => moverOf(dna));
     this.rows = [...looks.map(({ dna }) => dna), ...palettes].map((dna) => npcLooks().take(dna));
-    this.bones = motionTexture(looks);
+    const rigs = looks.map(({ dna }) => skeletonOf(dna).rig);
+    const texels = Math.max(...rigs.map(bakedTexels));
+    this.bones = motionTexture(looks, rigs, texels);
     this.material = dressMaterial(new THREE.MeshPhysicalNodeMaterial(), (varying((attribute('npcFrames', 'vec4') as Any).w) as Any).add(0.5));
     this.material.name = 'npc-crowd';
-    this.material.positionNode = moved(this.bones);
-    this.batches = looks.map((look) => ({ middle: this.batch(look.middle, castShadow), far: this.batch(sharedBones(look.far), castShadow) }));
+    this.material.positionNode = moved(this.bones, texels);
+    this.batches = looks.map((look, i) => ({ middle: this.batch(look.middle, castShadow), far: this.batch(sharedBones(look.far, rigs[i]!), castShadow) }));
+    const sitters = looks.map(({ far, motion }, i) => ({ mesh: sharedBones(far, rigs[i]!), motion, stride: bakedTexels(rigs[i]!) * 4, mover: this.motions[i]! }));
+    this.pictures = new CrowdPictures(sitters, this.bones, texels, BAKED_ROWS, looks.length * copies);
+    this.add(this.pictures.mesh);
+  }
+
+  /**
+   * Photographs every look, for those farther off than `flat`. Call it once, when the crowd is made: it takes one
+   * pass, and until it is done everybody keeps a body.
+   */
+  public paint(renderer: THREE.WebGPURenderer): Promise<void> {
+    return this.pictures.paint(renderer);
   }
 
   private batch(mesh: NpcMesh, castShadow: boolean): Batch {
@@ -178,6 +194,7 @@ export class NpcCrowd extends THREE.Group {
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     for (const { middle, far } of this.batches) middle.count = far.count = 0;
+    this.pictures.begin();
     for (const person of this.people) {
       person.advance(seconds);
       if (person.hidden) continue;
@@ -186,12 +203,14 @@ export class NpcCrowd extends THREE.Group {
       // Shadows of people just out of sight are still seen, so the margin is wide near by.
       this.sphere.radius = distance < 30 ? 5 : 1.4;
       if (distance > this.gone || !this.frustum.intersectsSphere(this.sphere)) continue;
+      const palette = this.rows[person.palette]!;
+      if (distance > this.flat && this.pictures.add({ look: person.look, palette, clip: person.doing, phase: person.phase, x: person.x, y: person.y, z: person.z, yaw: person.yaw }, this.eye)) continue;
       const batch = this.batches[person.look]![distance < this.simpler ? 'middle' : 'far'];
       if (batch.count >= this.copies) continue;
       const at = batch.count * 4;
       batch.place.array.set([person.x, person.y, person.z, person.yaw], at);
       person.frames(batch.frames.array as Float32Array, at, person.look * BAKED_ROWS);
-      batch.frames.array[at + 3] = this.rows[person.palette]!;
+      batch.frames.array[at + 3] = palette;
       batch.count += 1;
     }
     for (const batch of this.batches.flatMap(({ middle, far }) => [middle, far])) {
@@ -204,11 +223,12 @@ export class NpcCrowd extends THREE.Group {
         list.needsUpdate = true;
       }
     }
+    this.pictures.end();
   }
 
-  /** People drawn in the last frame, near and far. */
-  public get drawn(): { readonly middle: number; readonly far: number } {
-    return this.batches.reduce((sum, { middle, far }) => ({ middle: sum.middle + middle.count, far: sum.far + far.count }), { middle: 0, far: 0 });
+  /** People drawn in the last frame: near, far and as pictures. */
+  public get drawn(): { readonly middle: number; readonly far: number; readonly flat: number } {
+    return this.batches.reduce((sum, { middle, far }) => ({ ...sum, middle: sum.middle + middle.count, far: sum.far + far.count }), { middle: 0, far: 0, flat: this.pictures.count });
   }
 
   public dispose(): void {
@@ -216,6 +236,7 @@ export class NpcCrowd extends THREE.Group {
       middle.geometry.dispose();
       far.geometry.dispose();
     }
+    this.pictures.dispose();
     this.material.dispose();
     this.bones.dispose();
     for (const row of this.rows) npcLooks().release(row);
@@ -224,16 +245,17 @@ export class NpcCrowd extends THREE.Group {
 }
 
 /** The matrices of all looks: one row a moment, on as many pages side by side as they need. */
-function motionTexture(looks: readonly CrowdLook[]): THREE.DataTexture {
+function motionTexture(looks: readonly CrowdLook[], rigs: readonly Rig[], texels: number): THREE.DataTexture {
   const rows = looks.length * BAKED_ROWS;
   const pages = Math.ceil(rows / PAGE);
   const height = Math.min(rows, PAGE);
-  const width = pages * BAKED_TEXELS;
+  const width = pages * texels;
   const data = new Float32Array(width * height * 4);
   looks.forEach(({ motion }, look) => {
+    const own = bakedTexels(rigs[look]!) * 4;
     for (let row = 0; row < BAKED_ROWS; row += 1) {
       const at = look * BAKED_ROWS + row;
-      data.set(motion.subarray(row * BAKED_TEXELS * 4, (row + 1) * BAKED_TEXELS * 4), ((at % PAGE) * width + Math.floor(at / PAGE) * BAKED_TEXELS) * 4);
+      data.set(motion.subarray(row * own, (row + 1) * own), ((at % PAGE) * width + Math.floor(at / PAGE) * texels) * 4);
     }
   });
   const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
@@ -243,25 +265,14 @@ function motionTexture(looks: readonly CrowdLook[]): THREE.DataTexture {
 }
 
 /** Bends a vertex by its bones at the moment of its copy, and sets it down where the copy stands. */
-function moved(bones: THREE.DataTexture): Any {
+function moved(bones: THREE.DataTexture, texels: number): Any {
   return Fn(() => {
-    const [skin, share, place, frames] = [attribute('skinIndex', 'vec4'), attribute('skinWeight', 'vec4'), attribute('npcPlace', 'vec4'), attribute('npcFrames', 'vec4')] as Any[];
-    const row = (index: Any, bone: Any, line: number): Any => {
-      const at = int(index);
-      return textureLoad(bones, ivec2(at.div(PAGE).mul(BAKED_TEXELS).add(int(bone).mul(3)).add(line), at.mod(PAGE)));
-    };
-    const line = (n: number): Any => {
-      let sum: Any = vec4(0);
-      for (const k of ['x', 'y', 'z', 'w']) sum = sum.add(mix(row(frames.x, skin[k], n), row(frames.y, skin[k], n), frames.z).mul(share[k]));
-      return sum.toVar();
-    };
-    const [a, b, c] = [line(0), line(1), line(2)];
+    const [place, frames] = [attribute('npcPlace', 'vec4'), attribute('npcFrames', 'vec4')] as Any[];
+    const { p, n } = bentByBones(bones, texels, frames.x, frames.y, frames.z);
     const [turnCos, turnSin] = [cos(place.w), sin(place.w)];
     const turned = (v: Any): Any => vec3(v.x.mul(turnCos).add(v.z.mul(turnSin)), v.y, v.z.mul(turnCos).sub(v.x.mul(turnSin)));
-    const p = vec4(positionGeometry, float(1));
-    const n = vec4(normalGeometry, float(0));
-    normalLocal.assign(turned(vec3(a.dot(n), b.dot(n), c.dot(n))).normalize());
-    return turned(vec3(a.dot(p), b.dot(p), c.dot(p))).add(place.xyz);
+    normalLocal.assign(turned(n).normalize());
+    return turned(p).add(place.xyz);
   })();
 }
 

@@ -1,14 +1,15 @@
 import type * as THREE from 'three/webgpu';
 import { LAB, type TabId } from '../config/labConfig';
+import { CreatureScene } from '../engine/CreatureScene';
 import { LabStage } from '../engine/LabStage';
 import { LineupScene } from '../engine/LineupScene';
 import { PersonScene, type Framing } from '../engine/PersonScene';
 import { PlazaScene } from '../engine/PlazaScene';
 import { Walker } from '../engine/Walker';
 import type { CameraView } from '../engine/view';
-import { CULTURES, RACES, buildNpcMesh, normalizeNpcRecipe } from '../library/index';
+import { CULTURES, RACES, buildMesh, normalizeNpcRecipe, resolveBeing, skeletonOf, type CreatureKind } from '../library/index';
 import { createNpcBuilder } from '../library/three/index';
-import { ExportDialog } from '../ui/ExportDialog';
+import { ExportDialog, type LevelSize } from '../ui/ExportDialog';
 import { Inspector } from '../ui/Inspector';
 import { LibraryPanel } from '../ui/LibraryPanel';
 import { controlGroups } from '../ui/parameters';
@@ -16,7 +17,7 @@ import { Shell, type ShownMode } from '../ui/Shell';
 import { downloadBlob } from '../utils/download';
 import { BodyDesk } from './BodyDesk';
 import { lineupOf } from './lineup';
-import { dnaOf, presetLabel, startProject, withMode, withPreset, withTrade, type Project, type StageMode } from './Project';
+import { creatureOf, dnaOf, presetLabel, shownRecipe, startProject, withCreature, withKind, withMode, withPreset, withTrade, type Project, type StageMode, type Subject } from './Project';
 import { ProjectFiles } from './ProjectFiles';
 import { ProjectStore } from './ProjectStore';
 import { readShareLink } from './ShareLink';
@@ -30,17 +31,20 @@ const SUMMARY_MS = 700;
 const REFIT_MS = 160;
 /** Bearing and lift of each framing. */
 const ANGLES: Readonly<Record<Framing, readonly [number, number]>> = { whole: [0.42, 0.06], portrait: [0.38, 0.03], face: [0.34, 0.02], back: [Math.PI - 0.3, 0.06], feet: [0.55, 0.22] };
+/** Beasts are long: they are seen from the side. */
+const BEAST = [0.95, 0.12] as const;
 /** Where a walk begins on the square, in front of the fountain. */
 const START = { x: 0, z: 6.4, yaw: Math.PI };
 
-const lineupKey = ({ recipe, lineup }: Project): string => JSON.stringify([recipe, lineup]);
-const plazaKey = ({ plaza }: Project): string => JSON.stringify(plaza);
+const lineupKey = (project: Project): string => JSON.stringify([shownRecipe(project), project.lineup]);
+const plazaKey = ({ plaza: { flat: _, ...town } }: Project): string => JSON.stringify(town);
 
 /** Brings project, stage and interface together. */
 export class App {
   private readonly store: ProjectStore;
   private readonly builder = createNpcBuilder({ workers: WORKERS, createWorker: () => new Worker(new URL('../library/worker.ts', import.meta.url), { type: 'module' }) });
   private readonly person: PersonScene;
+  private readonly creature: CreatureScene;
   private readonly lineup: LineupScene;
   private readonly plaza: PlazaScene;
   private readonly inspector: Inspector;
@@ -67,6 +71,7 @@ export class App {
   private constructor(project: Project, private readonly stage: LabStage, private readonly shell: Shell) {
     this.store = new ProjectStore(project);
     this.person = new PersonScene(stage, this.builder);
+    this.creature = new CreatureScene(stage, this.builder);
     this.lineup = new LineupScene(stage, this.builder);
     this.plaza = new PlazaScene(stage, this.builder);
     this.files = new ProjectFiles(stage.renderer, () => this.store.project);
@@ -76,16 +81,16 @@ export class App {
       change: (next, commit) => this.change(next, commit),
       locksChanged: () => this.variations.render()
     }, this.preferences);
-    this.libraryPanel = new LibraryPanel(shell.library, (id) => this.pickPreset(id), { on: this.preferences.dress, change: (on) => this.setDress(on) });
+    this.libraryPanel = new LibraryPanel(shell.library, (id, creature) => this.pickPreset(id, creature), { on: this.preferences.dress, change: (on) => this.setDress(on) });
     const fail = (error: unknown): void => void this.attempt(() => Promise.reject(error as Error));
     this.variations = new VariationDesk(stage, this.builder, shell, this.store, this.preferences, () => this.close, fail);
     this.variations.onLocks = () => this.inspector.render();
     this.body = new BodyDesk(stage, this.person, this.store, shell, this.inspector, {
-      ready: () => this.store.project.mode === 'person' && !this.walker && this.person.npc !== null,
+      ready: () => this.alone === 'person' && !this.walker && this.person.npc !== null,
       close: () => this.close,
       shaped: (before, after) => this.variations.keep(before, after, true)
     });
-    this.exports = new ExportDialog(shell.root, (choice) => this.attempt(() => this.files.saveModel(choice)));
+    this.exports = new ExportDialog(shell.root, (choice, progress) => this.attempt(() => this.files.saveModel(choice, progress)));
     this.bind();
     window.setInterval(() => {
       if (this.store.project.mode === 'plaza' || this.walker) this.describe();
@@ -119,9 +124,9 @@ export class App {
     return this.jobs === 0 && this.pending === 0;
   }
 
-  public get tools(): { readonly stage: LabStage; readonly store: ProjectStore; readonly person: PersonScene; readonly lineup: LineupScene; readonly plaza: PlazaScene; readonly variations: VariationDesk; view(face: boolean, bearing?: number, lift?: number): CameraView } {
-    const { stage, store, person, lineup, plaza, variations } = this;
-    return { stage, store, person, lineup, plaza, variations, view: (face, bearing, lift) => stage.viewOf(this.box(face), bearing, lift) };
+  public get tools(): { readonly stage: LabStage; readonly store: ProjectStore; readonly person: PersonScene; readonly creature: CreatureScene; readonly lineup: LineupScene; readonly plaza: PlazaScene; readonly variations: VariationDesk; view(face: boolean, bearing?: number, lift?: number): CameraView } {
+    const { stage, store, person, creature, lineup, plaza, variations } = this;
+    return { stage, store, person, creature, lineup, plaza, variations, view: (face, bearing, lift) => stage.viewOf(this.box(face), bearing, lift) };
   }
 
   /** Close enough to a face to work on its features. */
@@ -130,7 +135,14 @@ export class App {
   }
 
   private get shown(): ShownMode {
-    return this.walker ? 'walk' : this.store.project.mode;
+    const { mode } = this.store.project;
+    return this.walker ? 'walk' : mode === 'person' ? this.store.project.subject : mode;
+  }
+
+  /** What stands on stage by itself, if anything does. */
+  private get alone(): Subject | null {
+    const { mode, subject } = this.store.project;
+    return mode === 'person' ? subject : null;
   }
 
   private bind(): void {
@@ -170,9 +182,10 @@ export class App {
       }),
       snapshot: () => void this.attempt(async () => downloadBlob(await stage.picture(), `${this.files.name()}.png`)),
       export: () => {
-        const dna = dnaOf(store.project);
-        const triangles = (level: 'near' | 'middle' | 'far'): number => buildNpcMesh(dna, level).index.length / 3;
-        this.exports.open({ near: triangles('near'), middle: triangles('middle'), far: triangles('far') });
+        const dna = resolveBeing(shownRecipe(store.project));
+        const { rig } = skeletonOf(dna);
+        const size = (level: 'near' | 'middle' | 'far'): LevelSize => ({ triangles: buildMesh(dna, level).index.length / 3, bones: rig.levels[level].length });
+        this.exports.open({ near: size('near'), middle: size('middle'), far: size('far') });
       },
       'export-recipe': () => this.files.saveRecipe(),
       open: () => shell.fileInput.click(),
@@ -238,7 +251,7 @@ export class App {
     if (this.walker && (project.mode !== before.mode || plazaKey(project) !== plazaKey(before) || project.recipe !== before.recipe)) this.leaveWalk();
     this.draw();
     window.clearTimeout(this.pending);
-    if (project.mode === 'person' && this.store.dragging && project.recipe !== before.recipe) {
+    if (project.mode === 'person' && this.store.dragging && shownRecipe(project) !== shownRecipe(before)) {
       this.pending = 0;
       void this.attempt(() => this.follower());
       return;
@@ -258,8 +271,9 @@ export class App {
     try {
       do {
         this.preview = 'building';
-        const { recipe, level } = this.store.project;
-        await this.person.show(recipe, level === 'near' && !this.close ? 'middle' : level);
+        const { recipe, creature, level, subject } = this.store.project;
+        const light = level === 'near' && !this.close ? 'middle' : level;
+        await (subject === 'creature' ? this.creature.show(creature, light) : this.person.show(recipe, light));
         this.body.render();
       } while ((this.preview as string) === 'again' && this.store.dragging);
     } finally {
@@ -269,6 +283,7 @@ export class App {
 
   private conduct({ playing, check }: Project): void {
     this.person.setPlaying(playing, check.stress);
+    this.creature.setPlaying(playing);
     this.lineup.setPlaying(playing);
   }
 
@@ -277,6 +292,7 @@ export class App {
     const { project, canUndo, canRedo } = this.store;
     const { shell } = this;
     shell.setMode(this.shown);
+    shell.setSubject(project.subject === 'creature' ? 'Creature' : 'Person');
     shell.setTabs(new Set(controlGroups(project).map(({ tab }) => tab)));
     shell.setEnabled('undo', canUndo);
     shell.setEnabled('redo', canRedo);
@@ -296,13 +312,20 @@ export class App {
       this.shell.setLabel(`${CULTURES[plaza.culture].label} square`, progress || this.plaza.summary);
       return;
     }
-    const who = `${presetLabel(project)}, ${Math.round(recipe.ageYears)}`;
+    const beast = project.subject === 'creature';
+    const who = beast ? presetLabel(project) : `${presetLabel(project)}, ${Math.round(recipe.ageYears)}`;
     if (mode === 'lineup') {
       this.shell.setLabel(who, `${this.lineup.count} side by side`);
       return;
     }
-    const { mesh, buildMs } = this.person;
-    this.shell.setLabel(`${RACES[recipe.race].label} ${who.charAt(0).toLowerCase()}${who.slice(1)}`, mesh ? `${(mesh.index.length / 3).toLocaleString('en')} triangles · ${dnaOf(project).body.height.toFixed(2)} m · built in ${Math.round(buildMs)} ms` : progress);
+    const { mesh, buildMs } = beast ? this.creature : this.person;
+    const strain = beast ? null : this.person.strained();
+    if (strain) {
+      this.shell.setLabel(who, `${(strain.stretched * 100).toFixed(1)} % of the surface stretched over 3 times${strain.worst ? `, most at ${strain.worst}` : ''} · ${(strain.squeezed * 100).toFixed(1)} % folded in`);
+      return;
+    }
+    const { height } = (beast ? creatureOf(project) : dnaOf(project)).body;
+    this.shell.setLabel(beast ? who : `${RACES[recipe.race].label} ${who.charAt(0).toLowerCase()}${who.slice(1)}`, mesh ? `${(mesh.index.length / 3).toLocaleString('en')} triangles · ${height.toFixed(2)} m${beast ? ' at the shoulder' : ''} · built in ${Math.round(buildMs)} ms` : progress);
   }
 
   /** Builds whatever the project asks for and the stage does not show yet. */
@@ -314,7 +337,7 @@ export class App {
       this.conduct(project);
       if (project.mode === 'plaza') await this.refreshPlaza(project);
       else if (project.mode === 'lineup') await this.refreshLineup(project);
-      else if (await this.person.show(project.recipe, project.level)) this.settle('person');
+      else if (await (project.subject === 'creature' ? this.creature.show(project.creature, project.level) : this.person.show(project.recipe, project.level))) this.settle('person');
     } finally {
       this.jobs -= 1;
       if (this.jobs === 0) this.shell.setBusy(false);
@@ -331,6 +354,7 @@ export class App {
   }
 
   private async refreshPlaza(project: Project): Promise<void> {
+    this.plaza.setFlat(project.plaza.flat);
     const key = plazaKey(project);
     if (key !== this.shownPlaza) {
       if (!(await this.plaza.show(project.plaza, (done, all) => this.describe(`Making ${done} of ${all} bodies`)))) return;
@@ -348,7 +372,7 @@ export class App {
     const size = box.getSize(box.min.clone());
     if (!this.walker) this.stage.coverWithShadow(box.getCenter(box.max.clone()).setY(0), mode === 'plaza' ? LAB.plaza.radius * 1.15 : Math.max(1.6, size.x * 0.75, size.y * 0.9));
     // Another body of about the same size keeps the camera where it was put.
-    const framed = `${mode} ${Math.round(size.x * 2)} ${Math.round(size.y * 3)}`;
+    const framed = `${mode} ${this.alone ?? ''} ${Math.round(size.x * 2)} ${Math.round(size.y * 3)}`;
     if (framed === this.framed || this.walker) return;
     const first = this.framed === '';
     this.framed = framed;
@@ -356,7 +380,8 @@ export class App {
   }
 
   private setStage(mode: StageMode): void {
-    this.person.setVisible(mode === 'person');
+    this.person.setVisible(mode === 'person' && this.alone === 'person');
+    this.creature.setVisible(mode === 'person' && this.alone === 'creature');
     this.lineup.setVisible(mode === 'lineup');
     this.plaza.setVisible(mode === 'plaza');
     this.stage.invalidate();
@@ -364,7 +389,7 @@ export class App {
 
   private box(framing: Framing | boolean): THREE.Box3 {
     const { mode } = this.store.project;
-    return mode === 'plaza' ? this.plaza.box() : mode === 'lineup' ? this.lineup.box() : this.person.boxOf(typeof framing === 'string' ? framing : framing ? 'face' : 'whole');
+    return mode === 'plaza' ? this.plaza.box() : mode === 'lineup' ? this.lineup.box() : (this.alone === 'creature' ? this.creature : this.person).boxOf(typeof framing === 'string' ? framing : framing ? 'face' : 'whole');
   }
 
   /** Panels that open or close leave another space to see somebody in. */
@@ -388,7 +413,7 @@ export class App {
     const was = this.close;
     this.framing = framing;
     const { mode } = this.store.project;
-    const view = mode === 'plaza' ? this.stage.viewOf(this.box(false), 0.5, 0.26) : mode === 'lineup' ? this.stage.viewOf(this.box(false), 0.08, 0.05) : this.stage.viewOf(this.box(framing), ...ANGLES[framing]);
+    const view = mode === 'plaza' ? this.stage.viewOf(this.box(false), 0.5, 0.26) : mode === 'lineup' ? this.stage.viewOf(this.box(false), 0.08, 0.05) : this.stage.viewOf(this.box(framing), ...(this.alone === 'creature' && framing === 'whole' ? BEAST : ANGLES[framing]));
     if (fly) this.stage.rig.fly(view);
     else this.stage.rig.set(view);
     if (was === this.close) return;
@@ -401,8 +426,12 @@ export class App {
     this.preferences.keep();
   }
 
-  private pickPreset(id: string): void {
+  private pickPreset(id: string, creature: boolean): void {
     this.leaveWalk();
+    if (creature) {
+      this.store.update(withKind(this.store.project, id as CreatureKind));
+      return;
+    }
     const { dress } = this.preferences;
     if (!dress) this.preferences.letGo();
     this.store.update((dress ? withTrade : withPreset)(this.store.project, id));
@@ -411,13 +440,16 @@ export class App {
   private reroll(): void {
     const { project } = this.store;
     if (project.mode === 'plaza') this.store.update({ ...project, plaza: { ...project.plaza, seed: (project.plaza.seed + 1) % 10000 } });
-    else this.store.update({ ...project, recipe: normalizeNpcRecipe({ ...project.recipe, seedSalt: project.recipe.seedSalt + (project.mode === 'lineup' ? project.lineup.count : 1) }) });
+    else {
+      const step = project.mode === 'lineup' ? project.lineup.count : 1;
+      this.store.update(project.subject === 'creature' ? withCreature(project, { seedSalt: project.creature.seedSalt + step }) : { ...project, recipe: normalizeNpcRecipe({ ...project.recipe, seedSalt: project.recipe.seedSalt + step }) });
+    }
   }
 
   private async setMode(mode: ShownMode): Promise<void> {
     if (mode !== 'walk') {
       this.leaveWalk();
-      if (mode !== this.store.project.mode) this.store.update(withMode(this.store.project, mode));
+      if (mode !== this.store.project.mode) this.store.update(withMode(this.store.project, mode === 'creature' ? 'person' : mode));
       return;
     }
     if (this.walker) return;

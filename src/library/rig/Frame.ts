@@ -1,6 +1,7 @@
 import type { NpcBody } from '../NpcDna';
 import { add, along, scale, type Vec3 } from '../vec';
-import { NPC_BONES, NPC_PARENTS, boneIndex } from './bones';
+import { HUMANOID, NPC_BONES, boneIndex } from './bones';
+import type { Rig } from './Rig';
 
 /** Arms stand off by this angle at rest, half way between hanging and raised. */
 export const REST_ARM = (38 * Math.PI) / 180;
@@ -113,9 +114,9 @@ export function buildFrame(body: NpcBody): Frame {
 export const jointOf = (frame: Frame, name: string): Vec3 => frame.joints[boneIndex(name)] as Vec3;
 
 /** Where each joint is seen from its parent, as a skeleton wants it: 3 numbers to a bone. */
-export function restOffsets(joints: readonly Vec3[]): Float32Array {
+export function restOffsets(joints: readonly Vec3[], { parents }: Rig = HUMANOID): Float32Array {
   return Float32Array.from(joints.flatMap((joint, bone) => {
-    const parent = NPC_PARENTS[bone] as number;
+    const parent = parents[bone] as number;
     const from = parent < 0 ? [0, 0, 0] : (joints[parent] as Vec3);
     return [joint[0] - from[0]!, joint[1] - from[1]!, joint[2] - from[2]!];
   }));

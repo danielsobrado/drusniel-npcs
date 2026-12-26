@@ -23,6 +23,8 @@ try {
   expect((await call('npc_render', { subjects: [{ set: { 'face-nose': 9 } }] })).isError, 'a value out of range is refused');
   expect((await call('npc_render', { subjects: [{ preset: 'nobody' }] })).isError, 'an unknown trade is refused');
   expect(!(await call('npc_export', { file: 'check', textureSize: 512 })).isError, 'a model');
+  expect((await call('npc_render', { subjects: [{ creature: 'wolf' }], views: ['side'], width: 320, height: 240 })).content[0]?.type === 'image', 'a creature');
+  expect(!(await call('npc_export', { subject: { creature: 'drake' }, file: 'check-packed', textureSize: 512, packing: 'meshopt', webp: true })).isError, 'a packed creature');
 } finally {
   await client.close();
 }

@@ -1,26 +1,25 @@
-import type { NpcDna } from '../NpcDna';
-import { buildFrame } from '../rig/Frame';
-import { LEVEL_BONES } from '../rig/bones';
-import { NPC_CLIPS, type NpcClip } from './clips';
-import { NpcMotion } from './NpcMotion';
+import { moverOf, skeletonOf, type BeingDna } from '../Being';
+import type { Rig } from '../rig/Rig';
+import type { Mover } from './Mover';
 import { skinRows } from './skin';
 
 /** Moments kept of every clip. What is between two of them is mixed as it is drawn. */
 export const BAKED_FRAMES = 32;
-export const BAKED_ROWS = BAKED_FRAMES * NPC_CLIPS.length;
+export const BAKED_ROWS = BAKED_FRAMES * 8;
 /** Texels to a moment: three for every bone a crowd tells apart. */
-export const BAKED_TEXELS = LEVEL_BONES.middle.length * 3;
+export const bakedTexels = (rig: Rig): number => rig.levels.middle.length * 3;
 
-export const bakedRow = (clip: NpcClip): number => NPC_CLIPS.indexOf(clip) * BAKED_FRAMES;
+export const bakedRow = ({ clips }: Mover, clip: string): number => clips.indexOf(clip) * BAKED_FRAMES;
 
-/** Every clip of one person as matrices, ready to be a texture. It fits only bodies with the same joints. */
-export function bakeMotion(dna: NpcDna): Float32Array {
-  const { joints } = buildFrame(dna.body);
-  const motion = new NpcMotion(dna);
-  const out = new Float32Array(BAKED_ROWS * BAKED_TEXELS * 4);
-  NPC_CLIPS.forEach((clip) => {
+/** Every clip of one body as matrices, ready to be a texture. It fits only bodies with the same joints. */
+export function bakeMotion(dna: BeingDna): Float32Array {
+  const { joints, rig } = skeletonOf(dna);
+  const mover = moverOf(dna);
+  const texels = bakedTexels(rig);
+  const out = new Float32Array(BAKED_ROWS * texels * 4);
+  mover.clips.forEach((clip) => {
     for (let frame = 0; frame < BAKED_FRAMES; frame += 1) {
-      skinRows(joints, motion.at({ clip, time: 0, phase: frame / BAKED_FRAMES }), LEVEL_BONES.middle, out, (bakedRow(clip) + frame) * BAKED_TEXELS * 4);
+      skinRows(joints, mover.at({ clip, time: 0, phase: frame / BAKED_FRAMES }), rig.levels.middle, out, (bakedRow(mover, clip) + frame) * texels * 4, rig);
     }
   });
   return out;

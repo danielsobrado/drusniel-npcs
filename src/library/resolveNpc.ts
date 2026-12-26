@@ -72,6 +72,22 @@ function hairOf(recipe: NpcRecipe, age: number, random: RandomStream): NpcDna['h
   };
 }
 
+/** Nobody is the same on both sides, and a hard life leaves more behind on one of them. */
+function marksOf({ npcId, seedSalt }: NpcRecipe, fights: boolean, age: number, face: FaceShape, random: RandomStream): NpcDna['marks'] {
+  const hard = (fights ? 0.09 : 0.018) + age * 0.02;
+  const lost = <T extends string>(whole: T, sides: readonly T[], share: number): T => {
+    const own = seedStream(npcId, `marks.${whole}.${sides[0]}`, seedSalt);
+    return own.next() < share ? own.pick(sides) : whole;
+  };
+  return {
+    uneven: clamp(Math.abs(random.around(0.2, 0.16))),
+    eye: lost('both', ['patchLeft', 'patchRight', 'blindLeft', 'blindRight'], hard * 0.6),
+    ear: lost('whole', ['tornLeft', 'tornRight'], hard),
+    tusk: face.tusks > 0 ? lost('whole', ['brokenLeft', 'brokenRight'], hard + 0.08) : 'whole',
+    shoulder: fights ? lost('none', ['left', 'right'], 0.22) : 'none'
+  };
+}
+
 /** From who somebody is to how they look, down to the last button. A pure function of the recipe. */
 export function resolveNpc(recipe: NpcRecipe): NpcDna {
   const { npcId, seedSalt, sexPresentation: feminine, context } = recipe;
@@ -126,7 +142,8 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
       energy: clamp(manner.around(1.04 - age * 0.2, 0.08), 0.6, 1.4),
       work: trade.work ?? 'none',
       phase: manner.next()
-    }
+    },
+    marks: marksOf(recipe, trade.work === 'guard', age, race.face, stream('marks'))
   };
   return mergeDna(dna, recipe.overrides);
 }

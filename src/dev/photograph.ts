@@ -1,17 +1,23 @@
 import type { App } from '../app/App';
-import { normalizeProject, startProject, withMode, withPreset, type Project } from '../app/Project';
+import { normalizeProject, presetLabel, shownRecipe, startProject, withKind, withMode, withPreset, type Project } from '../app/Project';
+import { packInWorker } from '../app/pack/packInWorker';
+import type { Packing } from '../app/pack/packModel';
 import { createShareLink } from '../app/ShareLink';
 import { exportNpcGlb } from '../library/three/index';
-import { RACES, normalizeNpcRecipe, type NpcLevel } from '../library/index';
+import { CREATURE_KINDS, RACES, normalizeCreatureRecipe, normalizeNpcRecipe, type CreatureKind, type NpcLevel } from '../library/index';
 import { NPC_PRESETS } from '../library/presets';
 import type { ChoiceControl, Control } from '../ui/controls';
 import { controlGroups } from '../ui/parameters';
+
+export { readModel } from './readModel';
 
 /** Who to picture. Everything not named stays as the Lab starts. */
 export interface Subject {
   readonly label?: string;
   /** A trade of the library. */
   readonly preset?: string;
+  /** An animal or a monster instead of a person: a kind of the library. */
+  readonly creature?: string;
   readonly npcId?: string;
   /** Controls of the Lab by their id, such as `race`, `face-nose` or `clip`. */
   readonly set?: Readonly<Record<string, string | number | boolean>>;
@@ -72,14 +78,18 @@ function apply(project: Project, id: string, value: string | number | boolean): 
 }
 
 /** What decides which other controls exist goes first, in this order. */
-const FIRST = ['mode', 'culture', 'profession', 'race', 'age', 'sex', 'salt'];
+const FIRST = ['mode', 'kind', 'culture', 'profession', 'race', 'age', 'sex', 'salt'];
 
-export function projectOf({ preset, npcId, set = {}, project: given }: Subject): Project {
+export function projectOf({ preset, creature, npcId, set = {}, project: given }: Subject): Project {
   let project = given === undefined ? startProject() : normalizeProject(given);
-  if (npcId) project = { ...project, recipe: normalizeNpcRecipe({ ...project.recipe, npcId }) };
+  if (npcId) project = { ...project, recipe: normalizeNpcRecipe({ ...project.recipe, npcId }), creature: normalizeCreatureRecipe({ ...project.creature, creatureId: npcId }) };
   if (preset) {
     if (!NPC_PRESETS.some(({ id }) => id === preset)) throw new Error(`There is no preset "${preset}": ${NPC_PRESETS.map(({ id }) => id).join(', ')}.`);
     project = withPreset(project, preset);
+  }
+  if (creature) {
+    if (!(CREATURE_KINDS as readonly string[]).includes(creature)) throw new Error(`There is no creature "${creature}": ${CREATURE_KINDS.join(', ')}.`);
+    project = withKind(project, creature as CreatureKind);
   }
   const rank = (id: string): number => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
   return Object.entries(set).sort(([a], [b]) => rank(a) - rank(b)).reduce((all, [id, value]) => apply(all, id, value), project);
@@ -92,6 +102,7 @@ export function parameters(subject: Subject): { id: string; label: string; tab: 
     ...controlGroups(project).flatMap(({ tab, controls }) => controls.map((control) => ({ id: control.id, label: control.label, tab, allowed: allowed(control), value: control.read(project) })))];
 }
 
+export const creatures = (): readonly string[] => CREATURE_KINDS;
 export const presets = (): typeof NPC_PRESETS => NPC_PRESETS;
 export const shareLink = (subject: Subject): Promise<string> => createShareLink(window.location.href, projectOf(subject));
 
@@ -110,12 +121,17 @@ async function stageOf(app: App, project: Project): Promise<void> {
 }
 
 function viewOf(app: App, side: Side): ReturnType<App['tools']['view']> {
-  const { stage, person, store } = app.tools;
+  const { stage, person, creature, store } = app.tools;
   const [bearing, lift] = ANGLES[side];
   if (store.project.mode === 'person' && person.npc && (side === 'hands' || side === 'feet')) {
     const { height } = person.npc.dna.body;
     const box = person.box();
     [box.min.y, box.max.y] = side === 'feet' ? [0, height * 0.3] : [height * 0.38, height * 0.66];
+    return stage.viewOf(box, bearing, lift);
+  }
+  if (side === 'feet' && creature.creature && store.project.subject === 'creature' && store.project.mode === 'person') {
+    const box = creature.boxOf('whole');
+    box.max.y = creature.creature.dna.body.height * 0.4;
     return stage.viewOf(box, bearing, lift);
   }
   return app.tools.view(side === 'face' || side === 'faceSide', bearing, lift);
@@ -127,17 +143,23 @@ const LABEL = 26;
 export async function photograph(app: App, { subjects, views, width, height, columns }: Shot): Promise<Picture> {
   const { stage, variations } = app.tools;
   // Nobody looks at them here, and they would be built for every picture.
-  if (variations.open) variations.toggle();
+  if (variations.open) {
+    variations.toggle();
+    // The stage takes the room they leave.
+    await rest(260);
+  }
   const tiles: { readonly bitmap: ImageBitmap; readonly label: string }[] = [];
   const notes: string[] = [];
   for (const [i, subject] of subjects.entries()) {
     const project = projectOf(subject);
     await stageOf(app, project);
-    const name = subject.label ?? subject.preset ?? `${i + 1}`;
+    const name = subject.label ?? subject.creature ?? subject.preset ?? `${i + 1}`;
     for (const side of views) tiles.push({ bitmap: await createImageBitmap(await stage.portrait(() => viewOf(app, side), width, height, 'image/png')), label: `${name}${views.length > 1 ? ` · ${side}` : ''}` });
     const { recipe } = project;
-    const mesh = app.tools.person.mesh;
-    notes.push(project.mode === 'plaza' ? `${name}: ${app.tools.plaza.summary}` : `${name}: ${RACES[recipe.race].label}, ${recipe.context.profession}, ${Math.round(recipe.ageYears)} years, npcId ${recipe.npcId}, variation ${recipe.seedSalt}${project.mode === 'person' && mesh ? `, ${mesh.index.length / 3} triangles` : ''}`);
+    const beast = project.subject === 'creature';
+    const { mesh } = beast ? app.tools.creature : app.tools.person;
+    if (beast && project.mode !== 'plaza') notes.push(`${name}: ${presetLabel(project)}, creatureId ${project.creature.creatureId}, variation ${project.creature.seedSalt}${project.mode === 'person' && mesh ? `, ${mesh.index.length / 3} triangles` : ''}`);
+    else notes.push(project.mode === 'plaza' ? `${name}: ${app.tools.plaza.summary}` : `${name}: ${RACES[recipe.race].label}, ${recipe.context.profession}, ${Math.round(recipe.ageYears)} years, npcId ${recipe.npcId}, variation ${recipe.seedSalt}${project.mode === 'person' && mesh ? `, ${mesh.index.length / 3} triangles` : ''}`);
   }
   const across = columns ?? (views.length > 1 ? views.length : Math.min(tiles.length, 4));
   const canvas = document.createElement('canvas');
@@ -179,8 +201,8 @@ export async function stack(before: string, after: string): Promise<string> {
 }
 
 /** The person as a GLB, in base64. */
-export async function model(app: App, subject: Subject, level: NpcLevel, textureSize: number): Promise<string> {
-  const bytes = new Uint8Array(await exportNpcGlb(app.tools.stage.renderer, projectOf(subject).recipe, { level, textureSize }));
+export async function model(app: App, subject: Subject, level: NpcLevel, textureSize: number, packing: Packing = 'none', webp = false): Promise<string> {
+  const bytes = await packInWorker(await exportNpcGlb(app.tools.stage.renderer, shownRecipe(projectOf(subject)), { level, textureSize }), packing, webp, () => undefined);
   let text = '';
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(text);

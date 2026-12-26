@@ -19,6 +19,7 @@ const server = new McpServer({ name: 'drusniel-npc-lab', version: '0.1.0' }, {
 const subject = z.object({
   label: z.string().max(60).optional().describe('Caption in the picture'),
   preset: z.string().optional().describe('A trade of the library, e.g. smith. npc_parameters lists them'),
+  creature: z.string().optional().describe('An animal or monster instead of a person, e.g. wolf or drake. npc_parameters lists them'),
   npcId: z.string().max(80).optional().describe('Whose person: the same id is always the same person'),
   set: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional().describe('Parameters by id, e.g. {"race":"dwarf","face-nose":0.8,"clip":"walk","time":"sunset"}. mode is person, lineup or plaza')
 });
@@ -47,11 +48,11 @@ async function keep(name, bytes) {
 
 server.registerTool('npc_parameters', {
   title: 'What can be set', description: 'Lists every parameter with its range or options and its value for a person, and the trades of the library.',
-  inputSchema: { subject: subject.optional(), tab: z.enum(['person', 'body', 'face', 'clothes', 'colour', 'motion', 'scene']).optional().describe('Only the parameters of one tab') }, annotations: { readOnlyHint: true }
+  inputSchema: { subject: subject.optional(), tab: z.enum(['person', 'body', 'face', 'clothes', 'colour', 'motion', 'scene', 'check']).optional().describe('Only the parameters of one tab') }, annotations: { readOnlyHint: true }
 }, async ({ subject: who = {}, tab }) => {
-  const [all, presets] = [await camera.call('parameters', who), await camera.call('presets')];
+  const [all, presets, creatures] = [await camera.call('parameters', who), await camera.call('presets'), await camera.call('creatures')];
   const rows = all.filter((row) => !tab || row.tab === tab).map(({ id, label, allowed, value }) => `${id} = ${value}  (${label}: ${allowed})`);
-  return text([...rows, ...(tab ? [] : ['', `presets: ${presets.map(({ id }) => id).join(', ')}`])].join('\n'));
+  return text([...rows, ...(tab ? [] : ['', `presets: ${presets.map(({ id }) => id).join(', ')}`, `creatures: ${creatures.join(', ')}`])].join('\n'));
 });
 
 server.registerTool('npc_render', {
@@ -82,12 +83,13 @@ server.registerTool('npc_compare', {
 });
 
 server.registerTool('npc_export', {
-  title: 'Keep a person', description: 'Writes a person as a GLB with baked textures and all clips into renders/, and gives a link that opens them in a Lab that runs.',
-  inputSchema: { subject: subject.optional(), file, level: z.enum(['near', 'middle', 'far']).optional(), textureSize: z.union([z.literal(512), z.literal(1024), z.literal(2048), z.literal(4096)]).optional() }
-}, async ({ subject: who = {}, file: name, level = 'near', textureSize = 1024 }) => {
-  const bytes = Buffer.from(await camera.call('model', who, level, textureSize), 'base64');
+  title: 'Keep a person', description: 'Writes a person or a creature as a GLB with baked textures, expressions and all clips into renders/, opens the file again with the ordinary Three.js loader and shows what it sees, and gives a link that opens them in a Lab that runs.',
+  inputSchema: { subject: subject.optional(), file, level: z.enum(['near', 'middle', 'far']).optional(), textureSize: z.union([z.literal(512), z.literal(1024), z.literal(2048), z.literal(4096)]).optional(), packing: z.enum(['none', 'short', 'meshopt']).optional().describe('short: KHR_mesh_quantization; meshopt: smallest, EXT_meshopt_compression'), webp: z.boolean().optional().describe('Pictures as WebP') }
+}, async ({ subject: who = {}, file: name, level = 'near', textureSize = 1024, packing = 'none', webp = false }) => {
+  const bytes = Buffer.from(await camera.call('model', who, level, textureSize, packing, webp), 'base64');
+  const { image, clips, expressions, triangles } = await camera.call('readModel', bytes.toString('base64'));
   const link = new URL(await camera.call('shareLink', who));
-  return text(`Saved ${(bytes.length / 1e6).toFixed(1)} MB as ${await keep(`${name}.glb`, bytes)}\nIn the Lab (npm run dev): http://localhost:5173/${link.hash}`);
+  return { content: [{ type: 'image', data: image, mimeType: 'image/jpeg' }, { type: 'text', text: `Saved ${(bytes.length / 1e6).toFixed(1)} MB as ${await keep(`${name}.glb`, bytes)}\n${triangles} triangles, clips ${clips.join(', ')}${expressions.length ? `, expressions ${expressions.join(', ')}` : ''}\nIn the Lab (npm run dev): http://localhost:5173/${link.hash}` }] };
 });
 
 let closing = false;

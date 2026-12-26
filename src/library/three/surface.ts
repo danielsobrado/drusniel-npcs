@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, sign, sin, smoothstep, step, texture, textureLoad, uv, varying, vec2, vec3 } from 'three/tsl';
 import { ZONE, type Zone } from '../body/MeshDraft';
 import { LOOK_AGE, LOOK_MARKS } from '../look';
+import { hideSurface } from './hideSurface';
 import { npcNoise } from './noise';
 
 // The node types of Three.js do not follow a value through mixed scalar and vector sums.
@@ -100,9 +101,16 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const braid = sin(at.x.div(0.011).add(floor(at.y.div(0.009)).mul(Math.PI))).mul(0.5).add(0.5);
   const plaited = base.mul(mix(0.85, braid.mul(0.5).add(0.62), seen(0.03))).mul(broad.r.mul(0.4).add(0.8));
 
+  const [fur, scales, membrane, horn] = [max(is('fur'), is('under')), is('scale'), is('membrane'), is('horn')];
+  const beast = max(max(fur, scales), max(membrane, horn));
+  const coat = hideSurface({
+    at, shift, noise, seen, coat: texel(ZONE.fur).rgb, belly: texel(ZONE.under).rgb, mark: texel(ZONE.hair).rgb, wing: texel(ZONE.membrane).rgb, horn: texel(ZONE.horn).rgb,
+    tall: wear.max(0.2), wool: wrinkles, short: is('under'), pattern: marks.z, size: marks.w.max(0.2), scars: marks.y, edge, flush
+  });
+
   const pick = (...rows: readonly (readonly [Any, Any])[]): Any => rows.reduce((sum, [share, value]) => sum.add(value.mul(share)), vec3(0) as Any);
-  const rest = float(1).sub(max(max(max(skin, hair), max(cloth, leather)), max(max(metal, wood), straw)));
-  const plain = pick([skin, flesh], [hair, locks], [cloth, woven], [leather, hide], [metal, steel], [wood, timber], [straw, plaited], [rest, base]);
+  const rest = float(1).sub(max(max(max(skin, hair), max(cloth, leather)), max(max(metal, wood), max(straw, beast))));
+  const plain = pick([skin, flesh], [hair, locks], [cloth, woven], [leather, hide], [metal, steel], [wood, timber], [straw, plaited], [fur, coat.fur.color], [scales, coat.scale.color], [membrane, coat.membrane.color], [horn, coat.horn.color], [rest, base]);
 
   // Mud from the ground up, and dirt in every fold.
   const clean = max(eye, is('glow'));
@@ -121,14 +129,15 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],
     [wood, vec3(strand.mul(0.002))],
-    [straw, vec3(braid.mul(0.0022).mul(seen(0.03)))]
+    [straw, vec3(braid.mul(0.0022).mul(seen(0.03)))],
+    [fur, vec3(coat.fur.height)], [scales, vec3(coat.scale.height)], [membrane, vec3(coat.membrane.height)], [horn, vec3(coat.horn.height)]
   ).x;
   const roughness = clamp(own.a.add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
   return {
     color, roughness, height: relief,
     metalness: metal.mul(0.86).mul(float(1).sub(splash)),
     emissive: own.rgb.mul(is('glow')).mul(2.6),
-    nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25))
+    nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25)).add(fur.mul(0.9))
   };
 }
 

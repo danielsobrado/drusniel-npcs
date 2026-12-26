@@ -18,11 +18,11 @@ This repository has a `.mcp.json`. From a sibling project:
 
 | Tool | What it does |
 | --- | --- |
-| `npc_parameters` | Every parameter with its range and value, and the trades |
-| `npc_render` | One or more people, from one or more sides, on one sheet. Also a line-up or a plaza |
+| `npc_parameters` | Every parameter with its range and value, the trades and the creatures |
+| `npc_render` | One or more people or creatures (`{ "creature": "wolf" }`), from one or more sides, on one sheet. Also a line-up or a plaza |
 | `npc_again` | The last picture once more, under the old one: for after an edit of the source |
 | `npc_compare` | The same person with two sets of parameters |
-| `npc_export` | A GLB in `renders/`, and a link that opens the person in the Lab |
+| `npc_export` | A GLB in `renders/`, packed if wanted, pictured as the ordinary Three.js loader reads it, and a link to the Lab |
 
 A round of work: `npc_render` the smith's `face`, edit `src/library/body/HeadShape.ts`, `npc_again`.
 

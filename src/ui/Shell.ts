@@ -11,7 +11,7 @@ const LOW = '(max-height: 499px) and (orientation: landscape)';
 
 export type Panel = 'library' | TabId;
 /** Walking is a way to be among what is on stage, so projects know nothing of it. */
-export type ShownMode = 'person' | 'lineup' | 'plaza' | 'walk';
+export type ShownMode = 'person' | 'creature' | 'lineup' | 'plaza' | 'walk';
 
 interface Command {
   readonly id: string;
@@ -215,7 +215,13 @@ export class Shell {
 
   public setMode(mode: ShownMode): void {
     this.root.dataset.onStage = mode;
-    this.press('mode', mode);
+    this.press('mode', mode === 'creature' ? 'person' : mode);
+  }
+
+  /** What there is one of on stage: its name stands on the first mode and the first tab. */
+  public setSubject(label: string): void {
+    required(this.root, '[data-mode="person"]').textContent = label;
+    required(this.root, '[data-panel="person"] span').textContent = label;
   }
 
   /** Hides tabs that hold nothing for what is on stage. */

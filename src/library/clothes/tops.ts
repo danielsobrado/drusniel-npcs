@@ -2,7 +2,7 @@ import type { NpcWear } from '../catalog';
 import type { Figure } from '../body/Figure';
 import { armTube } from '../body/limbs';
 import type { Zone } from '../body/MeshDraft';
-import { SIDES, jointOf, signOf } from '../rig/Frame';
+import { SIDES, jointOf, signOf, type Side } from '../rig/Frame';
 import { lerp, smooth } from '../vec';
 import { Cover, drawCover, type Cut } from './Cover';
 
@@ -52,25 +52,28 @@ function sleeves(figure: Figure, { zone, to, ease, wide = 0, mail = 0 }: Sleeve,
   }
 }
 
+/** Three lames over one shoulder. */
+function pauldron(figure: Figure, side: Side, zone: Zone, off = 0): void {
+  const { frame, draft } = figure;
+  const joint = jointOf(frame, `${side}Arm`);
+  const sign = signOf(side);
+  for (const [index, drop] of (figure.far ? [0] : [0, 1, 2]).entries()) {
+    const r = (0.086 + off - index * 0.005) * frame.wide;
+    draft.grid({ zone, cols: figure.count(20, 6), rows: figure.count(7, 3), inside: joint }, (u, v) => {
+      const turn = lerp(-1.75, 1.75, u);
+      const rise = lerp(index === 0 ? 1.5 : 0.62, -0.12, v);
+      const lip = v > 0.85 ? 0.004 : 0;
+      const out = Math.cos(rise) * (r + lip);
+      return { p: [joint[0] + sign * (Math.cos(turn) * out - 0.012 + drop * 0.013), joint[1] + Math.sin(rise) * r * 0.8 + 0.012 - drop * 0.036 * frame.wide, joint[2] + Math.sin(turn) * out], w: [[`${side}Shoulder`, 0.45], [`${side}Arm`, 0.55]], shade: v > 0.85 ? 0.9 : 1, edge: v > 0.85 ? 1 : 0 };
+    });
+  }
+}
+
 /** Breastplate and shoulder pieces over the mail. */
 function plates(figure: Figure, cover: Cover): Cover {
   const chest = new Cover(figure, { zone: 'metal', hem: -0.16, top: 0.95, drop: 0.05, ease: 0.034, flare: 0, folds: 0 }, false);
   drawCover(figure, chest, cover.y(0.26));
-  const { frame, draft } = figure;
-  for (const side of SIDES) {
-    const joint = jointOf(frame, `${side}Arm`);
-    const sign = signOf(side);
-    for (const [index, drop] of (figure.far ? [0] : [0, 1, 2]).entries()) {
-      const r = (0.086 - index * 0.005) * frame.wide;
-      draft.grid({ zone: 'metal', cols: figure.count(20, 6), rows: figure.count(7, 3), inside: joint }, (u, v) => {
-        const turn = lerp(-1.75, 1.75, u);
-        const rise = lerp(index === 0 ? 1.5 : 0.62, -0.12, v);
-        const lip = v > 0.85 ? 0.004 : 0;
-        const out = Math.cos(rise) * (r + lip);
-        return { p: [joint[0] + sign * (Math.cos(turn) * out - 0.012 + drop * 0.013), joint[1] + Math.sin(rise) * r * 0.8 + 0.012 - drop * 0.036 * frame.wide, joint[2] + Math.sin(turn) * out], w: [[`${side}Shoulder`, 0.45], [`${side}Arm`, 0.55]], shade: v > 0.85 ? 0.9 : 1, edge: v > 0.85 ? 1 : 0 };
-      });
-    }
-  }
+  for (const side of SIDES) pauldron(figure, side, 'metal');
   return chest;
 }
 
@@ -103,6 +106,8 @@ export function buildTop(figure: Figure): { cover: Cover; bareArm: number } {
     bareArm = sleeve.to;
   }
   if (!top.under || top.sleeve.zone !== top.under.sleeve.zone) sleeves(figure, reach);
+  const { shoulder } = figure.dna.marks;
+  if (shoulder !== 'none' && wear.top !== 'plate') pauldron(figure, shoulder === 'left' ? 'Left' : 'Right', 'leather', 0.012);
   if (Math.max(top.cut.drop, top.under?.cut.drop ?? 0) > 0.03) throat(figure);
   return { cover: wear.top === 'plate' ? plates(figure, cover) : cover, bareArm };
 }

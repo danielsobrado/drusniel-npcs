@@ -4,7 +4,7 @@ import yaml from 'js-yaml';
 
 const root = new URL('../', import.meta.url);
 const check = process.argv.includes('--check');
-for (const name of ['races', 'wardrobe', 'lab']) {
+for (const name of ['races', 'wardrobe', 'creatures', 'lab']) {
   const output = new URL(`src/config/${name}.generated.json`, root);
   const text = `${JSON.stringify(yaml.load(await readFile(new URL(`config/${name}.yaml`, root), 'utf8')), null, 2)}\n`;
   if (!check) await writeFile(output, text);

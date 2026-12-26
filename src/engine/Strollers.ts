@@ -5,6 +5,8 @@ import type { Obstacle, Post } from './plazaProps';
 interface Stroller {
   readonly person: CrowdPerson;
   readonly walks: boolean;
+  /** Animals graze or stand when people would stop to talk. */
+  readonly animal?: boolean;
   goalX: number;
   goalZ: number;
   /** Seconds they still stand. */
@@ -21,7 +23,7 @@ export class Strollers {
   private readonly random;
   private readonly cells = new Map<number, CrowdPerson[]>();
 
-  public constructor(private readonly crowd: NpcCrowd, dnas: readonly NpcDna[], paletteOf: (look: number, draw: number) => number, private readonly obstacles: readonly Obstacle[], posts: readonly Post[], private readonly plan: { readonly people: number; readonly radius: number; readonly stand: number; readonly work: number; readonly seed: string }) {
+  public constructor(private readonly crowd: NpcCrowd, dnas: readonly NpcDna[], paletteOf: (look: number, draw: number) => number, private readonly obstacles: readonly Obstacle[], posts: readonly Post[], private readonly plan: { readonly people: number; readonly animals: number; readonly breeds: number; readonly radius: number; readonly stand: number; readonly work: number; readonly seed: string }) {
     this.random = seedStream(plan.seed, 'strollers');
     const { random } = this;
     const join = (): CrowdPerson => {
@@ -58,6 +60,14 @@ export class Strollers {
       Object.assign(person, { x, z, yaw: Math.atan2(goalX - x, goalZ - z), speed: person.motion.pace * random.between(0.82, 1.1) });
       person.play('walk');
       this.all.push({ person, walks: true, goalX, goalZ, rest: 0 });
+    }
+    for (let i = 0; i < plan.animals; i += 1) {
+      const person = crowd.join(dnas.length + (i % plan.breeds), 0, random.next());
+      const [x, z] = this.spot(0.9);
+      Object.assign(person, { x, z, yaw: random.next() * Math.PI * 2, speed: person.motion.pace * random.between(0.7, 0.95) });
+      const rest = random.between(1, 14);
+      person.play(random.next() < 0.5 ? 'eat' : 'idle');
+      this.all.push({ person, walks: true, animal: true, goalX: x, goalZ: z, rest });
     }
   }
 
@@ -110,9 +120,9 @@ export class Strollers {
     const left = Math.hypot(dx, dz);
     if (left < 0.6) {
       [stroller.goalX, stroller.goalZ] = this.spot(0.5);
-      if (this.random.next() < 0.35) {
-        stroller.rest = this.random.between(2, 7);
-        person.play('idle');
+      if (this.random.next() < (stroller.animal ? 0.8 : 0.35)) {
+        stroller.rest = stroller.animal ? this.random.between(5, 16) : this.random.between(2, 7);
+        person.play(stroller.animal && this.random.next() < 0.5 ? 'eat' : 'idle');
       }
       return;
     }

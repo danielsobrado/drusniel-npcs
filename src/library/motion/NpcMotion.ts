@@ -1,8 +1,10 @@
 import type { NpcDna } from '../NpcDna';
 import { buildFrame, type Side } from '../rig/Frame';
 import { clamp, lerp, smooth } from '../vec';
-import { CLIP_SECONDS, stanceAt, type NpcClip } from './clips';
+import { MOOD_BONES, type NpcMood } from '../body/faceField';
+import { CLIP_SECONDS, NPC_CLIPS, stanceAt, type NpcClip } from './clips';
 import { RUN, WALK } from './gait';
+import type { MoveState, Mover } from './Mover';
 import type { Stance, Turn } from './Stance';
 import { solve, type Bearing, type NpcPose } from './solve';
 
@@ -10,21 +12,15 @@ const HUMAN_LEG = 0.809;
 const HUMAN_PACE = 1.28;
 const HUMAN_RUN = 3.3;
 
-export interface MotionState {
-  readonly clip: NpcClip;
-  /** Seconds since any moment, the same one from call to call. */
-  readonly time: number;
-  /** Share of a step gone, for `walk` and `run`: add `stepRate(speed)` × seconds to it. Other clips go by `time`. */
-  readonly phase?: number | undefined;
-  /** Metres a second. The natural pace if left out. */
-  readonly speed?: number | undefined;
-  /** Where they look, from straight ahead: radians to their left and up. */
-  readonly gaze?: readonly [turn: number, rise: number] | undefined;
+export interface MotionState extends MoveState<NpcClip> {
   readonly speaking?: boolean | undefined;
+  /** Faces they make, each from 0 to 1. Only what bones do of them: the rest is up to `moodShift`. */
+  readonly moods?: ReadonlyMap<NpcMood, number> | undefined;
 }
 
 /** How one body moves. Knows nothing of time but what it is told, so any moment can be asked for in any order. */
-export class NpcMotion {
+export class NpcMotion implements Mover<NpcClip> {
+  public readonly clips = NPC_CLIPS;
   /** Metres a second they walk by themselves: as pendulums of their legs do, by the root of its length. */
   public readonly pace: number;
   public readonly runPace: number;
@@ -63,7 +59,7 @@ export class NpcMotion {
     return clip === 'walk' || clip === 'run' ? 1 / this.stepRate(clip, clip === 'walk' ? this.pace : this.runPace) : CLIP_SECONDS[clip] / this.dna.manner.energy;
   }
 
-  public at({ clip, time, phase, speed, gaze = [0, 0], speaking }: MotionState): NpcPose {
+  public at({ clip, time, phase, speed, gaze = [0, 0], speaking, moods }: MotionState): NpcPose {
     const { manner, seed } = this.dna;
     const going = clip === 'walk' || clip === 'run';
     const stride = going ? this.stride(clip, speed ?? (clip === 'walk' ? this.pace : this.runPace)) : 1;
@@ -75,14 +71,14 @@ export class NpcMotion {
       ...stance,
       head: [stance.head[0] - rise * 0.62, stance.head[1] * (turn === 0 ? 1 : 0.3) + turn * 0.7, stance.head[2]],
       chest: [stance.chest[0], stance.chest[1] + turn * 0.12, stance.chest[2]],
-      jaw: speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0
+      jaw: Math.max(byMoods(moods, 'jaw'), speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0)
     };
-    return solve(looking, this.bearing([-rise * 0.38, turn * 0.3, 0], time + seed * 97));
+    return solve(looking, this.bearing([-rise * 0.38, turn * 0.3, 0], time + seed * 97, byMoods(moods, 'lids')));
   }
 
-  private bearing(look: Turn, time: number): Bearing {
+  private bearing(look: Turn, time: number, lids: number): Bearing {
     const { stoop, crouch } = this.dna.manner;
-    return { stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: blink(time) };
+    return { stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: Math.max(blink(time), lids) };
   }
 
   /** Eyes are never still: they jump to another point now and then. */
@@ -97,6 +93,8 @@ export class NpcMotion {
     return { ...stance, chest: [stance.chest[0] - breath * 0.012, stance.chest[1], stance.chest[2]], head: [stance.head[0] + breath * 0.004, stance.head[1], stance.head[2]] };
   }
 }
+
+const byMoods = (moods: MotionState['moods'], bone: 'jaw' | 'lids'): number => [...(moods ?? [])].reduce((sum, [mood, strength]) => sum + MOOD_BONES[mood][bone] * strength, 0);
 
 /** Shut for an instant every few seconds, now and then twice. */
 function blink(time: number): number {

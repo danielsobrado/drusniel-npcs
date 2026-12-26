@@ -6,8 +6,8 @@
 
 ```text
 @drusniel/procedural-npc
-        +-- .            recipes, bodies as typed arrays, movement; no DOM, no renderer
-        +-- ./presets    63 trades and townsfolk by realm
+        +-- .            recipes, people and creatures as typed arrays, movement; no DOM, no renderer
+        +-- ./presets    63 trades, townsfolk and livestock by realm
         +-- ./three      objects, crowds, builder, GLB
         +-- ./worker     builds bodies off the page's thread
 ```
@@ -42,7 +42,20 @@ smith.dispose();
 ```
 
 People stand on y = 0 and face +Z, in metres. `play` takes a clip with `speed` (metres a second, for `walk` and `run`),
-`gaze` (`[turn, up]` in radians) and `speaking`, and crosses over by itself. `smith.motion.pace` is their natural walking speed.
+`gaze` (`[turn, up]` in radians), `speaking` and `mood` (`{ name: 'smile', strength: 0.8 }`), and crosses over by itself.
+Cloaks and tails swing after the object as you move it; pass `springs: false` for none. `smith.motion.pace` is their natural walking speed.
+
+## Creatures
+
+```ts
+const wolf = await builder.build({ creatureId: 'den-3-wolf-1', kind: 'wolf' });
+wolf.play({ clip: 'run', speed: 6 });
+```
+
+`CREATURE_KINDS` lists them and `CREATURES[kind]` has their label and group. They take the same paths as people: `builder.look`
+for a crowd, `exportNpcGlb` for a file. `parseBeing` reads either sort of recipe. `livestock(town, culture, count)` gives the
+animals a realm keeps. Their clips are `idle`, `alert`, `walk`, `run`, `eat`, `rest`, `attack` and `fly`; those without wings
+have no `fly`, so ask `moverOf(dna).clips`.
 
 ## A crowd
 
@@ -62,7 +75,13 @@ crowd.update(seconds, camera); // every frame
 ```
 
 A crowd costs two draw calls for every look, whatever the number of people. Skinning runs on the graphics card from a texture
-of baked poses. The game moves people by writing to their fields. To give somebody a face when the player comes near, build
+of baked poses. The game moves people by writing to their fields.
+
+`await crowd.paint(renderer)`, once, photographs every look from 24 sides in three poses. From `flat` metres on (45) people are
+then drawn as pictures, all in one draw call, lit by the scene and in their own colours. Pictures throw no shadow, and people who
+bend over their work, or are seen from high above, keep a body. Every look takes 0.9 MB of graphics memory for it.
+
+ To give somebody a face when the player comes near, build
 them with `builder.build` and set `person.hidden`.
 
 ## Recipes
@@ -81,6 +100,11 @@ changes the face. `overrides` fixes single values; `NPC_LIMITS` says how far the
 `recipeOfResident(resident, culture)` makes a recipe for somebody of the World Simulator, or returns null for a people
 without a body here.
 
+## Checking a body
+
+`checkRig(mesh, joints, rig)` lists what is wrong with a body, and `strainOf(mesh, joints, rig, pose)` says how much of its
+surface a pose tears or folds. `skeletonOf(dna)` gives `joints` and `rig`.
+
 ## Costs
 
 Measured on the development machine, for a human in a tunic:
@@ -95,4 +119,5 @@ Levels are built again from the same functions with fewer points. Nothing is thi
 
 ## Not here yet
 
-Impostors for very far people, mesh compression in the exported GLB, children, and creatures.
+Children, and shadows of people drawn as pictures. `exportNpcGlb` writes plain GLB; packing is in the Lab and over MCP, so that
+the library needs nothing but three.

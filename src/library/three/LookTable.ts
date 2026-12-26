@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { LOOK_TEXELS, lookTexels } from '../look';
-import type { NpcDna } from '../NpcDna';
+import type { BeingDna } from '../Being';
 
 const ROWS = 1024;
 
@@ -17,14 +17,14 @@ export class LookTable {
   }
 
   /** Takes a row. Give it back with `release`. */
-  public take(dna: NpcDna): number {
+  public take(dna: BeingDna): number {
     const row = this.free.pop();
     if (row === undefined) throw new Error(`No more than ${ROWS} people can have looks of their own at once.`);
     this.write(row, dna);
     return row;
   }
 
-  public write(row: number, dna: NpcDna): void {
+  public write(row: number, dna: BeingDna): void {
     this.data.set(lookTexels(dna), row * LOOK_TEXELS * 4);
     this.texture.needsUpdate = true;
   }
