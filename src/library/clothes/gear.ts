@@ -1,9 +1,10 @@
+import art from '../../config/appearance.generated.json';
 import type { Figure } from '../body/Figure';
 import type { Weights, Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
 import { type Side } from '../rig/Frame';
-import { heldSpace } from '../rig/hold';
-import { along, lerp, normalize, smooth, type Vec3 } from '../vec';
+import { heldSpace, toolScale, HAMMER } from '../rig/hold';
+import { along, lerp, normalize, scale, smooth, type Vec3 } from '../vec';
 import { lump, rod, type LumpOptions } from './shapes';
 
 /** Things in a hand, drawn as they are when carried: the grip is the origin, up is up, and forward is where the person looks. */
@@ -16,10 +17,15 @@ class Held {
   public constructor(private readonly figure: Figure, side: Side) {
     this.space = heldSpace(figure.frame, side);
     this.w = [[`${side}Hand`, 1]];
-    this.k = (figure.frame.tall + figure.dna.body.hands * figure.frame.tall) / 2;
+    this.k = toolScale(figure.frame,figure.dna.body.hands);
   }
 
   public board(): void {
+    if (this.figure.dna.appearance && this.figure.near) {
+      this.rod('wood',[[0,-0.063,0],[0,0.063,0]],art.grip.shield);
+      for (const sign of [-1,1]) this.rod('metal',[[0,sign*0.06,0],[0.043,sign*0.068,0]],0.009);
+      this.rod('leather',[[0.047,-0.069,-0.18],[-0.056,-0.048,-0.18],[-0.056,0.052,-0.18],[0.047,0.069,-0.18]],0.014,{rows:8,flat:0.36});
+    }
     this.figure.draft.role = 'shield';
   }
 
@@ -43,7 +49,7 @@ class Held {
   }
 }
 
-const POLE = 0.0155;
+const POLE = art.grip.pole;
 const LOW = 0.56;
 
 const RIGHT: Readonly<Record<NpcWear['right'], (held: Held) => void>> = {
@@ -78,15 +84,15 @@ const RIGHT: Readonly<Record<NpcWear['right'], (held: Held) => void>> = {
     for (const x of [-0.07, 0, 0.07]) held.rod('metal', [[0, 0.6, 0], [x * 0.9, 0.66, 0.0], [x, 0.76, 0.012], [x, 0.92, 0.02]], (v) => 0.0075 * (1 - v * 0.55), { cols: 5, rows: 5 });
   },
   hammer: (held) => {
-    held.rod('wood', [[0, -0.1, -0.04], [0, 0.25, 0.1]], (v) => 0.0145 * lerp(1.1, 0.9, v), { rows: 3 });
-    held.lump({ zone: 'metal', c: [0, 0.265, 0.106], up: [0, -0.37, 0.93], facing: [1, 0, 0], half: [0.03, 0.07, 0.03], square: 5, cols: 16, rows: 3, ends: 'flat' });
+    held.rod('wood', [scale(HAMMER.shaft,-0.1),scale(HAMMER.shaft,0.25)], (v) => HAMMER.radius * lerp(1.1, 0.9, v), { rows: 3 });
+    held.lump({ zone: 'metal', c: HAMMER.centre, up: HAMMER.axis, facing: [1, 0, 0], half: [0.03, HAMMER.reach, 0.03], square: 5, cols: 16, rows: 3, ends: 'flat' });
   },
   axe: (held) => {
-    held.rod('wood', [[0, -0.16, -0.065], [0, 0.4, 0.16]], (v) => 0.0155 * lerp(1.1, 0.95, v), { rows: 4 });
+    held.rod('wood', [[0, -0.16, -0.065], [0, 0.4, 0.16]], (v) => POLE * lerp(1.1, 0.95, v), { rows: 4 });
     held.lump({ zone: 'metal', c: [0, 0.31, 0.2], up: [0, -0.37, 0.93], facing: [0, 0.93, 0.37], half: [0.013, 0.085, 0.05], square: 3, cols: 12, rows: 6, form: (v) => lerp(0.62, 1.5, v * v) });
   },
   pick: (held) => {
-    held.rod('wood', [[0, -0.2, -0.08], [0, 0.45, 0.18]], (v) => 0.016 * lerp(1.05, 0.95, v), { rows: 4 });
+    held.rod('wood', [[0, -0.2, -0.08], [0, 0.45, 0.18]], (v) => art.grip.pick * lerp(1.05, 0.95, v), { rows: 4 });
     held.rod('metal', [[0, 0.27, 0.4], [0, 0.4, 0.29], [0, 0.445, 0.18], [0, 0.46, 0.05], [0, 0.42, -0.09]], (v) => 0.021 * Math.sin(Math.PI * (0.06 + v * 0.88)), { rows: 10, cols: 8, facing: [1, 0, 0] });
   }
 };

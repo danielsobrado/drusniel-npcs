@@ -57,9 +57,10 @@ server.registerTool('npc_parameters', {
 
 server.registerTool('npc_render', {
   title: 'Picture people', description: 'Renders one or more people, each from one or more sides, on one sheet. Leave subjects out for the person the Lab starts with.',
-  inputSchema: { subjects: z.array(subject).min(1).max(MOST_TILES).optional(), views: views.optional(), ...size, columns: z.number().int().min(1).max(8).optional(), save: file.optional() }, annotations: { readOnlyHint: true }
-}, async ({ subjects = [{}], views: sides = ['front', 'face'], width = 420, height = 520, columns, save }) => {
-  const { image, notes } = await shoot({ subjects, views: sides, width, height, columns });
+  inputSchema: { pass:z.enum(['shaded','clay','colour','roughness','normals','silhouette']).optional(), lock:z.boolean().optional(), subjects: z.array(subject).min(1).max(MOST_TILES).optional(), views: views.optional(), ...size, columns: z.number().int().min(1).max(8).optional(), save: file.optional() }, annotations: { readOnlyHint: true }
+}, async ({ lock, pass, subjects = [{}], views: sides = ['front', 'face'], width = 420, height = 520, columns, save }) => {
+  const { image, notes, manifest } = await shoot({ subjects, views: sides, width, height, columns, lock, pass });
+  if (save) await keep(save + '.jpg.json', JSON.stringify(manifest,null,2));
   return picture(image, save ? [...notes, `Saved as ${await keep(`${save}.jpg`, Buffer.from(image, 'base64'))}`] : notes);
 });
 

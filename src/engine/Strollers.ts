@@ -19,6 +19,7 @@ const TURN_RATE = 3.6;
 
 /** What everybody on a square does: some walk about, some talk in twos and threes, some work. Nobody walks through anybody. */
 export class Strollers {
+  public readonly partner = new Map<CrowdPerson, CrowdPerson>();
   private readonly all: Stroller[] = [];
   private readonly random;
   private readonly cells = new Map<number, CrowdPerson[]>();
@@ -26,17 +27,17 @@ export class Strollers {
   public constructor(private readonly crowd: NpcCrowd, dnas: readonly NpcDna[], paletteOf: (look: number, draw: number) => number, private readonly obstacles: readonly Obstacle[], posts: readonly Post[], private readonly plan: { readonly people: number; readonly animals: number; readonly breeds: number; readonly radius: number; readonly stand: number; readonly work: number; readonly seed: string }) {
     this.random = seedStream(plan.seed, 'strollers');
     const { random } = this;
-    const join = (): CrowdPerson => {
-      const look = Math.floor(random.next() * dnas.length);
+    const join = (assigned?: number): CrowdPerson => {
+      const look = assigned ?? Math.floor(random.next() * dnas.length);
       return crowd.join(look, paletteOf(look, random.next()), random.next());
     };
     const workers = Math.min(posts.length, Math.round(plan.people * plan.work));
     for (let i = 0; i < workers; i += 1) {
-      const person = join();
-      const { x, z, yaw } = posts[i]!;
+      const { x, z, yaw, look } = posts[i]!;
+      const person = join(look);
       Object.assign(person, { x, z, yaw });
       const { work } = dnas[person.look]!.manner;
-      person.play(work === 'none' ? 'tend' : work);
+      person.play(work === 'none' || (work === 'hammer' && dnas[person.look]!.appearance && look === undefined) ? 'tend' : work);
       this.all.push({ person, walks: false, goalX: x, goalZ: z, rest: Infinity });
     }
     let talkers = Math.round(plan.people * plan.stand);
@@ -44,14 +45,17 @@ export class Strollers {
       const group = Math.min(talkers, random.next() < 0.6 ? 2 : 3);
       talkers -= group;
       const [x, z] = this.spot(1.2);
+      const members: CrowdPerson[] = [];
       const start = random.next() * Math.PI * 2;
       for (let i = 0; i < group; i += 1) {
         const angle = start + (i / group) * Math.PI * 2;
         const person = join();
+        members.push(person);
         Object.assign(person, { x: x + Math.sin(angle) * 0.52, z: z + Math.cos(angle) * 0.52, yaw: angle + Math.PI + random.around(0, 0.15) });
         person.play(i === 0 ? 'talk' : random.next() < 0.4 ? 'talk' : 'idle');
         this.all.push({ person, walks: false, goalX: 0, goalZ: 0, rest: random.between(4, 12) });
       }
+      members.forEach((person,i) => this.partner.set(person,members[(i+1)%members.length]!));
     }
     while (this.all.length < plan.people) {
       const person = join();

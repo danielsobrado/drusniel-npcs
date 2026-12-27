@@ -70,7 +70,11 @@ export class Sky {
       const up = Math.sin(((row + 0.5) / height - 0.5) * Math.PI);
       if (up > 0) mixed.lerpColors(low, top, Math.min(1, up / 0.62));
       else mixed.lerpColors(low, ground, Math.min(1, -up / 0.08)).multiplyScalar(0.55);
-      for (let column = 0; column < width; column += 1) data.set([mixed.r, mixed.g, mixed.b, 1], (row * width + column) * 4);
+      for (let column = 0; column < width; column += 1) {
+        const angle = ((column + 0.5)/width-0.5)*Math.PI*2;
+        const panel = this.time === 'studio' ? 2.8 * Math.exp(-(((angle-0.92)/0.38)**4) - ((up-0.42)/0.32)**4) : 0;
+        data.set([mixed.r+panel, mixed.g+panel, mixed.b+panel, 1], (row * width + column) * 4);
+      }
     }
     const next = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
     next.mapping = THREE.EquirectangularReflectionMapping;

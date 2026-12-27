@@ -1,3 +1,4 @@
+import type { Footing } from '../motion/contacts';
 import type { NpcMood } from '../body/faceField';
 import type { NpcClip } from '../motion/clips';
 import type { NpcMotion } from '../motion/NpcMotion';
@@ -9,6 +10,7 @@ import { FaceLayer } from './FaceLayer';
 import { npcLooks } from './material';
 
 export interface NpcAct extends Act<NpcClip> {
+  readonly ground?: Footing;
   readonly speech?: readonly SpeechCue[];
   readonly speaking?: boolean | undefined;
   /** The face they make. */
@@ -30,6 +32,8 @@ const FACE = 0.22;
 export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
   declare public readonly motion: NpcMotion;
   private readonly face: FaceLayer;
+  private attentionAge = 0;
+  private lastGaze?: readonly [number,number];
 
   public constructor(dna: NpcDna, mesh: NpcMesh, options?: NpcObjectOptions) {
     super(dna, mesh, options);
@@ -44,13 +48,23 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
   }
 
   public override update(seconds: number): void {
+    const gaze = this.act.gaze;
+    if (gaze && (!this.lastGaze || Math.hypot(gaze[0]-this.lastGaze[0],gaze[1]-this.lastGaze[1]) > 0.45)) this.attentionAge = 0;
+    this.lastGaze = gaze;
+    this.attentionAge += seconds;
     this.step = seconds / FACE;
     super.update(seconds);
   }
 
   public override hold(clip: NpcClip, share: number): void {
+    this.act.ground?.contacts?.reset();
+    this.attentionAge = 1;
     this.step = 1;
     super.hold(clip, share);
+  }
+
+  public get expressionWeights(): ReadonlyMap<NpcMood,number> {
+    return this.face.weights;
   }
 
   private step = 1;
@@ -69,6 +83,6 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
     const { clip, speed, gaze, speaking } = this.act;
     // The first pose is asked for before there is a face.
     const aperture = this.face ? this.express(time) : undefined;
-    return this.motion.at({ aperture, clip, time, speed, gaze, speaking, phase, moods: (this.face as FaceLayer | undefined)?.weights });
+    return this.motion.at({ aperture, ground: this.act.ground, attentionAge: this.attentionAge, clip, time, speed, gaze, speaking, phase, moods: (this.face as FaceLayer | undefined)?.weights });
   }
 }

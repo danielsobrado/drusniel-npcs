@@ -1,4 +1,8 @@
+import art from '../../config/appearance.generated.json';
+import { grounded, type Footing } from './contacts';
+import { bearingOf, strike } from './performance';
 import type { NpcDna } from '../NpcDna';
+import { fitGrip } from '../rig/grip';
 import { buildFrame, type Side } from '../rig/Frame';
 import { clamp, lerp, smooth } from '../vec';
 import { MOOD_BONES, type NpcMood } from '../body/faceField';
@@ -13,6 +17,8 @@ const HUMAN_PACE = 1.28;
 const HUMAN_RUN = 3.3;
 
 export interface MotionState extends MoveState<NpcClip> {
+  readonly ground?: Footing;
+  readonly attentionAge?: number;
   readonly aperture?: number;
   readonly speaking?: boolean | undefined;
   /** Faces they make, each from 0 to 1. Only what bones do of them: the rest is up to `moodShift`. */
@@ -25,13 +31,15 @@ export class NpcMotion implements Mover<NpcClip> {
   /** Metres a second they walk by themselves: as pendulums of their legs do, by the root of its length. */
   public readonly pace: number;
   public readonly runPace: number;
+  private readonly frame;
   private readonly legLength: number;
   private readonly hipX: number;
   private readonly berth: number;
+  private readonly grips;
   private readonly held: Readonly<Record<Side, boolean>>;
 
   public constructor(private readonly dna: NpcDna) {
-    const frame = buildFrame(dna.body);
+    const frame = this.frame = buildFrame(dna.body);
     const { energy, crouch } = dna.manner;
     this.legLength = frame.legLength;
     this.hipX = frame.hipX / frame.legLength;
@@ -41,6 +49,7 @@ export class NpcMotion implements Mover<NpcClip> {
     const { build, belly, muscle } = dna.body;
     const skirted = dna.wear.top === 'robe' || dna.wear.top === 'dress' ? 0.07 : dna.wear.top === 'tunic' || dna.wear.top === 'mail' ? 0.035 : 0;
     this.berth = clamp(0.045 + Math.max(0, build) * 0.12 + belly * 0.05 + muscle * 0.05 + (dna.body.width - 1) * 0.14 + skirted + (dna.wear.top === 'plate' ? 0.06 : 0), 0, 0.4);
+    this.grips = { Left: fitGrip(frame,dna,'Left'), Right: fitGrip(frame,dna,'Right') };
     this.held = { Left: dna.wear.left !== 'none', Right: dna.wear.right !== 'none' };
   }
 
@@ -60,21 +69,27 @@ export class NpcMotion implements Mover<NpcClip> {
     return clip === 'walk' || clip === 'run' ? 1 / this.stepRate(clip, clip === 'walk' ? this.pace : this.runPace) : CLIP_SECONDS[clip] / this.dna.manner.energy;
   }
 
-  public at({ clip, time, phase, speed, gaze = [0, 0], speaking, moods, aperture }: MotionState): NpcPose {
+  public at({ clip, time, phase, speed, gaze = [0, 0], speaking, moods, aperture, ground, attentionAge = 1 }: MotionState): NpcPose {
     const { manner, seed } = this.dna;
     const going = clip === 'walk' || clip === 'run';
     const stride = going ? this.stride(clip, speed ?? (clip === 'walk' ? this.pace : this.runPace)) : 1;
     const p = phase ?? time / this.seconds(clip) + manner.phase;
-    const stance = this.breathe(stanceAt(clip, p, { stride, held: this.held }), time + seed * 60, going ? 1.5 : 1);
+    const detailed = this.dna.appearance;
+    const action = stanceAt(clip, p, { stride, held: this.held, strike: detailed && clip === 'hammer' ? strike(p) : undefined });
+    const breathing = this.breathe(action, time + seed * 60, going ? 1.5 : 1);
+    const stance = bearingOf(detailed && clip === 'hammer' ? action : breathing, this.dna, clip, p);
+    const attention = detailed && clip === 'hammer' ? smooth(0,0.75,strike(p)) : 1;
+    const head = detailed ? attention*smooth(art.motion.headDelay,0.34,attentionAge) : 1;
+    const shoulders = detailed ? attention*smooth(art.motion.shoulderDelay,0.52,attentionAge) : 1;
     const [turn, rise] = [clamp(gaze[0], -1.25, 1.25), clamp(gaze[1], -0.6, 0.6)];
     // Eyes go first and take a third of the way, the head the rest.
     const looking: Stance = {
       ...stance,
-      head: [stance.head[0] - rise * 0.62, stance.head[1] * (turn === 0 ? 1 : 0.3) + turn * 0.7, stance.head[2]],
-      chest: [stance.chest[0], stance.chest[1] + turn * 0.12, stance.chest[2]],
+      head: [stance.head[0] - rise * 0.62 * head, stance.head[1] * (turn === 0 ? 1 : 1-0.7*head) + turn * 0.7 * head, stance.head[2]],
+      chest: [stance.chest[0], stance.chest[1] + turn * 0.12 * shoulders, stance.chest[2]],
       jaw: aperture ?? Math.max(byMoods(moods, 'jaw'), speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0)
     };
-    return solve(looking, this.bearing([-rise * 0.38, turn * 0.3, 0], time + seed * 97, byMoods(moods, 'lids')));
+    return solve(ground ? grounded(looking,this.frame,clip,p,ground) : looking, this.bearing([-rise * 0.38 * attention, turn * 0.3 * attention, 0], time + seed * 97, byMoods(moods, 'lids')));
   }
 
   public closure(time: number, moods: MotionState['moods']): number {
@@ -83,7 +98,7 @@ export class NpcMotion implements Mover<NpcClip> {
 
   private bearing(look: Turn, time: number, lids: number): Bearing {
     const { stoop, crouch } = this.dna.manner;
-    return { stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: Math.max(blink(time), lids) };
+    return { grips:this.grips, stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: Math.max(blink(time), lids) };
   }
 
   /** Eyes are never still: they jump to another point now and then. */

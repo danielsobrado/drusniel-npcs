@@ -11,6 +11,7 @@ export const CLIP_SECONDS: Readonly<Record<NpcClip, number>> = { idle: 7, guard:
 
 export interface ClipOptions {
   /** Length of the step against the natural one. */
+  readonly strike?: number;
   readonly stride: number;
   /** Hands that carry something. */
   readonly held: Readonly<Record<Side, boolean>>;
@@ -53,9 +54,9 @@ const talk = (phase: number, held: ClipOptions['held']): Stance => {
   };
 };
 
-const hammer = (phase: number): Stance => {
+const hammer = (phase: number, swing?: number): Stance => {
   // Up slowly, down at once, a little bounce.
-  const up = phase < 0.55 ? smooth(0, 0.5, phase) : phase < 0.68 ? 1 - ((phase - 0.55) / 0.13) ** 2 : 0.09 * Math.sin(clamp((phase - 0.68) / 0.2) * Math.PI);
+  const up = swing ?? (phase < 0.55 ? smooth(0, 0.5, phase) : phase < 0.68 ? 1 - ((phase - 0.55) / 0.13) ** 2 : 0.09 * Math.sin(clamp((phase - 0.68) / 0.2) * Math.PI));
   return {
     hip: [0, -0.045 - (1 - up) * 0.02, -0.03], hipTurn: [0.12, -0.1 + up * 0.14, 0], chest: [0.3 - up * 0.17, 0.12 - up * 0.34, 0], head: [0.36 - up * 0.08, 0.05, 0],
     feet: { Left: planted(0.06, 0.13), Right: planted(0.06, -0.13, 0.35) },
@@ -82,7 +83,7 @@ const pray = (phase: number, held: ClipOptions['held']): Stance => ({
 });
 
 /** What the body does in a clip, `phase` of the way through it. */
-export function stanceAt(clip: NpcClip, phase: number, { stride, held }: ClipOptions): Stance {
+export function stanceAt(clip: NpcClip, phase: number, { stride, held, strike }: ClipOptions): Stance {
   const p = phase - Math.floor(phase);
   switch (clip) {
     case 'idle': return standing(p, held);
@@ -90,7 +91,7 @@ export function stanceAt(clip: NpcClip, phase: number, { stride, held }: ClipOpt
     case 'walk': return goAt(WALK, p, stride, held);
     case 'run': return goAt(RUN, p, stride, held);
     case 'talk': return talk(p, held);
-    case 'hammer': return hammer(p);
+    case 'hammer': return hammer(p, strike);
     case 'tend': return tend(p);
     case 'pray': return pray(p, held);
   }

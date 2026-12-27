@@ -2,7 +2,8 @@ import art from '../../config/appearance.generated.json';
 import { boneIndex } from '../rig/bones';
 import { ARM_AXIS, PALM_AXIS, SIDES, signOf, type Side } from '../rig/Frame';
 import { NPC_BONES, NPC_PARENTS } from '../rig/bones';
-import { holdTurn } from '../rig/hold';
+import type { Grip } from '../rig/grip';
+import { HAMMER, holdTurn } from '../rig/hold';
 import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, length, lerp, multiply, nlerp, normalize, rotate, scale, sub, type Quat, type Vec3 } from '../vec';
 import type { ArmAt, FootAt, Stance, Turn } from './Stance';
 
@@ -14,6 +15,7 @@ export interface NpcPose {
 
 /** What of a body changes how it moves. */
 export interface Bearing {
+  readonly grips?: Readonly<Record<Side,Grip | undefined>>;
   readonly stoop: number;
   readonly crouch: number;
   /** Radians the arms are held off by a broad body. */
@@ -90,7 +92,7 @@ export function solve(stance: Stance, bearing: Bearing): NpcPose {
     const swing = Math.atan2(upper[2], -upper[1]);
     ahead = Math.max(ahead, swing);
     behind = Math.max(behind, -swing);
-    arm(world, side, stance.arms[side], chest, berth, stoop);
+    arm(world, side, stance.arms[side], chest, berth, stoop, bearing.grips?.[side]);
   }
   const wind = stance.wind ?? 0;
   world.set('SkirtFront', axisAngle(X, -ahead * 0.92));
@@ -118,14 +120,14 @@ function leg(world: Map<string, Quat>, side: Side, foot: FootAt, hip: Vec3, hips
   const { upper, lower } = bend(target, front, 0.5, 0.5);
   world.set(`${side}UpLeg`, legTurn(upper, front));
   world.set(`${side}Leg`, legTurn(lower, front));
-  const flat = axisAngle(Y, out);
+  const flat = multiply(axisAngle(Z,foot.roll ?? 0), axisAngle(Y, out));
   world.set(`${side}Foot`, multiply(flat, axisAngle(X, foot.pitch)));
   // Toes stay flat on the ground while the heel comes up.
   world.set(`${side}ToeBase`, multiply(flat, axisAngle(X, Math.min(foot.pitch, 0) + Math.max(0, foot.pitch) * 0.2)));
   return { upper };
 }
 
-function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth: number, stoop: number): void {
+function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth: number, stoop: number, grip?: Grip): void {
   const sign = signOf(side);
   const hangs = clamp(-at.reach[1]);
   const mirrored = (v: Vec3): Vec3 => [v[0] * sign, v[1], v[2]];
@@ -144,9 +146,13 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
   if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2])), holdTurn(side));
   else if (at.grasp === 'swing') hand = multiply(lowerTurn, multiply(conjugate(armTurn(side, Z, Y)), holdTurn(side)));
   else if (at.grasp === 'flat') hand = multiply(chest, flatHand(side));
+  if (at.strike) {
+    const angle = Math.atan2(HAMMER.axis[2], -HAMMER.axis[1]);
+    hand = nlerp(hand,multiply(axisAngle(X,angle),holdTurn(side)),at.strike);
+  }
   world.set(`${side}Hand`, hand);
   world.set(`${side}ForeArmTwist`, nlerp(lowerTurn, hand, 0.55));
-  fingers(world, side, hand, at.curl);
+  fingers(world, side, hand, at.curl, grip);
 }
 
 /** A hand laid against the other, its fingers up. */
@@ -157,13 +163,13 @@ function flatHand(side: Side): Quat {
   return multiply(fromBasis(up, inward, cross(up, inward)), conjugate(rest));
 }
 
-function fingers(world: Map<string, Quat>, side: Side, hand: Quat, curl: number): void {
+function fingers(world: Map<string, Quat>, side: Side, hand: Quat, curl: number, grip?: Grip): void {
   const axis = normalize(cross(ARM_AXIS[side], PALM_AXIS[side]));
   ['Index', 'Middle', 'Ring', 'Pinky'].forEach((name, i) => {
     const own = clamp(curl + (curl < 0.7 ? i * 0.045 : 0));
-    const first = multiply(hand, axisAngle(axis, own * 1.35));
+    const first = multiply(hand, axisAngle(axis, grip?.[i]?.[0] ?? own * 1.35));
     world.set(`${side}Hand${name}1`, first);
-    world.set(`${side}Hand${name}2`, multiply(first, axisAngle(axis, own * 1.7)));
+    world.set(`${side}Hand${name}2`, multiply(first, axisAngle(axis, grip?.[i]?.[1] ?? own * 1.7)));
   });
   const across = normalize(add(ARM_AXIS[side], scale(axis, 0.6)));
   const inward = signOf(side) * lerp(0.1, 0.75, curl);

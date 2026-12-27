@@ -17,6 +17,7 @@ const DRESSES = 3;
 const MOST_BREEDS = 5;
 
 interface Town {
+  readonly heights: readonly number[];
   readonly crowd: NpcCrowd;
   readonly strollers: Strollers;
   readonly props: PlazaProps;
@@ -66,8 +67,9 @@ export class PlazaScene {
     this.clear();
     const palettes = folk.flatMap((recipe) => Array.from({ length: DRESSES }, (_, i) => resolveNpc({ ...recipe, npcId: `${recipe.npcId}-dress-${i}`, overrides: {} })));
     const crowd = new NpcCrowd(looks, { copies: Math.max(24, Math.ceil((people / folk.length) * 3), animals), palettes, flat: this.flat });
-    const props = createPlazaProps(name, LAB.plaza.radius, CULTURES[culture].dyes);
-    const strollers = new Strollers(crowd, looks.flatMap(({ dna }) => (isCreature(dna) ? [] : [dna])), (look, draw) => {
+    const dnas = looks.flatMap(({ dna }) => isCreature(dna) ? [] : [dna]);
+    const props = createPlazaProps(name, LAB.plaza.radius, CULTURES[culture].dyes, dnas);
+    const strollers = new Strollers(crowd, dnas, (look, draw) => {
       const dress = Math.floor(draw * (DRESSES + 1));
       return dress === 0 ? 0 : 1 + look * DRESSES + dress - 1;
     }, props.obstacles, props.posts, { people, animals: recipes.length > folk.length ? animals : 0, breeds: recipes.length - folk.length, radius: LAB.plaza.radius, stand: LAB.plaza.stand, work: LAB.plaza.work, seed: name });
@@ -76,7 +78,7 @@ export class PlazaScene {
       build: async ({ look }) => (await this.builder.mesh(recipes[look]!, 'near')).mesh,
       stage: (person, mesh) => this.bringClose(recipes, palettes, person, mesh)
     });
-    this.town = { crowd, strollers, props, recipes, palettes, close };
+    this.town = { heights: dnas.map(dna => dna.body.height), crowd, strollers, props, recipes, palettes, close };
     this.stage.scene.add(crowd, props.mesh);
     this.setVisible(this.visible);
     this.stage.invalidate();
@@ -116,7 +118,9 @@ export class PlazaScene {
       npc.rotation.y = person.yaw;
       const eye = this.walker ? new THREE.Vector3(this.walker.x, 1.6, this.walker.z) : this.stage.camera.position;
       const near = eye.distanceTo(npc.position) < 3.4;
-      const gaze = near && person.doing !== 'eat' ? gazeAt(npc, npc.dna.body.height, eye) : undefined;
+      const partner = npc instanceof NpcObject && npc.dna.appearance ? strollers.partner.get(person) : undefined;
+      const target = partner && (!near || partner.doing === 'talk') ? new THREE.Vector3(partner.x,partner.y + 0.93*(this.town.heights[partner.look] ?? 1.7),partner.z) : near ? eye : null;
+      const gaze = target && person.doing !== 'eat' ? gazeAt(npc,npc.dna.body.height,target) : undefined;
       if (npc instanceof CreatureObject) npc.play({ clip: person.doing as CreatureClip, speed: person.speed, phase: person.phase, gaze });
       else npc.play({ clip: person.doing as NpcClip, speed: person.speed, phase: person.phase, gaze });
       npc.update(seconds);

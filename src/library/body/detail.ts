@@ -18,7 +18,7 @@ export function detailOf({ frame, dna, head }: Figure, mesh: NpcMesh): Uint8Arra
     const zone = mesh.traits[start*4]!;
     const kind = role === 'tusk' || role === 'teeth' ? SURFACE.ivory : zone === ZONE.iris ? SURFACE.iris :
       zone === ZONE.skin ? SURFACE.skin : zone === ZONE.hair ? SURFACE.hair : zone === ZONE.metal ? SURFACE.metal :
-      zone === ZONE.wood || role === 'shield' ? SURFACE.wood : role === 'repair' ? SURFACE.repair :
+      zone === ZONE.wood || (role === 'shield' && zone === ZONE.main) ? SURFACE.wood : role === 'repair' ? SURFACE.repair :
       zone === ZONE.leather ? SURFACE.leather : [ZONE.main,ZONE.second,ZONE.trim,ZONE.linen].some(z => z === zone) ? SURFACE.cloth : 0;
     if (!kind) continue;
     for (let i=0; i<count; i++) {

@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const IDLE_MS = 5 * 60_000;
 const VIEWPORT = { width: 900, height: 700 };
-const FLAGS = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--hide-scrollbars'];
+const FLAGS = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--hide-scrollbars'];
 
 /** The Lab in a browser without a window, on a server of its own. Opens at the first picture, sees every edit, and closes when it is not used. */
 export class LabCamera {
@@ -60,7 +60,7 @@ export class LabCamera {
       await this.#server.listen();
     }
     if (!this.#browser?.isConnected()) {
-      this.#browser = await chromium.launch({ headless: true, channel: 'chromium', args: FLAGS }).catch(() => chromium.launch({ headless: true, channel: 'chrome', args: FLAGS }));
+      this.#browser = process.env.NPC_CHROME ? await chromium.launch({ headless:true, executablePath:process.env.NPC_CHROME, args:FLAGS }) : await chromium.launch({ headless: true, channel: 'chromium', args: FLAGS }).catch(() => chromium.launch({ headless: true, channel: 'chrome', args: FLAGS }));
       this.#page = await (await this.#browser.newContext({ viewport: VIEWPORT })).newPage();
       this.#page.on('pageerror', (error) => this.#errors.push(error.message));
       this.#page.on('console', (message) => { if (message.type() === 'error') this.#errors.push(message.text().slice(0, 600)); });
@@ -70,7 +70,7 @@ export class LabCamera {
       this.#stale = false;
       this.#errors.length = 0;
       try {
-        await this.#page.goto(this.#server.resolvedUrls.local[0]);
+        await this.#page.goto(this.#server.resolvedUrls.local[0] + (process.env.NPC_WEBGL === '1' ? '?webgl' : ''));
         await this.#page.waitForFunction(() => window.npcLab || document.querySelector('.fatal'), null, { timeout: 60_000 });
         const fatal = await this.#page.evaluate(() => document.querySelector('.fatal')?.textContent ?? '');
         if (fatal) throw new Error(fatal.replace(/\s+/gu, ' ').trim());

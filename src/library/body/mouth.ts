@@ -28,9 +28,9 @@ export function openMouth({ head, draft, frame }: Figure, cols: number, rows: nu
     draft.index[write++] = c;
   }
   draft.index.length = write;
-  const seam = (id: number): Weights => {
+  const jawAt = (id: number): number => {
     const jaw = draft.skinWeight[id*4]! * Number(draft.skinIndex[id*4] === boneIndex('Jaw')) + draft.skinWeight[id*4+1]! * Number(draft.skinIndex[id*4+1] === boneIndex('Jaw'));
-    return [['Jaw', jaw], ['Head', 1 - jaw]];
+    return jaw;
   };
   const lip = (u: number, top: boolean, t: number) => {
     const i = start + Math.round(u * width);
@@ -39,12 +39,16 @@ export function openMouth({ head, draft, frame }: Figure, cols: number, rows: nu
     const span = Math.sin(Math.PI * u);
     const centre = mix3(point(i), point(i + stride), 0.5);
     const sign = top ? 1 : -1;
-    const end = head.world([head.local(centre)[0], mouthY + sign * 0.002 * span, 0.317 - 0.035 * (1 - span)]);
+    const end = head.world([head.local(centre)[0], mouthY, 0.334 - 0.045 * (1 - span)]);
     const target = mix3(centre, end, clamp(span * 3));
     const p = mix3(edge, target, t);
     const roll = Math.sin(Math.PI * t) * span * frame.headHeight;
+    const corner = (jawAt(i)+jawAt(i+stride))*0.5;
+    const blend = clamp(3*span);
+    const jaw = (1-t)*jawAt(id) + t*(corner*(1-blend) + (top ? 0 : blend));
+    const w: Weights = [['Jaw',jaw], ['Head',1-jaw]];
     return { p: [p[0], p[1] + sign * roll * 0.004, p[2] + roll * 0.012] as Vec3,
-      w: t === 0 ? seam(id) : top ? upper : lower, flush: 0.93, shade: 0.88 - t * t * 0.46 };
+      w, flush: 0.93, shade: 0.96 - t * t * 0.23 };
   };
   draft.role = 'lip';
   for (const top of [true, false]) {
@@ -53,7 +57,7 @@ export function openMouth({ head, draft, frame }: Figure, cols: number, rows: nu
   draft.role = 'mouth';
   draft.grid({ zone: 'dark', cols: width, rows: 6, inside: frame.headCentre }, (u,v) => {
     const p = mix3(lip(u,false,1).p, lip(u,true,1).p, v);
-    return { p: [p[0], p[1], p[2] - 0.103 * frame.headHeight * Math.sin(Math.PI*u) * Math.sin(Math.PI*v)], w: v < 0.5 ? lower : upper, shade: 0.46 };
+    return { p: [p[0], p[1], p[2] - 0.103 * frame.headHeight * Math.sin(Math.PI*u) * Math.sin(Math.PI*v)], w: lip(u,v >= 0.5,1).w, shade: 0.46 };
   });
   draft.role = 'teeth';
   for (const top of [false, true]) {

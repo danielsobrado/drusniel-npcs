@@ -1,3 +1,5 @@
+import type { CameraView } from '../engine/view';
+import { reviewMaterial, type ReviewPass } from './review';
 import type { App } from '../app/App';
 import { normalizeProject, presetLabel, shownRecipe, startProject, withKind, withMode, withPreset, type Project } from '../app/Project';
 import { packInWorker } from '../app/pack/packInWorker';
@@ -33,11 +35,15 @@ export interface Shot {
   readonly width: number;
   readonly height: number;
   readonly columns?: number;
+  readonly pass?: ReviewPass;
+  readonly lock?: boolean;
+  readonly cameras?: Partial<Record<Side, CameraView>>;
 }
 
 export interface Picture {
   readonly image: string;
   readonly notes: readonly string[];
+  readonly manifest: readonly unknown[];
 }
 
 const ANGLES: Readonly<Record<Side, readonly [bearing: number, lift: number]>> = {
@@ -78,7 +84,7 @@ function apply(project: Project, id: string, value: string | number | boolean): 
 }
 
 /** What decides which other controls exist goes first, in this order. */
-const FIRST = ['mode', 'kind', 'culture', 'profession', 'race', 'age', 'sex', 'salt'];
+const FIRST = ['detailed', 'mode', 'kind', 'culture', 'profession', 'race', 'age', 'sex', 'salt'];
 
 export function projectOf({ preset, creature, npcId, set = {}, project: given }: Subject): Project {
   let project = given === undefined ? startProject() : normalizeProject(given);
@@ -140,7 +146,7 @@ function viewOf(app: App, side: Side): ReturnType<App['tools']['view']> {
 const LABEL = 26;
 
 /** Pictures subjects from several sides, on one sheet. */
-export async function photograph(app: App, { subjects, views, width, height, columns }: Shot): Promise<Picture> {
+export async function photograph(app: App, { subjects, views, width, height, columns, lock, cameras, pass = 'shaded' }: Shot): Promise<Picture> {
   const { stage, variations } = app.tools;
   // Nobody looks at them here, and they would be built for every picture.
   if (variations.open) {
@@ -150,11 +156,33 @@ export async function photograph(app: App, { subjects, views, width, height, col
   }
   const tiles: { readonly bitmap: ImageBitmap; readonly label: string }[] = [];
   const notes: string[] = [];
+  const manifest: unknown[] = [];
+  const shared: Partial<Record<Side, CameraView>> = { ...cameras };
   for (const [i, subject] of subjects.entries()) {
-    const project = projectOf(subject);
+    const initial = projectOf(subject);
+    const project = lock ? { ...initial, playing: { ...initial.playing, still:true, watch:false } } : initial;
     await stageOf(app, project);
     const name = subject.label ?? subject.creature ?? subject.preset ?? `${i + 1}`;
-    for (const side of views) tiles.push({ bitmap: await createImageBitmap(await stage.portrait(() => viewOf(app, side), width, height, 'image/png')), label: `${name}${views.length > 1 ? ` · ${side}` : ''}` });
+    const npc = app.tools.person.npc;
+    if (pass !== 'shaded' && (!npc || project.mode !== 'person' || project.subject !== 'person')) throw new Error('Review passes require a single person.');
+    const restore = npc ? reviewMaterial(npc.mesh,pass) : () => {};
+    try {
+      for (const side of views) {
+        const image = await stage.portrait(() => {
+          const camera = shared[side] ?? viewOf(app, side);
+          if (lock) shared[side] = camera;
+          const still = project.mode === 'person' && project.subject === 'person' && project.playing.still && npc;
+          const time = still ? project.playing.moment * still.motion.seconds(project.playing.clip) : undefined;
+          manifest.push({ name, project, pass, side, camera, width, height, pixelRatio:2,
+            pose: still && time !== undefined ? { time, phase:project.playing.moment,
+              weights:Object.fromEntries(still.expressionWeights), closure:still.motion.closure(time,still.expressionWeights) } : undefined,
+            fov:stage.camera.fov, exposure:stage.renderer.toneMappingExposure,
+            backend:'isWebGPUBackend' in stage.renderer.backend ? 'WebGPU' : 'WebGL', browser:navigator.userAgent });
+          return camera;
+        }, width, height, 'image/png');
+        tiles.push({ bitmap:await createImageBitmap(image), label:`${name} · ${side}` });
+      }
+    } finally { restore(); }
     const { recipe } = project;
     const beast = project.subject === 'creature';
     const { mesh } = beast ? app.tools.creature : app.tools.person;
@@ -176,7 +204,7 @@ export async function photograph(app: App, { subjects, views, width, height, col
     pen.fillText(label, x + 8, y + 18, width - 16);
     bitmap.close();
   });
-  return { image: canvas.toDataURL('image/jpeg', 0.9).split(',')[1] as string, notes };
+  return { image: canvas.toDataURL('image/jpeg', 0.9).split(',')[1] as string, notes, manifest };
 }
 
 /** Two sheets of the same shot, the older one on top. */

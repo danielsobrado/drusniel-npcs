@@ -1,3 +1,4 @@
+import art from '../../config/appearance.generated.json';
 import { add, along, conjugate, cross, fromBasis, multiply, normalize, rotate, scale, type Quat, type Vec3 } from '../vec';
 import { ARM_AXIS, PALM_AXIS, jointOf, signOf, type Frame, type Side } from './Frame';
 
@@ -28,3 +29,6 @@ export function heldSpace(frame: Frame, side: Side): { at: (p: Vec3) => Vec3; wa
   const grip = gripPoint(frame, side);
   return { at: (p) => add(grip, rotate(back, p)), way: (v) => rotate(back, v) };
 }
+
+export const HAMMER = { centre: [0,0.265,0.106] as Vec3, axis: [0,-0.37,0.93] as Vec3, reach: 0.07, radius: art.grip.hammer, shaft: [0,1,0.4] as Vec3 };
+export const toolScale = (frame: Frame, hands: number) => frame.tall * (1+hands) / 2;

@@ -42,6 +42,9 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   private readonly springs: readonly SpringChain[];
   private readonly hipRest: THREE.Vector3;
   private phase: number;
+  private get phaseDriven(): boolean {
+    return goes(this.act.clip) || ('appearance' in this.being && !!this.being.appearance);
+  }
   private time = 0;
   private pose: NpcPose | null = null;
   private from: NpcPose | null = null;
@@ -113,6 +116,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     this.time += seconds;
     if (phase !== undefined) this.phase = phase;
     else if (goes(clip)) this.phase += seconds * rateOf(this.motion as unknown as Mover, clip, speed);
+    else if (this.phaseDriven) this.phase += seconds / this.motion.seconds(clip);
     this.fade += seconds / this.fadeFor;
     this.show(seconds);
   }
@@ -135,7 +139,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   }
 
   private show(seconds: number): void {
-    let pose = this.poseAt(this.time, this.act.phase !== undefined || goes(this.act.clip) ? this.phase : undefined);
+    let pose = this.poseAt(this.time, this.act.phase !== undefined || this.phaseDriven ? this.phase : undefined);
     if (this.from && this.fade < 1) pose = mixPoses(this.from, pose, this.fade * this.fade * (3 - 2 * this.fade));
     else this.from = null;
     // What swings is not part of the pose a fade starts from: it goes on swinging by itself.

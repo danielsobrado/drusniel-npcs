@@ -30,7 +30,9 @@ it.each(['depth-warden','matron','border-pikeman','smith'])('%s has rigid eyes a
   for (const chart of mesh.charts) if (['headwear','teeth','eye','tusk','tool'].includes(chart.role!)) {
     for (let i=0; i<chart.count; i++) blocked.add(chart.start+i);
   }
-  expect(mesh.charts.some(c => c.role === 'lip')).toBe(true);
+  const [upper,lower] = mesh.charts.filter(c => c.role === 'lip');
+  const n = (upper!.columns!+1)*3;
+  expect(mesh.position.slice(upper!.start*3,upper!.start*3+n)).toEqual(mesh.position.slice((lower!.start+lower!.count)*3-n,(lower!.start+lower!.count)*3));
   if (dna.wear.head === 'helmet') expect(mesh.charts.some(c=>c.role === 'headwear')).toBe(true);
   for (const mood of NPC_MOODS) expect(moodShift(dna,mesh,mood).vertices.some(v=>blocked.has(v))).toBe(false);
   const shift = closureShift(dna,mesh);
@@ -70,3 +72,34 @@ it('fits detailed trades into existing level budgets', async () => {
     expect.soft(Math.max(...counts),level+' maximum').toBeLessThanOrEqual(limits.most);
   }
 }, 180000);
+
+it('plants a raised foot, rejects impossible samples and clears pins on discontinuity', async () => {
+  const { NpcMotion, FootContacts } = await import('../src/library');
+  const motion = new NpcMotion(resolveNpc(fixture('smith')));
+  const contacts = new FootContacts();
+  const sample = (height: number) => () => ({ height, normal: [0,1,0] as Vec3 });
+  const state = { clip:'walk' as const, phase:0.25, time:0 };
+  const walk = (height: number) => motion.at({ ...state, ground: { sample:sample(height),yaw:0,origin:[0,0,0],contacts } });
+  expect(walk(0.1).hip[1]! - motion.at(state).hip[1]!).toBeCloseTo(0.1,5);
+  contacts.reset();
+  expect(walk(2)).toEqual(motion.at(state));
+});
+
+it.each(['smith','salvage-ironsmith','tunnel-mason'])('%s strikes at the low point of the hammer arc', async id => {
+  const { hammerContact } = await import('../src/library');
+  const dna = resolveNpc(fixture(id));
+  const contact = hammerContact(dna)[1];
+  expect(contact).toBeGreaterThan(0.2);
+  expect(hammerContact(dna,art.motion.anticipation)[1]).toBeGreaterThan(contact+0.1);
+  expect(hammerContact(dna,0.55)[1]).toBeGreaterThan(contact);
+});
+
+it('fits each digit independently to the carried handle', async () => {
+  const { fitGrip } = await import('../src/library/rig/grip');
+  const dna = resolveNpc(fixture('smith'));
+  const { frame } = resolveHeadLandmarks(dna);
+  const fitted = fitGrip(frame,dna,'Right')!;
+  expect(fitted).toHaveLength(4);
+  expect(new Set(fitted.map(pair => pair.join())).size).toBeGreaterThan(1);
+  expect(fitGrip(frame,dna,'Left')).toBeUndefined();
+});

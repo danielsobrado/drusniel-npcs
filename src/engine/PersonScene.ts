@@ -3,6 +3,7 @@ import type { Playing, Stress } from '../app/Project';
 import { resolveNpc, shapeKey, type NpcLevel, type NpcMesh, type NpcRecipe, type Strain } from '../library/index';
 import { NpcObject, type NpcBuilder } from '../library/three/index';
 import type { LabStage } from './LabStage';
+import { Anvil } from './Anvil';
 import { BodyOverlay } from './BodyOverlay';
 import { strain, strainNow } from './stressPoses';
 
@@ -34,6 +35,7 @@ export class PersonScene {
   public npc: NpcObject | null = null;
   public mesh: NpcMesh | null = null;
   public buildMs = 0;
+  private readonly anvil = new Anvil();
   private key = '';
   private order = 0;
   private building = new AbortController();
@@ -71,6 +73,11 @@ export class PersonScene {
       next.position.copy(this.npc.position);
       next.rotation.copy(this.npc.rotation);
       this.npc.dispose();
+    }
+    this.anvil.removeFromParent();
+    if (dna.appearance && dna.wear.right === 'hammer') {
+      this.anvil.fit(dna);
+      next.add(this.anvil);
     }
     this.npc = next;
     this.mesh = mesh;
@@ -151,6 +158,7 @@ export class PersonScene {
 
   private step(seconds: number): boolean {
     if (!this.visible || !this.npc || !this.playing) return false;
+    this.anvil.visible = this.stress === 'none' && this.playing.clip === 'hammer';
     if (this.stress !== 'none') {
       this.npc.hold('idle', 0);
       strain(this.npc, this.stress);

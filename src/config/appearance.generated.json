@@ -117,6 +117,14 @@
     "sway": 0.035,
     "stepLimit": 0.14
   },
+  "grip": {
+    "pole": 0.0155,
+    "hammer": 0.0145,
+    "pick": 0.016,
+    "shield": 0.014,
+    "pad": 0.047,
+    "samples": 10
+  },
   "atlas": {
     "portrait": 1.65,
     "hands": 1.2,

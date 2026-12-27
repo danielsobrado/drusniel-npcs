@@ -9,6 +9,8 @@ export { NPC_MOODS, moodShift, type FaceShift, type NpcMood } from './body/faceF
 export { buildNpcMesh, type NpcMesh } from './NpcMesh';
 export { bakeMotion } from './motion/bakeMotion';
 export { NPC_CLIPS, type NpcClip } from './motion/clips';
+export { hammerContact } from './motion/workstation';
+export { FootContacts, type GroundSampler, type Footing } from './motion/contacts';
 export { NpcMotion, mixPoses, type MotionState } from './motion/NpcMotion';
 export type { NpcPose } from './motion/solve';
 export { LEVEL_BONES, HUMANOID, NPC_BONES, NPC_PARENTS, type NpcLevel } from './rig/bones';

@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, positionWorld, texture, vec2 } from 'three/tsl';
-import { seedStream } from '../library/index';
+import { Anvil } from './Anvil';
+import { seedStream, type NpcDna } from '../library/index';
 import { npcNoise } from '../library/three/noise';
 
 /** A round thing nobody walks through. */
@@ -13,6 +14,7 @@ export interface Obstacle {
 
 /** Where somebody works or stands guard, and which way they look. */
 export interface Post {
+  readonly look?: number;
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
@@ -74,11 +76,12 @@ function barrel(random: ReturnType<typeof seedStream>): THREE.BufferGeometry[] {
 }
 
 /** Things a square has, in one mesh and one draw call. The seed moves and dyes them. */
-export function createPlazaProps(seed: string, radius: number, dyes: readonly string[]): PlazaProps {
+export function createPlazaProps(seed: string, radius: number, dyes: readonly string[], dnas: readonly NpcDna[] = []): PlazaProps {
   const random = seedStream(seed, 'plaza');
   const parts = fountain();
   const obstacles: Obstacle[] = [{ x: 0, z: 0, r: 2.1 }];
   const posts: Post[] = [];
+  const smiths = dnas.flatMap((dna,i) => dna.appearance && dna.wear.right === 'hammer' && dna.manner.work === 'hammer' ? [i] : []);
   const stalls = 6;
   for (let i = 0; i < stalls; i += 1) {
     const angle = (i / stalls) * Math.PI * 2 + random.around(0.4, 0.12);
@@ -87,9 +90,25 @@ export function createPlazaProps(seed: string, radius: number, dyes: readonly st
     // Counters look at the fountain.
     const yaw = angle + Math.PI;
     const place = at(x, 0, z, yaw);
-    for (const piece of stall([random.pick(dyes), '#cfc3a4'], random)) parts.push(piece.applyMatrix4(place));
+    const look = smiths[i];
+    const counter = stall([random.pick(dyes), '#cfc3a4'], random);
+    if (look === undefined) {
+      for (const piece of counter) parts.push(piece.applyMatrix4(place));
+    } else {
+      for (const piece of counter) piece.dispose();
+      const anvil = new Anvil();
+      anvil.fit(dnas[look]!);
+      anvil.position.z -= 0.95;
+      anvil.updateMatrixWorld(true);
+      for (const child of anvil.children) {
+        const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+        const paint: Paint = ['#' + mesh.material.color.getHexString(), mesh.material.roughness];
+        parts.push(part(mesh.geometry.clone(),paint,mesh.matrixWorld).applyMatrix4(place));
+      }
+      anvil.dispose();
+    }
     for (const side of [-0.6, 0, 0.6]) obstacles.push({ x: x + Math.cos(yaw) * side * 1.5, z: z - Math.sin(yaw) * side * 1.5, r: 0.72 });
-    posts.push({ x: x - Math.sin(yaw) * 0.95, z: z - Math.cos(yaw) * 0.95, yaw });
+    posts.push({ look, x: x - Math.sin(yaw) * 0.95, z: z - Math.cos(yaw) * 0.95, yaw });
     const beside = new THREE.Vector3(1.75, 0, random.around(-0.1, 0.2)).applyMatrix4(place);
     for (const piece of barrel(random)) parts.push(piece.applyMatrix4(at(beside.x, 0, beside.z)));
     obstacles.push({ x: beside.x, z: beside.z, r: 0.38 });

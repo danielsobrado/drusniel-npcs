@@ -5,6 +5,7 @@ import type { Vec3 } from '../vec';
 export type Turn = readonly [nod: number, turn: number, tilt: number];
 
 export interface FootAt {
+  readonly roll?: number;
   /** The ankle from where it rests, in leg lengths. */
   readonly at: Vec3;
   /** Heel up. */
@@ -17,6 +18,7 @@ export interface FootAt {
 export type Grasp = 'free' | 'carry' | 'swing' | 'flat';
 
 export interface ArmAt {
+  readonly strike?: number;
   /** The wrist from the shoulder, in arm lengths, as the chest sees it. Outward is +x on both sides. */
   readonly reach: Vec3;
   /** Which way the elbow points. */
