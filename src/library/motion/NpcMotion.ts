@@ -13,6 +13,7 @@ const HUMAN_PACE = 1.28;
 const HUMAN_RUN = 3.3;
 
 export interface MotionState extends MoveState<NpcClip> {
+  readonly aperture?: number;
   readonly speaking?: boolean | undefined;
   /** Faces they make, each from 0 to 1. Only what bones do of them: the rest is up to `moodShift`. */
   readonly moods?: ReadonlyMap<NpcMood, number> | undefined;
@@ -59,7 +60,7 @@ export class NpcMotion implements Mover<NpcClip> {
     return clip === 'walk' || clip === 'run' ? 1 / this.stepRate(clip, clip === 'walk' ? this.pace : this.runPace) : CLIP_SECONDS[clip] / this.dna.manner.energy;
   }
 
-  public at({ clip, time, phase, speed, gaze = [0, 0], speaking, moods }: MotionState): NpcPose {
+  public at({ clip, time, phase, speed, gaze = [0, 0], speaking, moods, aperture }: MotionState): NpcPose {
     const { manner, seed } = this.dna;
     const going = clip === 'walk' || clip === 'run';
     const stride = going ? this.stride(clip, speed ?? (clip === 'walk' ? this.pace : this.runPace)) : 1;
@@ -71,9 +72,13 @@ export class NpcMotion implements Mover<NpcClip> {
       ...stance,
       head: [stance.head[0] - rise * 0.62, stance.head[1] * (turn === 0 ? 1 : 0.3) + turn * 0.7, stance.head[2]],
       chest: [stance.chest[0], stance.chest[1] + turn * 0.12, stance.chest[2]],
-      jaw: Math.max(byMoods(moods, 'jaw'), speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0)
+      jaw: aperture ?? Math.max(byMoods(moods, 'jaw'), speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0)
     };
     return solve(looking, this.bearing([-rise * 0.38, turn * 0.3, 0], time + seed * 97, byMoods(moods, 'lids')));
+  }
+
+  public closure(time: number, moods: MotionState['moods']): number {
+    return Math.max(blink(time + this.dna.seed * 97), byMoods(moods, 'lids'));
   }
 
   private bearing(look: Turn, time: number, lids: number): Bearing {
@@ -94,7 +99,7 @@ export class NpcMotion implements Mover<NpcClip> {
   }
 }
 
-const byMoods = (moods: MotionState['moods'], bone: 'jaw' | 'lids'): number => [...(moods ?? [])].reduce((sum, [mood, strength]) => sum + MOOD_BONES[mood][bone] * strength, 0);
+const byMoods = (moods: MotionState['moods'], bone: 'jaw' | 'lids'): number => [...(moods ?? [])].reduce((sum, [mood, strength]) => bone === 'jaw' ? Math.max(sum, MOOD_BONES[mood][bone] * strength) : sum + MOOD_BONES[mood][bone] * strength, 0);
 
 /** Shut for an instant every few seconds, now and then twice. */
 function blink(time: number): number {

@@ -177,7 +177,9 @@ export function buildOuter(figure: Figure, cover: Cover): void {
 export function buildArms(figure: Figure, bareArm: number): void {
   const { hands } = figure.dna.wear;
   const k = figure.frame.wide;
+  figure.draft.role = 'hand';
   buildHands(figure, hands === 'gloves' ? 'leather' : 'skin', hands === 'gloves' ? 1.12 : 1);
+  figure.draft.role = 'garment';
   for (const side of SIDES) {
     if (hands !== 'gloves' || bareArm < 0.75) armTube(figure, side, { zone: 'skin', from: Math.max(0, bareArm - 0.06), to: 1.015, lift: () => 0, caps: ['open', 'open'] });
     if (hands === 'bare') continue;

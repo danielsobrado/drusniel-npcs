@@ -4,6 +4,7 @@ import { seedStream } from './random';
 
 /** What the World Simulator says of a resident, as far as it is seen on them. */
 export interface SimulatorResident {
+  readonly revision?: 1 | 2;
   readonly id: string | number;
   readonly sex?: string | null;
   readonly age?: number | null;
@@ -43,6 +44,7 @@ export function recipeOfResident(resident: SimulatorResident, culture: CultureId
   const [young, aged] = HUMAN_YEARS;
   const years = typeof resident.age === 'number' ? Math.max(adult, race === 'human' ? resident.age : adult + ((resident.age - young) / (aged - young)) * (old - adult)) : undefined;
   return {
+    revision: resident.revision ?? 1,
     npcId: String(resident.id), race,
     sexPresentation: resident.sex === 'female' || resident.sex === 'f' ? 1 : resident.sex ? 0 : undefined,
     ageYears: years === undefined ? undefined : Math.round(years),

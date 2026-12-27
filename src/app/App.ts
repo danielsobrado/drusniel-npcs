@@ -38,7 +38,7 @@ const BEAST = [0.95, 0.12] as const;
 const START = { x: 0, z: 6.4, yaw: Math.PI };
 
 const lineupKey = (project: Project): string => JSON.stringify([shownRecipe(project), project.lineup]);
-const plazaKey = ({ plaza: { flat: _, ...town } }: Project): string => JSON.stringify(town);
+const plazaKey = ({ plaza: { flat: _, ...town }, recipe }: Project): string => JSON.stringify([town, recipe.revision]);
 
 /** Brings project, stage and interface together. */
 export class App {
@@ -353,7 +353,7 @@ export class App {
     this.plaza.setFlat(project.plaza.flat);
     const key = plazaKey(project);
     if (key !== this.shownPlaza) {
-      if (!(await this.plaza.show(project.plaza, (done, all) => this.describe(`Making ${done} of ${all} bodies`)))) return;
+      if (!(await this.plaza.show(project.plaza, (done, all) => this.describe(`Making ${done} of ${all} bodies`), project.recipe.revision))) return;
       this.shownPlaza = key;
     }
     this.settle('plaza');

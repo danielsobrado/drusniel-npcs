@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { buildMesh, isCreature, isCreatureRecipe, resolveBeing, serializeBeing, type BeingClip, type BeingRecipeInput } from '../Being';
-import { NPC_MOODS, moodShift } from '../body/faceField';
+import { NPC_MOODS, MOOD_BONES, closureShift, moodShift } from '../body/faceField';
 import type { NpcDna } from '../NpcDna';
 import type { NpcMesh } from '../NpcMesh';
 import type { NpcLevel } from '../rig/bones';
@@ -46,7 +46,7 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
   const npc = stage(dna, mesh);
   const root = new THREE.Group();
   root.name = isCreatureRecipe(recipe) ? recipe.creatureId : recipe.npcId;
-  root.userData = { npcRecipe: JSON.parse(serializeBeing(recipe)) as unknown };
+  root.userData = { ...(moods && !isCreature(dna) && level !== 'far' ? { moodBones: MOOD_BONES } : {}), npcRecipe: JSON.parse(serializeBeing(recipe)) as unknown };
   try {
     const rest = new Float32Array(npc.bones.length * 4).map((_, i) => (i % 4 === 3 ? 1 : 0));
     npc.bones.forEach((bone, i) => bone.quaternion.fromArray(rest, i * 4));
@@ -67,10 +67,11 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
 
 /** Expressions as morph targets, by name, all at nothing. What the jaw and lids do of them stays with the bones. */
 function addMoods(body: THREE.SkinnedMesh, dna: NpcDna, mesh: NpcMesh): void {
-  const names = NPC_MOODS.filter((mood) => mood !== 'calm');
+  const names: (typeof NPC_MOODS[number] | 'blink')[] = NPC_MOODS.filter((mood) => mood !== 'calm');
+  if (dna.appearance && mesh.level === 'near') names.push('blink');
   const targets = { position: [] as THREE.BufferAttribute[], normal: [] as THREE.BufferAttribute[] };
   for (const name of names) {
-    const shift = moodShift(dna, mesh, name);
+    const shift = name === 'blink' ? closureShift(dna, mesh) : moodShift(dna, mesh, name);
     for (const key of ['position', 'normal'] as const) {
       const list = new Float32Array(mesh.position.length);
       shift.vertices.forEach((vertex, i) => list.set(shift[key].subarray(i * 3, i * 3 + 3), vertex * 3));

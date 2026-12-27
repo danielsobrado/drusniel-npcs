@@ -1,8 +1,9 @@
 import type { NpcDna } from '../NpcDna';
 import { seedStream, type RandomStream } from '../random';
-import { buildFrame, type Frame } from '../rig/Frame';
+import { resolveHeadLandmarks } from './landmarks';
+import { type Frame } from '../rig/Frame';
 import type { NpcLevel } from '../rig/bones';
-import { HeadShape } from './HeadShape';
+import type { HeadShape } from './HeadShape';
 import { MeshDraft } from './MeshDraft';
 import { Torso } from './Torso';
 
@@ -17,9 +18,8 @@ export class Figure {
   public readonly fineness: number;
 
   public constructor(public readonly dna: NpcDna, public readonly level: NpcLevel) {
-    this.frame = buildFrame(dna.body);
+    ({ frame: this.frame, head: this.head } = resolveHeadLandmarks(dna));
     this.torso = new Torso(this.frame, dna);
-    this.head = new HeadShape(this.frame, dna.face);
     this.fineness = FINENESS[level];
   }
 

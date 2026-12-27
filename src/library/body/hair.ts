@@ -175,6 +175,7 @@ export function buildHair(figure: Figure, room: HairRoom): void {
       if (room === 'free' || style !== 'mohawk') tied(figure, style, room);
     }
   }
+  figure.draft.role = 'beard';
   if (beard === 'none' || beard === 'stubble') return;
   if (beard !== 'moustache') jawBeard(figure, { short: 0.032, goatee: 0.05, full: 0.075, long: 0.06, braided: 0.06 }[beard], beard === 'goatee');
   if (beard !== 'goatee' || figure.near) moustache(figure, beard === 'short' ? 0.022 : 0.032);

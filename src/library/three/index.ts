@@ -5,7 +5,7 @@ export { createNpcCrowd, NpcCrowd, type CrowdCount, type CrowdLook, type NpcCrow
 export { CrowdPerson, type CrowdMoment } from './CrowdPerson';
 export { BeingObject, type Act, type NpcObjectOptions } from './BeingObject';
 export { CreatureObject, type CreatureAct } from './CreatureObject';
-export { NpcObject, type NpcAct } from './NpcObject';
+export { NpcObject, type SpeechCue, type NpcAct } from './NpcObject';
 export { createNpcClips } from './animation';
 export { exportNpcGlb, type ExportNpcOptions } from './exportNpc';
 export { finishPicture, type RawPicture } from './finishPicture';

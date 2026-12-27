@@ -1,6 +1,9 @@
 import { add, along, clamp, lerp, mix3, normalize, profile, scale, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
 import { tube, type Weights } from './MeshDraft';
+import art from '../../config/appearance.generated.json';
+import { openMouth } from './mouth';
+import { globe } from './landmarks';
 import { sideOf } from './faceField';
 import { beardMask } from './hairline';
 import { SIDES, signOf } from '../rig/Frame';
@@ -65,10 +68,14 @@ function face(figure: Figure): void {
   const { draft, head } = figure;
   const scar = scarOf(figure);
   const stubble = figure.dna.hair.beard === 'stubble' ? 0.38 : 0;
-  draft.grid({ zone: 'skin', cols: figure.count(84, 14), rows: figure.count(72, 12), closed: true }, (u, v) => {
+  const detailed = figure.dna.appearance;
+  const cols = figure.count(detailed ? art.face.columns : 84, 14);
+  const rows = figure.count(detailed ? art.face.rows : 72, 12);
+  draft.grid({ zone: 'skin', cols, rows, closed: true }, (u, v) => {
     const p = head.cast(faceDirection(u, v));
     return { p: head.world(p), w: headWeights(figure, p), shade: head.shade(p) * (1 - stubble * beardMask(p)), flush: head.flush(p), edge: scar(p) };
   });
+  if (detailed && figure.near) openMouth(figure, cols, rows);
 }
 
 function neck(figure: Figure): void {
@@ -93,13 +100,13 @@ function neck(figure: Figure): void {
 
 function eyes(figure: Figure): void {
   const { draft, head, dna } = figure;
-  const { eyeX, eyeY, eyeRadius: r } = head.marks;
+  const { eyeRadius: r } = head.marks;
   const tilt = figure.dna.race === 'human' || dna.race === 'dwarf' ? 0.02 : 0.15;
   const open = 0.33 + dna.face.eyes * 0.2;
   for (const side of SIDES) {
     const sign = signOf(side);
-    const surface = head.before(eyeX * sign, eyeY);
-    const centre: Vec3 = [eyeX * sign, eyeY, surface[2] - r * 0.76];
+    draft.role = 'eye';
+    const centre = globe(head, sign);
     if (figure.far) {
       // A dark almond is all that is seen of an eye from there.
       draft.grid({ zone: 'dark', cols: 2, rows: 2, inside: head.world([0, 0, 0]) }, (u, v) => {
@@ -124,6 +131,7 @@ function eyes(figure: Figure): void {
     ball(0, iris * 0.42, blind ? 'eye' : 'dark', 1, 1.004);
     ball(iris * 0.42, iris, blind ? 'eye' : 'iris', figure.near ? 3 : 1, 1.004);
     ball(iris, 1.75, 'eye', figure.count(7, 3));
+    draft.role = 'lid';
     for (const upper of [true, false]) {
       draft.grid({ zone: 'skin', cols: figure.count(16, 6), rows: figure.count(9, 3), inside: head.world(centre) }, (u, v) => {
         const a = lerp(-1.32, 1.32, u);
@@ -234,11 +242,17 @@ function eyePatch(figure: Figure): void {
 }
 
 export function buildHead(figure: Figure): void {
+  figure.draft.role = 'face';
   face(figure);
+  figure.draft.role = 'body';
   neck(figure);
   eyes(figure);
+  figure.draft.role = 'brow';
   brows(figure);
+  figure.draft.role = 'face';
   ears(figure);
+  figure.draft.role = 'tusk';
   tusks(figure);
+  figure.draft.role = 'patch';
   eyePatch(figure);
 }

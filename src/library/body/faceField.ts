@@ -1,3 +1,8 @@
+import art from '../../config/appearance.generated.json';
+import { axisAngle, rotate } from '../vec';
+import { jointOf } from '../rig/Frame';
+import { resolveHeadLandmarks } from './landmarks';
+import type { Chart } from './MeshDraft';
 import type { NpcMesh } from '../NpcMesh';
 import type { NpcDna } from '../NpcDna';
 import { buildFrame, signOf, type Frame } from '../rig/Frame';
@@ -70,6 +75,15 @@ const inHead = (frame: Frame, position: ArrayLike<number>, i: number): Vec3 | nu
   return p[0] ** 2 + p[1] ** 2 + p[2] ** 2 < REACH * REACH ? p : null;
 };
 
+function softVertices(charts: readonly Chart[] | undefined, count: number): Uint8Array | undefined {
+  if (!charts?.some(c => c.role)) return;
+  const mask = new Uint8Array(count);
+  for (const { role, start, count } of charts) {
+    if (role === 'face' || role === 'lip' || role === 'brow' || role === 'beard' || role === 'mouth') mask.fill(1, start, start + count);
+  }
+  return mask;
+}
+
 /** No face is its own mirror image: the nose leans, one brow and one corner of the mouth sit higher. */
 export function shapeFace(figure: Figure): void {
   const { dna, frame, draft } = figure;
@@ -83,7 +97,9 @@ export function shapeFace(figure: Figure): void {
     { at: [0, -0.42, 0.12], wide: [0.24, 0.13, 0.24], by: [0.03 * draw() * uneven, 0, 0] },
     { at: [0.34 * draw(), -0.05, -0.05], wide: [0.1, 0.14, 0.16], by: [0, 0.035 * draw() * uneven, 0] }
   ];
+  const mask = softVertices(draft.charts, draft.vertices);
   for (let i = 0; i < draft.position.length; i += 3) {
+    if (mask && !mask[i / 3]) continue;
     const p = inHead(frame, draft.position, i);
     if (!p) continue;
     const by = moved(pulls, p);
@@ -110,11 +126,13 @@ export interface FaceShift {
 }
 
 /** Works out a mood for a body that is built. Faces of all shapes take the same moods: they hang on the marks of the head. */
-export function moodShift(dna: NpcDna, mesh: Pick<NpcMesh, 'position' | 'normal'>, mood: NpcMood): FaceShift {
+export function moodShift(dna: NpcDna, mesh: Pick<NpcMesh, 'position' | 'normal'> & Partial<Pick<NpcMesh, 'charts'>>, mood: NpcMood): FaceShift {
   const frame = buildFrame(dna.body);
-  const pulls = pullsOf(mood, new HeadShape(frame, dna.face).marks);
+  const pulls = pullsOf(mood, new HeadShape(frame, dna.face, dna.appearance).marks);
   const [vertices, position, normal]: [number[], number[], number[]] = [[], [], []];
+  const mask = softVertices(mesh.charts, mesh.position.length / 3);
   for (let i = 0; pulls.length > 0 && i < mesh.position.length; i += 3) {
+    if (mask && !mask[i / 3]) continue;
     const p = inHead(frame, mesh.position, i);
     if (!p || p[2] < -0.05) continue;
     const by = moved(pulls, p);
@@ -130,3 +148,33 @@ export function moodShift(dna: NpcDna, mesh: Pick<NpcMesh, 'position' | 'normal'
 
 /** Which side of somebody a mark such as `patchLeft` is on. */
 export const sideOf = (mark: string): 1 | -1 | 0 => (mark.endsWith('Left') || mark === 'left' ? signOf('Left') : mark.endsWith('Right') || mark === 'right' ? signOf('Right') : 0);
+
+/** Inverse lid rotation leaves the two rims coincident after skinning. */
+export function closureShift(dna: NpcDna, mesh: NpcMesh): FaceShift {
+  const vertices: number[] = [], position: number[] = [], normal: number[] = [];
+  const lids = mesh.charts.filter(c => c.role === 'lid');
+  if (mesh.level === 'near' && dna.appearance && lids.length === 4) {
+    const { frame } = resolveHeadLandmarks(dna);
+    const inverse = axisAngle([1, 0, 0], -art.face.lidArc);
+    const xyz = (list: Float32Array, id: number): Vec3 => [list[id*3]!, list[id*3+1]!, list[id*3+2]!];
+    for (const [i, side] of ['Left', 'Right'].entries()) {
+      const top = lids[i*2]!, bottom = lids[i*2+1]!;
+      const pivot = jointOf(frame, side + 'Lid');
+      const width = top.columns! + 1;
+      for (let col = 0; col < width; col++) {
+        const first = top.start + col;
+        const last = bottom.start + bottom.count - width + col;
+        const target = add(pivot, rotate(inverse, sub(xyz(mesh.position,last), pivot)));
+        const offset = sub(target, xyz(mesh.position,first));
+        const turn = sub(rotate(inverse, xyz(mesh.normal,last)), xyz(mesh.normal,first));
+        for (let row = 0; row < top.count / width - 1; row++) {
+          const falloff = (1 - row / (top.count / width - 1)) ** 2;
+          vertices.push(first + row * width);
+          position.push(...scale(offset, falloff));
+          normal.push(...scale(turn, falloff));
+        }
+      }
+    }
+  }
+  return { vertices: Uint32Array.from(vertices), position: Float32Array.from(position), normal: Float32Array.from(normal) };
+}

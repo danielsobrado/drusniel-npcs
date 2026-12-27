@@ -90,7 +90,7 @@ export const startProject = (): Project => ({
 /** Somebody of another trade in place of the present one: the same id, so a town keeps its people. */
 export function withPreset(project: Project, id: string): Project {
   const { npcId, seedSalt, context } = project.recipe;
-  return { ...project, subject: 'person', mode: project.mode === 'plaza' ? 'person' : project.mode, recipe: normalizeNpcRecipe({ ...presetRecipe(id, npcId, context.culture), seedSalt }) };
+  return { ...project, subject: 'person', mode: project.mode === 'plaza' ? 'person' : project.mode, recipe: normalizeNpcRecipe({ ...presetRecipe(id, npcId, context.culture), revision: project.recipe.revision, seedSalt }) };
 }
 
 /** The same person in another trade: face, hair and body stay, clothes and dyes are drawn anew. */

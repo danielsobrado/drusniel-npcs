@@ -81,6 +81,7 @@ export const NPC_SHOULDERS = ['none', 'left', 'right'] as const;
 
 /** Somebody decided to the last detail: what the geometry, the material and the movements are made from. */
 export interface NpcDna {
+  readonly appearance?: import('./appearance').Appearance;
   readonly race: RaceId;
   /** Tells apart people who are otherwise alike, in the noise of cloth and skin: 0 to 1. */
   readonly seed: number;

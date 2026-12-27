@@ -51,10 +51,10 @@ export class PlazaScene {
   }
 
   /** False when a newer order overtook this one. */
-  public async show({ culture, people, animals, looks: bodies, seed }: Plaza, progress: (done: number, all: number) => void): Promise<boolean> {
+  public async show({ culture, people, animals, looks: bodies, seed }: Plaza, progress: (done: number, all: number) => void, revision: 1 | 2 = 1): Promise<boolean> {
     const order = (this.order += 1);
     const name = `${culture}-${seed}`;
-    const folk = townsfolk(name, culture, bodies).map(normalizeNpcRecipe);
+    const folk = townsfolk(name, culture, bodies).map(recipe => normalizeNpcRecipe({ ...recipe, revision }));
     const recipes: BeingRecipe[] = [...folk, ...livestock(name, culture, Math.min(MOST_BREEDS, animals)).map(normalizeCreatureRecipe)];
     let done = 0;
     const looks = await Promise.all(recipes.map(async (recipe) => {

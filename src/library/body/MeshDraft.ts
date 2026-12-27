@@ -35,7 +35,11 @@ export interface GridOptions {
 }
 
 /** A rectangle of surface in metres: what an exported texture is laid out from. */
+export type Role = 'face' | 'lip' | 'mouth' | 'teeth' | 'tusk' | 'eye' | 'lid' | 'brow' | 'beard' | 'hair' | 'headwear' | 'hood' | 'body' | 'garment' | 'hand' | 'tool' | 'shield' | 'patch' | 'repair';
+
 export interface Chart {
+  readonly role?: Role;
+  readonly columns?: number;
   readonly start: number;
   readonly count: number;
   readonly width: number;
@@ -46,6 +50,7 @@ const LEAST_SHARE = 0.004;
 
 /** A mesh in the making: surfaces are grids of any fineness, so that every level of detail is built, not reduced. */
 export class MeshDraft {
+  public role: Role = 'body';
   public readonly position: number[] = [];
   public readonly normal: number[] = [];
   public readonly uv: number[] = [];
@@ -75,7 +80,7 @@ export class MeshDraft {
       }
     }
     const { width, height } = this.unwrap(start, cols, rows);
-    this.charts.push({ start, count: wide * (rows + 1), width, height });
+    this.charts.push({ role: this.role, columns: cols, start, count: wide * (rows + 1), width, height });
     this.faces(start, cols, rows, closed, inside);
   }
 

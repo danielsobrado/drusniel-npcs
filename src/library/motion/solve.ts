@@ -1,3 +1,4 @@
+import art from '../../config/appearance.generated.json';
 import { boneIndex } from '../rig/bones';
 import { ARM_AXIS, PALM_AXIS, SIDES, signOf, type Side } from '../rig/Frame';
 import { NPC_BONES, NPC_PARENTS } from '../rig/bones';
@@ -79,7 +80,7 @@ export function solve(stance: Stance, bearing: Bearing): NpcPose {
   const eyes = turnOf(bearing.eyes);
   for (const side of SIDES) {
     world.set(`${side}Eye`, multiply(head, eyes));
-    world.set(`${side}Lid`, multiply(head, axisAngle(X, bearing.lids * 0.86 + bearing.eyes[0] * 0.5)));
+    world.set(`${side}Lid`, multiply(head, axisAngle(X, bearing.lids * art.face.lidArc + bearing.eyes[0] * 0.5 * (1 - bearing.lids))));
   }
 
   const hip: Vec3 = [stance.hip[0], stance.hip[1] - crouch * 0.42, stance.hip[2] - crouch * 0.12 - stoop * 0.05];

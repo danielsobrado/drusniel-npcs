@@ -9,10 +9,19 @@ import { FaceLayer } from './FaceLayer';
 import { npcLooks } from './material';
 
 export interface NpcAct extends Act<NpcClip> {
+  readonly speech?: readonly SpeechCue[];
   readonly speaking?: boolean | undefined;
   /** The face they make. */
   readonly mood?: { readonly name: NpcMood; readonly strength?: number | undefined } | undefined;
 }
+
+export interface SpeechCue {
+  readonly start: number;
+  readonly end: number;
+  readonly shape: 'closed' | 'open' | 'round' | 'wide' | 'contact';
+}
+
+const OPENING = { closed: 0, contact: 0.06, open: 0.92, round: 0.35, wide: 0.22 };
 
 /** A face takes this many seconds from calm to all it can be. */
 const FACE = 0.22;
@@ -35,23 +44,31 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
   }
 
   public override update(seconds: number): void {
-    this.express(seconds / FACE);
+    this.step = seconds / FACE;
     super.update(seconds);
   }
 
   public override hold(clip: NpcClip, share: number): void {
-    this.express(1);
+    this.step = 1;
     super.hold(clip, share);
   }
 
-  private express(step: number): void {
+  private step = 1;
+
+  private express(time: number): number | undefined {
     const { name = 'calm', strength = 1 } = this.act.mood ?? {};
-    this.face.toward(name, strength, step);
+    const cue = this.act.speech?.find(c => time >= c.start && time < c.end);
+    const talk = this.being.appearance && (this.act.speaking ?? this.act.clip === 'talk');
+    const cycle = talk ? Math.sin(time * 10) : 0;
+    this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : Math.max(0,-cycle)*0.42);
+    this.face.close(this.motion.closure(time, this.face.weights));
+    return cue && OPENING[cue.shape];
   }
 
   protected override poseAt(time: number, phase: number | undefined): NpcPose {
     const { clip, speed, gaze, speaking } = this.act;
     // The first pose is asked for before there is a face.
-    return this.motion.at({ clip, time, speed, gaze, speaking, phase, moods: (this.face as FaceLayer | undefined)?.weights });
+    const aperture = this.face ? this.express(time) : undefined;
+    return this.motion.at({ aperture, clip, time, speed, gaze, speaking, phase, moods: (this.face as FaceLayer | undefined)?.weights });
   }
 }

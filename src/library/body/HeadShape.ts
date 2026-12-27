@@ -1,3 +1,5 @@
+import art from '../../config/appearance.generated.json';
+import type { Appearance } from '../appearance';
 import type { FaceShape } from '../catalog';
 import type { Frame } from '../rig/Frame';
 import { carve, ellipsoid, join, paired, rod, type Field } from './fields';
@@ -20,23 +22,25 @@ export class HeadShape {
   public readonly wide: number;
   private readonly field: Field;
 
-  public constructor(public readonly frame: Frame, private readonly face: FaceShape) {
+  public constructor(public readonly frame: Frame, private readonly face: FaceShape, style?: Appearance) {
     const wide = 0.88 + face.width * 0.24;
     this.wide = wide;
+    const [long = 0, broad = 0, depth = 0, volume = 0] = style?.factors ?? [];
+    const amount = art.face.projection;
     const big = face.nose;
-    const noseTip: Vec3 = [0, -0.115 - big * 0.035, 0.375 + big * 0.11];
-    const eyeX = 0.122 * wide + face.eyes * 0.012;
+    const noseTip: Vec3 = [0, -0.115 - big * 0.035, 0.375 + big * 0.11 + depth * amount];
+    const eyeX = 0.122 * wide + face.eyes * 0.012 + (style?.spacing ?? 0);
     const mouthY = -0.292;
     const mouthHalf = 0.066 + face.mouth * 0.052;
     this.marks = { eyeX, eyeY: 0.005, eyeRadius: 0.05 + face.eyes * 0.026, mouthY, mouthHalf, noseTip };
 
-    const skull = ellipsoid([0, 0.13, -0.065], [0.312 * wide, 0.365, 0.385]);
-    const front = ellipsoid([0, -0.06, 0.07], [0.268 * wide, 0.36, 0.272]);
+    const skull = ellipsoid([0, 0.13, -0.065], [0.312 * wide, 0.365, 0.385 + long * amount]);
+    const front = ellipsoid([0, -0.06, 0.07], [0.268 * wide, 0.36 + long * 0.012, 0.272 + volume * 0.01]);
     const jaw = ellipsoid([0, -0.262, 0.05], [(0.186 + face.jaw * 0.085) * wide, 0.176 + face.jaw * 0.02, 0.245]);
     const chin = ellipsoid([0, -0.418 - face.chin * 0.02, 0.212 + face.chin * 0.06], [0.084 + face.jaw * 0.05, 0.07, 0.07]);
-    const cheek = paired(ellipsoid([0.158 * wide, -0.075, 0.2], [0.075, 0.055, 0.07 + face.cheeks * 0.035]));
+    const cheek = paired(ellipsoid([0.158 * wide + broad * 0.013, -0.075 - (style?.age ?? 0) * 0.017, 0.2], [0.075, 0.055, 0.07 + face.cheeks * 0.035]));
     const brow = ellipsoid([0, 0.085, 0.262 + face.brow * 0.05], [0.19 * wide, 0.042, 0.062]);
-    const socket = paired(ellipsoid([eyeX, 0.002, 0.4], [0.078, 0.052 + face.eyes * 0.014, 0.075]));
+    const socket = paired(ellipsoid([eyeX, 0.002, 0.4 - depth * 0.009], [0.078, 0.052 + face.eyes * 0.014, 0.075]));
     const bridge = rod([0, 0.04, 0.312 + big * 0.012], [noseTip[0], noseTip[1], noseTip[2] - 0.03], 0.024, 0.031 + face.noseWidth * 0.022);
     const ball = ellipsoid([0, noseTip[1], noseTip[2] - 0.032], [0.032 + face.noseWidth * 0.024, 0.031, 0.036]);
     // Slants the underside of the nose, which a face seen from its middle could not show as an overhang.
@@ -48,12 +52,14 @@ export class HeadShape {
     const lower = ellipsoid([0, mouthY - full * 1.15, 0.311], [mouthHalf * 0.84, full * 1.2, 0.027 + full * 0.5]);
     const slit = ellipsoid([0, mouthY, 0.374], [mouthHalf * 1.02, 0.004, 0.038]);
     const ditch = ellipsoid([0, mouthY + 0.05, 0.362], [0.011, 0.02, 0.026]);
+    const nostrils = paired(ellipsoid([0.025 + face.noseWidth * 0.022, noseTip[1] - 0.024, noseTip[2] - 0.048], [0.014, 0.018, 0.024]));
     const melt: readonly (readonly [Field, number])[] = [[front, 0.09], [jaw, 0.08], [chin, 0.1], [cheek, 0.085], [brow, 0.06], [muzzle, 0.1]];
     const details: readonly (readonly [Field, number])[] = [[bridge, 0.04], [ball, 0.02], [base, 0.025], [wing, 0.02], [upper, 0.014], [lower, 0.014]];
     this.field = (p) => {
       const d = carve(melt.reduce((sum, [part, k]) => join(sum, part(p), k), skull(p)), socket(p), 0.055);
       if (p[2] < 0.15) return d;
-      return carve(carve(details.reduce((sum, [part, k]) => join(sum, part(p), k), d), slit(p), 0.012), ditch(p), 0.03);
+      const skin = carve(carve(details.reduce((sum, [part, k]) => join(sum, part(p), k), d), slit(p), 0.012), ditch(p), 0.03);
+      return style ? carve(skin, nostrils(p), 0.006) : skin;
     };
   }
 
