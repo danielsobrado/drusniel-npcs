@@ -5,16 +5,21 @@ import { sheet, type Weights, type Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
 import { SIDES } from '../rig/Frame';
 import { add, lerp, smooth, type Vec3 } from '../vec';
+import art from '../../config/appearance.generated.json';
+import { mend } from './tailoring';
 import { Cover, band, drawCover } from './Cover';
 import { lump, rod, strap } from './shapes';
 
 /** A flat piece of cloth that lies on the trunk between two angles, from one height to another. */
 function panel(figure: Figure, cover: Cover, zone: Zone, middle: number, half: (t: number) => number, from: number, to: number, lift = 0.008): void {
   sheet(figure.draft, { zone, cols: figure.count(14, 4), rows: figure.count(22, 5) }, (u, v, out) => {
-    const y = lerp(from, to, v);
+    const style = figure.dna.appearance;
+    const hem = style ? art.cloth.hemBias * (style.bias * (2*u-1) + Math.abs(2*u-1)**6) : 0;
+    const y = lerp(from+hem*figure.frame.wide, to, v);
     const angle = middle + (u - 0.5) * 2 * half(v);
     // Cloth hangs from what is widest above it.
-    const p = cover.at(y, angle, (lift + out * 0.004) * figure.frame.wide);
+    const tuck = style && figure.dna.wear.waist !== 'none' ? 0.003 * Math.exp(-(((y-cover.y(0.23))/0.048)**2)) : 0;
+    const p = cover.onSurface(y, angle, (lift - tuck + out * 0.004) * figure.frame.wide);
     const rim = v < 0.06 || u < 0.09 || u > 0.91;
     return { p, w: cover.weights(y, angle), shade: 0.97, edge: rim ? 1 : 0 };
   });
@@ -127,6 +132,7 @@ const OVERS: Readonly<Record<NpcWear['over'], (figure: Figure, cover: Cover) => 
     const smith = figure.dna.manner.work === 'hammer';
     const zone = smith ? 'leather' : 'linen';
     panel(figure, cover, zone, 0, (t) => lerp(0.95, 0.52, smooth(0.42, 0.62, t)), cover.below(Math.min(0.55, cover.cut.hem + 0.12)), cover.y(0.74), 0.012);
+    mend(figure, cover, 0.016, cover.y(0.024));
     for (const sign of [1, -1]) strap(figure, cover, zone, [[0.42 * sign, 0.74], [0.75 * sign, 0.86], [1.4 * sign, 0.955], [2.3 * sign, 0.93], [2.9 * sign, 0.8]], 0.028);
     band(figure, cover, zone, cover.y(0.27), 0.03 * figure.frame.tall, 0.016 * figure.frame.wide);
   },
@@ -144,8 +150,10 @@ const WAISTS: Readonly<Record<NpcWear['waist'], (figure: Figure, cover: Cover) =
   belt: (figure, cover) => {
     const k = figure.frame.wide;
     const y = cover.y(0.23);
-    band(figure, cover, 'leather', y, 0.042 * figure.frame.tall, 0.009 * k);
-    if (!figure.far) lump(figure, { zone: 'metal', c: cover.at(y, 0, 0.013 * k), half: [0.027 * k, 0.025 * k, 0.007 * k], w: cover.weights(y, 0), cols: 14, rows: 3 });
+    const style = figure.dna.appearance;
+    const width = style ? 0.018 + art.cuts[style.culture][3]! * 0.8 : 0.042;
+    band(figure, cover, 'leather', y, width * figure.frame.tall, 0.009 * k);
+    if (!figure.far) lump(figure, { zone: 'metal', c: cover.at(y, 0, 0.013 * k + cover.restraint(0)), half: [0.027 * k, 0.025 * k, 0.007 * k], w: cover.weights(y, 0), cols: 14, rows: 3 });
   },
   sash: (figure, cover) => {
     const y = cover.y(0.24);

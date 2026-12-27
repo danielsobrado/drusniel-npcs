@@ -70,10 +70,11 @@ export function armTube(figure: Figure, side: Side, { zone, from, to, lift, caps
     const s = place(v);
     const r = radius(s) + lift(s);
     // The calf of the arm sits a little behind, the biceps a little before.
+    const extensor = figure.dna.appearance ? 0.007 * frame.wide * Math.exp(-(((s-0.66)/0.14)**2)) : 0;
     const bulge = 0.006 * frame.wide * Math.sin(clamp(s / ARM.upper) * Math.PI);
     const c = along(start, axis, frame.armLength * s);
     const inner = smooth(0.02, 0.2, s) * smooth(0.5, 0.2, s);
-    return { c: [c[0], c[1], c[2] + bulge], front: r, side: r * lerp(1, 0.94, smooth(0.6, 1, s)), w: armWeights(side, s), shade: 1 - inner * 0.12, edge: edge?.(s) ?? 0, flush: detail };
+    return { c: [c[0], c[1], c[2] + bulge - extensor], front: r + extensor*0.42, side: r * lerp(1, 0.94, smooth(0.6, 1, s)), w: armWeights(side, s), shade: 1 - inner * 0.12, edge: edge?.(s) ?? 0, flush: detail };
   });
 }
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, dFdx, dFdy, float, normalize, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, varying, dFdx, dFdy, float, normalize, uniform, vec3, vec4 } from 'three/tsl';
 import type { BeingDna } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
 import { packAtlas } from './atlas';
@@ -35,11 +35,14 @@ function canvasOf(pixels: Uint8ClampedArray<ArrayBuffer>, size: number): HTMLCan
 
 /** Paints what the material would show onto pictures: the same nodes, drawn flat instead of on the body. */
 export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna, mesh: NpcMesh, size: number, { finish = (picture) => Promise.resolve(finishPicture(picture)), signal }: BakeOptions = {}): Promise<BakedLook> {
-  const { scale, corners } = packAtlas(mesh.charts, size);
+  const { scales, corners } = packAtlas(mesh.charts, size, !!mesh.detail);
+  const density = new Float32Array(mesh.position.length / 3);
   const flat = new Float32Array((mesh.position.length / 3) * 3);
   const uv = new Float32Array((mesh.position.length / 3) * 2);
   mesh.charts.forEach(({ start, count }, i) => {
     const [x, y] = corners[i]!;
+    const scale = scales[i]!;
+    density.fill(scale, start, start + count);
     for (let v = start; v < start + count; v += 1) {
       const [u, w] = [(x + mesh.uv[v * 2]! * scale) / size, (y + mesh.uv[v * 2 + 1]! * scale) / size];
       uv.set([u, w], v * 2);
@@ -48,10 +51,12 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
   });
   const geometry = createNpcGeometry(mesh);
   geometry.setAttribute('npcFlat', new THREE.BufferAttribute(flat, 3));
+  geometry.setAttribute('npcDensity', new THREE.BufferAttribute(density, 1));
+  const slopeScale = (varying(attribute('npcDensity', 'float')) as Any).negate();
   const row = npcLooks().take(dna);
   const surface = npcSurface(npcLooks().texture, uniform(row));
   const encode = (value: Any): Any => value.max(0).pow(1 / 2.2);
-  const slope = vec3((dFdx(surface.height) as Any).mul(-scale), (dFdy(surface.height) as Any).mul(-scale), float(1));
+  const slope = vec3((dFdx(surface.height) as Any).mul(slopeScale), (dFdy(surface.height) as Any).mul(slopeScale), float(1));
   const passes: readonly Any[] = [
     vec4(encode(surface.color.add(surface.emissive.mul(0.4))), 1),
     vec4(1, surface.roughness, surface.metalness, 1),

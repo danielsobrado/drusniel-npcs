@@ -4,6 +4,7 @@ import { armTube } from '../body/limbs';
 import type { Zone } from '../body/MeshDraft';
 import { SIDES, jointOf, signOf, type Side } from '../rig/Frame';
 import { lerp, smooth } from '../vec';
+import { tailored } from './tailoring';
 import { Cover, drawCover, type Cut } from './Cover';
 
 interface Sleeve {
@@ -92,7 +93,7 @@ export function buildTop(figure: Figure): { cover: Cover; bareArm: number } {
   const top = TOPS[wear.top];
   const belted = wear.waist !== 'none' && top.cut.zone !== 'metal';
   const rolls = (sleeve: Sleeve): Sleeve => (sleeve.zone === 'linen' && (manner.work === 'hammer' || manner.work === 'tend' || wear.over === 'apron') ? { ...sleeve, to: ROLLED } : sleeve);
-  const cover = new Cover(figure, top.cut, belted);
+  const cover = new Cover(figure, tailored(figure, top.cut), belted);
   drawCover(figure, cover);
   const reach = rolls(top.sleeve);
   let bareArm = reach.to;

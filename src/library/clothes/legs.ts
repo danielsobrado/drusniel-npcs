@@ -19,17 +19,18 @@ function foot(figure: Figure, side: Side, zone: Zone, thick: number, sole: boole
   const ankle = jointOf(frame, `${side}Foot`);
   const l = frame.footLength;
   const outward = signOf(side) * 0.09;
+  const roll = (v: number) => figure.dna.appearance && sole ? l*0.042*smooth(0.74,1,v)**2 : 0;
   const low = sole ? 0.014 : 0.002;
   const at = (v: number): number => (v - 0.27) * l * (1 + thick * 2);
   tube(draft, { zone, cols: figure.count(18, 6), rows: figure.count(16, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
     const [half = 0, tall = 0] = FOOT(v);
     const top = Math.min(tall * l, frame.ankle * 1.25) + thick;
-    return { c: [ankle[0] + outward * at(v), low + top / 2, at(v)], front: top / 2, side: half * l * 0.82 + thick, square: 2.7, w: footWeights(side, v), shade: 0.92 };
+    return { c: [ankle[0] + outward * at(v), low + top / 2 + roll(v), at(v)], front: top / 2, side: half * l * 0.82 + thick, square: 2.7, w: footWeights(side, v), shade: 0.92 };
   });
   if (sole && !figure.far) {
     tube(draft, { zone: 'dark', cols: figure.count(14, 6), rows: figure.count(10, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
       const [half = 0] = FOOT(v);
-      return { c: [ankle[0] + outward * at(v), 0.0085, at(v)], front: 0.0085, side: half * l * 0.84 + thick + 0.002, square: 4, w: footWeights(side, v), shade: 0.8 };
+      return { c: [ankle[0] + outward * at(v), 0.0085 + roll(v), at(v)], front: 0.0085, side: half * l * 0.84 + thick + 0.002, square: 4, w: footWeights(side, v), shade: 0.8 };
     });
   }
   if (!sole && zone === 'skin' && figure.near) {

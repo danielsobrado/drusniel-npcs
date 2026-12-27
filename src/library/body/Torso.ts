@@ -69,7 +69,8 @@ export class Torso {
     const { muscle, feminine } = this.dna.body;
     const pectoral = 0.012 * this.frame.wide * muscle * (1 - feminine * 0.7) * Math.exp(-(((off - 0.55) / 0.35) ** 2)) * smooth(0.64, 0.71, share) * (1 - smooth(0.78, 0.88, share));
     const blade = 0.007 * this.frame.wide * Math.exp(-(((off - 2.55) / 0.35) ** 2)) * Math.exp(-(((share - 0.76) / 0.1) ** 2));
-    return bust + belly + pectoral + blade;
+    const clavicle = this.dna.appearance ? 0.005*this.frame.wide * Math.exp(-(((share - 0.895 + 0.024*Math.sin(off*3))/0.029)**2)) * smooth(1.48,0.9,off) : 0;
+    return bust + belly + pectoral + blade + clavicle;
   }
 
   /** A point of the trunk, `lift` metres off it. */

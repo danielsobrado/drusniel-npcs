@@ -1,6 +1,6 @@
 import type { Figure } from '../body/Figure';
 import { tube, type Weights, type Zone } from '../body/MeshDraft';
-import { add, along, clamp, cross, mix3, normalize, scale, type Vec3 } from '../vec';
+import { add, along, clamp, cross, mix3, normalize, scale, smooth, type Vec3 } from '../vec';
 import type { Cover } from './Cover';
 
 export interface LumpOptions {
@@ -60,7 +60,7 @@ export function strap(figure: Figure, cover: Cover, zone: Zone, places: readonly
   };
   const middle = (v: number, lift: number): Vec3 => {
     const [angle, share] = place(v);
-    return cover.at(cover.y(share), angle, lift);
+    return cover.onSurface(cover.y(share), angle, lift + cover.restraint(angle)*smooth(0.96,0.8,share));
   };
   figure.draft.grid({ zone, cols: steps, rows: 3 }, (u, v) => {
     const c = middle(u, 0.009);

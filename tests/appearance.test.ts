@@ -44,3 +44,29 @@ it.each(['depth-warden','matron','border-pikeman','smith'])('%s has rigid eyes a
     expect(length(sub(q,xyz(mesh.position,b!.start+b!.count-1-b!.columns!+i)))).toBeLessThan(0.0002);
   }
 });
+
+it('keeps detailed parts transferable and prioritizes portrait charts', async () => {
+  const { packAtlas } = await import('../src/library/three/atlas');
+  const { npcTransferables } = await import('../src/library/npcMessages');
+  const mesh = buildNpcMesh(resolveNpc(fixture('smith')));
+  const pack = packAtlas(mesh.charts,2048,true);
+  expect(pack.scales[0]).toBeGreaterThan(packAtlas(mesh.charts,2048).scale*1.24);
+  expect(mesh.detail?.length).toBe(mesh.traits.length);
+  expect(npcTransferables({ meshes:[mesh], motion:null }).includes(mesh.detail!.buffer as ArrayBuffer)).toBe(true);
+});
+
+it('fits detailed trades into existing level budgets', async () => {
+  const { TRADES, rankOf, QUALITY_TESTS } = await import('./fixtures');
+  for (const level of ['near','middle','far'] as const) {
+    const counts = TRADES.map(({id}) => {
+      const dna = resolveNpc(fixture(id));
+      const mesh = buildNpcMesh(dna,level);
+      const { joints,rig } = skeletonOf(dna);
+      expect(checkRig(mesh,joints,rig),id).toEqual([]);
+      return mesh.index.length / 3;
+    });
+    const limits = QUALITY_TESTS.budgets.trade[level];
+    expect.soft(rankOf(counts,0.95),level+' p95').toBeLessThanOrEqual(limits.p95);
+    expect.soft(Math.max(...counts),level+' maximum').toBeLessThanOrEqual(limits.most);
+  }
+}, 180000);

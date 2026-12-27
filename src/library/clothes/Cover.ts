@@ -1,7 +1,9 @@
 import type { Figure } from '../body/Figure';
 import { legRadius } from '../body/limbs';
 import { ringPoint, type Ring, type Weights, type Zone } from '../body/MeshDraft';
-import { lerp, smooth, type Vec3 } from '../vec';
+import art from '../../config/appearance.generated.json';
+import { foldField } from './tailoring';
+import { along, cross, normalize, sub, lerp, smooth, type Vec3 } from '../vec';
 
 /** How the garment on the trunk is cut. */
 export interface Cut {
@@ -29,10 +31,12 @@ const WAIST = 0.24;
 
 /** The outermost thing on the trunk. Belts, aprons, straps and cloaks lie on it. */
 export class Cover {
+  private readonly drape?: ReturnType<typeof foldField>;
   private readonly leg: (v: number) => number;
   private readonly seed: number;
 
   public constructor(private readonly figure: Figure, public readonly cut: Cut, private readonly belted: boolean) {
+    if (figure.dna.appearance && cut.folds > 0) this.drape = foldField(figure, cut, belted);
     this.leg = legRadius(figure);
     this.seed = figure.dna.seed * 23;
   }
@@ -70,6 +74,10 @@ export class Cover {
   }
 
   private fold(y: number, angle: number): number {
+    if (this.drape) {
+      const quilting = this.cut.ridges && !this.figure.far ? 0.003 * this.figure.frame.wide * Math.abs(Math.sin(angle * this.cut.ridges / 2)) : 0;
+      return this.drape(y, angle) + quilting;
+    }
     if (this.figure.far) return 0;
     const depth = this.depth(y);
     const { folds, ridges } = this.cut;
@@ -86,6 +94,23 @@ export class Cover {
     const swell = this.figure.torso.swell(angle, Math.max(0.02, this.figure.torso.share(y)));
     const [forward, side] = ringPoint(ring, angle, swell + this.fold(y, angle));
     return [side, y, ring.c[2] + forward];
+  }
+
+  public onSurface(y: number, angle: number, lift: number): Vec3 {
+    if (!this.figure.dna.appearance) return this.at(y,angle,lift);
+    const point = this.at(y,angle);
+    const tangent = sub(this.at(y,angle+0.02),this.at(y,angle-0.02));
+    const rise = sub(this.at(y+0.003,angle),this.at(y-0.003,angle));
+    const normal = normalize(cross(tangent,rise));
+    return along(point,normal,lift);
+  }
+
+  public restraint(angle: number): number {
+    const { wear, appearance } = this.figure.dna;
+    if (!appearance) return 0;
+    const front = Math.cos(angle);
+    const panel = wear.over === 'tabard' ? Math.abs(front) : wear.over === 'apron' ? front : 0;
+    return smooth(0.5,0.72,panel)*0.014*this.figure.frame.wide;
   }
 
   public weights(y: number, angle: number): Weights {
@@ -128,7 +153,10 @@ export function drawCover(figure: Figure, cover: Cover, from?: number): void {
     const inside = row < turned ? FOLD[row] : row > last - turned ? FOLD[last - row] : undefined;
     // Rows gather at the shoulders, where the body turns most.
     const t = 1 - (1 - Math.min(1, Math.max(0, (row - turned) / rows))) ** 1.4;
-    const y = lerp(bottom, cover.collar(angle), t);
+    const style = figure.dna.appearance;
+    const shift = !from && style && cut.hem > 0 ? art.cloth.hemBias * wide *
+      (style.bias*Math.sin(angle) + 0.5*Math.cos(angle) + 1.4*Math.abs(Math.sin(angle))**18) : 0;
+    const y = lerp(bottom + shift, cover.collar(angle), t);
     const rim = Math.min(row - turned, last - turned - row) < (figure.near ? 2 : 1);
     const seam = cut.open === true && Math.abs(Math.sin(angle / 2)) < 0.05;
     return {
@@ -151,7 +179,7 @@ export function band(figure: Figure, cover: Cover, zone: Zone, middle: number, t
     const out = Math.max(...[0, 0.5, 1].map((k) => Math.hypot(...flat(cover.at(middle + (k - 0.5) * tall, angle)))));
     const p = cover.at(y, angle);
     const now = Math.hypot(...flat(p)) || 1;
-    const k = (out + (inner ? -0.004 : lift)) / now;
+    const k = (out + cover.restraint(angle) + (inner ? -0.004 : lift)) / now;
     return { p: [p[0] * k, y, p[2] * k], w: cover.weights(middle, angle), shade: inner ? 0.4 : 0.95, edge };
   });
 }

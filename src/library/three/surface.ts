@@ -1,5 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, sign, sin, smoothstep, step, texture, textureLoad, uv, varying, vec2, vec3 } from 'three/tsl';
+import art from '../../config/appearance.generated.json';
+import { SURFACE } from '../body/detail';
 import { ZONE, type Zone } from '../body/MeshDraft';
 import { LOOK_AGE, LOOK_MARKS } from '../look';
 import { hideSurface } from './hideSurface';
@@ -23,6 +25,9 @@ export interface Surface {
 export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const at = uv() as Any;
   const traits = varying(attribute('traits', 'vec4')) as Any;
+  const detail = varying(attribute('npcDetail', 'vec4')) as Any;
+  const kindOf = (value: number): Any => step(abs(detail.x.mul(255).sub(value)), 0.5);
+  const woodFace = kindOf(SURFACE.wood).mul(detail.w);
   const zone = floor(traits.x.add(0.5));
   const [shade, flush, edge] = [traits.y, traits.z, traits.w];
   const is = (id: Zone): Any => step(abs(zone.sub(ZONE[id])), 0.5);
@@ -42,18 +47,19 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const skin = is('skin');
   const hair = is('hair');
   const linen = is('linen');
-  const dyed = max(is('main'), is('second'));
+  const dyed = max(is('main'), is('second')).mul(float(1).sub(woodFace));
   const cloth = max(max(dyed, linen), is('trim'));
   const leather = is('leather');
   const metal = is('metal');
   const mail = metal.mul(step(0.5, flush));
-  const wood = is('wood');
+  const wood = max(is('wood'), woodFace);
   const straw = is('straw');
   const eye = max(is('eye'), max(is('iris'), is('dark')));
 
   // Detail goes once a pixel is as large as it.
   const pixel = max(fwidth(at.x), fwidth(at.y));
-  const seen = (size: number): Any => smoothstep(size * 0.6, size * 0.16, pixel);
+  const inv = (high: Any, low: Any, x: Any): Any => float(1).sub(smoothstep(low, high, x));
+  const seen = (size: number): Any => smoothstep(1.5, 3, float(size).div(max(pixel, 0.000001)));
 
   // Woven patterns in the second dye.
   const period = marks.w.mul(0.085);
@@ -61,25 +67,25 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const kind = marks.z;
   const chosen = (index: number): Any => step(abs(kind.sub(index)), 0.5);
   const soft = clamp(pixel.div(period).mul(1.5), 0.02, 0.5);
-  const bar = (value: Any, width: number): Any => smoothstep(soft, soft.negate(), abs(fract(value).sub(0.5)).sub(width));
+  const bar = (value: Any, width: number): Any => inv(soft, soft.negate(), abs(fract(value).sub(0.5)).sub(width));
   const stripe = max(bar(p.x, 0.14), bar(p.x.add(0.32), 0.03).mul(0.7));
   const check = bar(p.x, 0.17).add(bar(p.y, 0.17)).mul(0.5);
   const d = abs(fract(p).sub(0.5)) as Any;
-  const diamond = max(smoothstep(soft, soft.negate(), abs(d.x.add(d.y).sub(0.36)).sub(0.035)), smoothstep(soft, soft.negate(), d.x.add(d.y).sub(0.12)));
+  const diamond = max(inv(soft, soft.negate(), abs(d.x.add(d.y).sub(0.36)).sub(0.035)), inv(soft, soft.negate(), d.x.add(d.y).sub(0.12)));
   const half = p.add(vec2(floor(p.y).mul(0.5), 0));
   const cell = fract(half).sub(0.5) as Any;
-  const leaf = smoothstep(soft, soft.negate(), abs(cell.x.add(cell.y.mul(0.35))).sub(max(float(0.075).sub(cell.y.mul(cell.y).mul(0.55)), -0.2)));
+  const leaf = inv(soft, soft.negate(), abs(cell.x.add(cell.y.mul(0.35))).sub(max(float(0.075).sub(cell.y.mul(cell.y).mul(0.55)), -0.2)));
   const figured = stripe.mul(chosen(1)).add(check.mul(chosen(2))).add(diamond.mul(chosen(3))).add(leaf.mul(chosen(4)).mul(0.9));
-  const pattern = figured.mul(is('main')).mul(smoothstep(0.7, 0.35, pixel.div(period)));
+  const pattern = figured.mul(is('main')).mul(inv(0.7, 0.35, pixel.div(period)));
 
   const trimmed = smoothstep(0.42, 0.58, edge).mul(dyed);
   const stitch = mix(1, step(0.5, fract(at.x.div(0.016))).mul(0.24).add(0.8), seen(0.016).mul(trimmed));
-  const base = mix(mix(own.rgb, texel(ZONE.second).rgb, pattern.mul(0.8)), texel(ZONE.trim).rgb, trimmed).mul(stitch);
+  const base = mix(mix(own.rgb, texel(ZONE.second).rgb, pattern.mul(0.8).mul(float(1).sub(woodFace))), texel(ZONE.trim).rgb, trimmed).mul(stitch);
 
   // Skin: blood, freckles, scars and the unevenness of age.
   const blood = base.mul(vec3(1.02, 0.6, 0.58));
   const mottled = mix(base, blood, clamp(flush.mul(0.72).add(middle.r.sub(0.5).mul(0.22)), 0, 1)).mul(middle.r.sub(0.5).mul(mix(0.08, 0.24, wrinkles)).add(1));
-  const spots = smoothstep(0.24, 0.1, read(9).g).mul(smoothstep(0.42, 0.62, broad.r)).mul(marks.x).mul(0.5);
+  const spots = inv(0.24, 0.1, read(9).g).mul(smoothstep(0.42, 0.62, broad.r)).mul(marks.x).mul(0.5);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
   const flesh = mix(mottled.mul(mix(vec3(1), vec3(0.62, 0.48, 0.42), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
   const strand = strands.b;
@@ -94,7 +100,7 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const hide = base.mul(middle.r.mul(0.5).add(0.76)).mul(mix(1, 1.4, smoothstep(0.55, 0.8, wear.mul(0.5).add(fine.r.mul(0.6)))));
   const ring = 0.0125;
   const link = length(fract(vec2(at.x.div(ring), at.y.div(ring).add(floor(at.x.div(ring)).mul(0.5)))).sub(0.5));
-  const links = smoothstep(0.16, 0.3, link).mul(smoothstep(0.5, 0.36, link));
+  const links = smoothstep(0.16, 0.3, link).mul(inv(0.5, 0.36, link));
   const dents = smoothstep(0.58, 0.75, middle.r.add(wear.mul(0.22)));
   const steel = base.mul(mix(mix(1.05, links.mul(1.05).add(0.32), mail.mul(seen(ring * 1.6))), 0.62, mail.mul(float(1).sub(seen(ring * 1.6))).mul(0.45))).mul(mix(vec3(1), vec3(0.62, 0.45, 0.34), dents.mul(wear).mul(0.8)));
   const timber = base.mul(texture(noise, vec2(at.x.mul(4), at.y.mul(0.8)).add(shift)).b.mul(0.8).add(0.6));
@@ -110,21 +116,39 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
 
   const pick = (...rows: readonly (readonly [Any, Any])[]): Any => rows.reduce((sum, [share, value]) => sum.add(value.mul(share)), vec3(0) as Any);
   const rest = float(1).sub(max(max(max(skin, hair), max(cloth, leather)), max(max(metal, wood), max(straw, beast))));
-  const plain = pick([skin, flesh], [hair, locks], [cloth, woven], [leather, hide], [metal, steel], [wood, timber], [straw, plaited], [fur, coat.fur.color], [scales, coat.scale.color], [membrane, coat.membrane.color], [horn, coat.horn.color], [rest, base]);
+  const raw = pick([skin, flesh], [hair, locks], [cloth, woven], [leather, hide], [metal, steel], [wood, timber], [straw, plaited], [fur, coat.fur.color], [scales, coat.scale.color], [membrane, coat.membrane.color], [horn, coat.horn.color], [rest, base]);
+
+  const fabric = max(kindOf(SURFACE.cloth), kindOf(SURFACE.leather));
+  const polished = max(kindOf(SURFACE.wood), kindOf(SURFACE.metal)).mul(detail.y);
+  const skinOil = kindOf(SURFACE.skin).mul(detail.y);
+  const lidShade = kindOf(SURFACE.skin).mul(detail.z);
+  const grey = kindOf(SURFACE.hair).mul(detail.y).mul(detail.w.add(0.5));
+  const rim = smoothstep(0.7, 1, detail.z);
+  const fibres = sin(detail.y.mul(2*Math.PI*art.face.irisRays).add(middle.g.mul(3))).mul(0.24).mul(seen(0.001));
+  const iris = kindOf(SURFACE.iris).mul(fibres.add(0.25).sub(rim.mul(0.72)));
+  const border = sin(at.x.mul(2*Math.PI).div(max(0.01, detail.w.mul(0.2))));
+  const accent = kindOf(SURFACE.cloth).mul(edge).mul(border).mul(0.21).mul(seen(0.026));
+  const ageLines = kindOf(SURFACE.skin).mul(detail.w).mul(seen(0.014));
+  const tarnish = kindOf(SURFACE.metal).mul(dents).mul(wear).mul(float(1).sub(detail.z));
+  const use = fabric.mul(detail.y).mul(middle.b.mul(0.35).add(0.42));
+  const dyedSurface = mix(raw, vec3(0.33,0.31,0.27), kindOf(SURFACE.repair).mul(0.26));
+  const plain = mix(dyedSurface, vec3(0.5,0.46,0.4), grey)
+    .mul(iris.add(1).add(accent).sub(use).sub(lidShade.mul(0.14)))
+    .add(fabric.mul(detail.z).mul(fine.r).mul(0.12));
 
   // Mud from the ground up, and dirt in every fold.
   const clean = max(eye, is('glow'));
   const height = positionGeometry.y as Any;
-  const splash = smoothstep(mud.mul(0.55).add(0.03), 0, height.add(middle.r.sub(0.5).mul(0.22)).add(broad.g.mul(0.05))).mul(smoothstep(0, 0.12, mud)).mul(0.85);
+  const splash = inv(mud.mul(0.55).add(0.03), 0, height.add(middle.r.sub(0.5).mul(0.22)).add(broad.g.mul(0.05))).mul(smoothstep(0, 0.12, mud)).mul(0.85);
   const grime = float(1).sub(shade).mul(smoothstep(0, 0.6, mud)).mul(0.35);
   const muddy = mix(plain, vec3(0.115, 0.078, 0.047).mul(broad.r.add(0.5)), clamp(splash.add(grime), 0, 0.9).mul(float(1).sub(clean)));
   const color = muddy.mul(mix(1, shade, 0.86));
 
   const lines = abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2);
-  const creased = smoothstep(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00026);
+  const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00026);
   const relief = pick(
-    [skin, vec3(creased.add(fine.a.mul(0.00022)).add(cut.mul(0.0009)))],
-    [hair, vec3(strand.mul(0.0036).mul(seen(0.04)))],
+    [skin, vec3(creased.mul(ageLines.mul(2).add(1)).add(fine.a.mul(0.00022)).add(cut.mul(0.0009)))],
+    [hair, vec3(strand.mul(mix(0.0036,0.0011,kindOf(SURFACE.hair))).mul(seen(0.04)))],
     [cloth, vec3(weave.mul(0.00032).mul(seen(threads)).add(fine.r.mul(0.0012)).add(trimmed.mul(0.0012)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],
@@ -132,10 +156,12 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
     [straw, vec3(braid.mul(0.0022).mul(seen(0.03)))],
     [fur, vec3(coat.fur.height)], [scales, vec3(coat.scale.height)], [membrane, vec3(coat.membrane.height)], [horn, vec3(coat.horn.height)]
   ).x;
-  const roughness = clamp(own.a.add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
+  const gloss = skinOil.mul(0.17).add(polished.mul(0.23)).add(kindOf(SURFACE.metal).mul(detail.z).mul(0.12));
+  const micro = mail.mul(float(1).sub(seen(ring))).mul(0.16);
+  const roughness = clamp(own.a.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
   return {
     color, roughness, height: relief,
-    metalness: metal.mul(0.86).mul(float(1).sub(splash)),
+    metalness: metal.mul(0.86).mul(float(1).sub(splash)).mul(float(1).sub(tarnish)),
     emissive: own.rgb.mul(is('glow')).mul(2.6),
     nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25)).add(fur.mul(0.9))
   };

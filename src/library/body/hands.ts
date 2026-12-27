@@ -23,7 +23,7 @@ export function buildHands(figure: Figure, zone: Zone, thick = 1): void {
       const [wide = 0, deep = 0] = blade(down);
       const close = mitten ? 1 - smooth(0.6, 1, down) * 0.55 : 1;
       const wristShare = smooth(0.02, -0.1, down);
-      return { c: at(down, 0.005, mitten ? smooth(0.5, 1, down) * 0.12 : 0), front: wide * h * thick * close, side: deep * h * 0.62 * thick * lean * close, square: 2.6, w: [[`${side}Hand`, 1 - wristShare * 0.6], [`${side}ForeArmTwist`, wristShare * 0.6]], shade: 0.95 };
+      return { c: at(down, 0.005, mitten ? smooth(0.5, 1, down) * 0.12 : 0), front: wide * h * thick * close, side: (deep + (figure.dna.appearance ? 0.024*Math.exp(-(((v-0.37)/0.21)**2)) : 0)) * h * 0.62 * thick * lean * close, square: 2.6, w: [[`${side}Hand`, 1 - wristShare * 0.6], [`${side}ForeArmTwist`, wristShare * 0.6]], shade: 0.95 };
     });
     if (figure.far) continue;
     const thumb1 = jointOf(frame, `${side}HandThumb1`);
@@ -41,7 +41,7 @@ export function buildHands(figure: Figure, zone: Zone, thick = 1): void {
       const first = jointOf(frame, `${side}Hand${name}1`);
       const second = jointOf(frame, `${side}Hand${name}2`);
       const end = along(second, axis, 0.235 * long * h);
-      tube(draft, { zone, cols: 9, rows: 10, facing: palm, caps: ['open', 'round'], swell: (_, v) => 0.006 * h * Math.exp(-(((v - 0.53) / 0.08) ** 2)) }, (v) => {
+      tube(draft, { zone, cols: 9, rows: 10, facing: palm, caps: ['open', 'round'], swell: (_, v) => (figure.dna.appearance ? 0.011 : 0.006) * h * Math.exp(-(((v - 0.53) / 0.08) ** 2)) }, (v) => {
         const c = v < 0.5 ? mix3(along(first, axis, -0.1 * h), second, v / 0.5) : mix3(second, end, (v - 0.5) / 0.5);
         const r = lerp(0.056, 0.042, v) * (name === 'Pinky' ? 0.86 : 1) * h * thick * lean;
         const [a, b] = [smooth(0.06, 0.26, v), smooth(0.42, 0.6, v)];

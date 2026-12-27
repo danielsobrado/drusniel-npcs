@@ -19,6 +19,10 @@ class Held {
     this.k = (figure.frame.tall + figure.dna.body.hands * figure.frame.tall) / 2;
   }
 
+  public board(): void {
+    this.figure.draft.role = 'shield';
+  }
+
   public get plain(): boolean {
     return this.figure.far;
   }
@@ -103,6 +107,7 @@ const LEFT: Readonly<Record<NpcWear['left'], (held: Held) => void>> = {
   },
   shield: (held) => {
     // On the outer side of the forearm: a round board with a boss.
+    held.board();
     const out: Vec3 = [1, 0.05, 0.12];
     const c: Vec3 = [0.055, 0.0, -0.1];
     held.lump({ zone: 'main', c, up: out, facing: [0, 1, 0], half: [0.285, 0.011, 0.285], square: 2, cols: 32, rows: 1, ends: 'flat', edge: 0 });

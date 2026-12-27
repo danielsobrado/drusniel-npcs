@@ -53,6 +53,7 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
     npc.mesh.material = material;
     npc.mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(baked.uv, 2));
     npc.mesh.geometry.deleteAttribute('traits');
+    npc.mesh.geometry.deleteAttribute('npcDetail');
     if (moods && level !== 'far' && !isCreature(dna)) addMoods(npc.mesh, dna, mesh);
     npc.mesh.name = 'body';
     npc.mesh.userData = {};

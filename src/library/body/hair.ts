@@ -1,5 +1,6 @@
+import art from '../../config/appearance.generated.json';
 import type { HairStyle } from '../catalog';
-import { add, along, clamp, lerp, normalize, smooth, type Vec3 } from '../vec';
+import { add, along, clamp, lerp, normalize, scale, smooth, type Vec3 } from '../vec';
 import { SIDES, signOf } from '../rig/Frame';
 import type { Figure } from './Figure';
 import { headDirection, headWeights } from './buildHead';
@@ -38,10 +39,11 @@ const STYLES: Readonly<Record<HairStyle, Style | null>> = {
 /** The hair that lies on the head: its skin, moved out where hair grows and in where it does not. */
 function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: HairRoom): void {
   const { draft, head, dna } = figure;
+  if (dna.appearance) brow += dna.appearance.age ** 2 * art.face.recession;
   const deep = room === 'free' ? thick * dna.hair.volume : Math.min(thick, room === 'brim' ? 0.02 : 0.012);
   const seed = dna.seed * 20;
   const from = 0.2;
-  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? 84 : 44, 12), rows: figure.count(28, 6), closed: true }, (u, v) => {
+  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : 44, 12), rows: figure.count(28, 6), closed: true }, (u, v) => {
     const direction = headDirection(u, lerp(from, 1, v));
     const p = head.cast(direction);
     const turn = Math.atan2(p[0], p[2]);
@@ -55,16 +57,21 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
   });
 }
 
+const frameOffset = (i: number, width: number, h: number) => h * width * i * 0.14;
+
 function locks(figure: Figure, { locks: set, brow = 0 }: Style, room: HairRoom): void {
   if (!set) return;
   const { head, dna } = figure;
-  const random = figure.random('locks');
+  const stream = figure.random('locks');
+  if (dna.appearance) brow += dna.appearance.age ** 2 * art.face.recession;
   const share = figure.near ? 1 : figure.far ? 0.3 : 0.5;
   const count = Math.round(set.count * share);
   const wide = Math.min(2.4, 1 / share) ** 0.8;
   for (let i = 0; i < count; i += 1) {
-    const sign = i % 2 === 0 ? 1 : -1;
-    const turn = lerp(set.turn[0], set.turn[1], (i + 0.5) / count) * sign + random.around(0, 0.05);
+    const id = dna.appearance ? Math.min(set.count - 1, 2 * Math.floor(Math.floor(i/2) * set.count / count) + i%2) : i;
+    const random = dna.appearance ? figure.random('guide.' + id) : stream;
+    const sign = id % 2 === 0 ? 1 : -1;
+    const turn = lerp(set.turn[0], set.turn[1], (id + 0.5) / (dna.appearance ? set.count : count)) * sign + random.around(0, 0.05);
     const low = room === 'brim' ? Math.min(set.from[0], 0.06) : lerp(set.from[0], set.from[1], random.next());
     const drawn = random.next();
     const p = head.cast(normalize([Math.sin(turn), low * 2.2, Math.cos(turn)]));
@@ -75,7 +82,16 @@ function locks(figure: Figure, { locks: set, brow = 0 }: Style, room: HairRoom):
       ? normalize(add(out, [random.around(0, 0.3), random.around(0.25, 0.3), random.around(-0.25, 0.2)]))
       : normalize(add(tangent([Math.sin(turn) * 0.35, -1, -0.28 * (dna.hair.style === 'short' ? 0.2 : 1)], out), [out[0] * 0.12, out[1] * 0.12, out[2] * 0.12]));
     const shape = { ...set.shape, length: set.shape.length * lerp(0.82, 1.12, drawn) * (room === 'brim' ? 0.85 : 1), width: set.shape.width * wide * dna.hair.volume ** 0.5 };
-    lock(figure, fall(figure, root, down, shape, drawn), shape, away(figure, root));
+    if (dna.appearance) {
+      const flow = tangent([dna.appearance.bias * 0.48, -0.65, -0.65], out);
+      const guide = normalize(add(down, scale(flow, 0.58)));
+      const path = fall(figure, root, guide, { ...shape, curl: (shape.curl ?? 0.08) * (0.7 + drawn) }, drawn);
+      lock(figure, path, { ...shape, width: shape.width * (0.86 + drawn * 0.28) }, away(figure, root));
+      if (figure.near && room === 'free' && id % 9 === 2) {
+        const tip = path.slice(Math.floor(path.length / 2)).map((q,i) => along(q, out, frameOffset(i, shape.width, figure.frame.headHeight)));
+        lock(figure, tip, { ...shape, width: shape.width * 0.23, thick: shape.thick * 0.32, length: shape.length * 0.5, taper: 1 }, out);
+      }
+    } else lock(figure, fall(figure, root, down, shape, drawn), shape, away(figure, root));
   }
 }
 

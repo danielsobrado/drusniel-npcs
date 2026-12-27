@@ -10,6 +10,7 @@ export function createNpcGeometry(mesh: NpcMesh): THREE.BufferGeometry {
   geometry.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(mesh.skinIndex, 4));
   geometry.setAttribute('skinWeight', new THREE.BufferAttribute(mesh.skinWeight, 4));
   geometry.setAttribute('traits', new THREE.BufferAttribute(mesh.traits, 4));
+  geometry.setAttribute('npcDetail', new THREE.BufferAttribute(mesh.detail ?? new Uint8Array(mesh.traits.length), 4, true));
   geometry.setIndex(new THREE.BufferAttribute(mesh.index, 1));
   geometry.boundingBox = new THREE.Box3(new THREE.Vector3(...mesh.bounds.min), new THREE.Vector3(...mesh.bounds.max));
   // Room for arms that are raised and steps that are taken.

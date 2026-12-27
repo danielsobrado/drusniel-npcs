@@ -1,4 +1,5 @@
 import type { NpcDna } from './NpcDna';
+import { detailOf } from './body/detail';
 import { Figure } from './body/Figure';
 import { buildHead } from './body/buildHead';
 import { buildHair } from './body/hair';
@@ -25,6 +26,7 @@ export interface NpcMesh {
   readonly skinIndex: Uint8Array;
   readonly skinWeight: Float32Array;
   /** Zone, light that reaches it, flush of skin or rings of mail, and trimmed edge. */
+  readonly detail?: Uint8Array;
   readonly traits: Float32Array;
   readonly index: Uint32Array;
   readonly charts: readonly Chart[];
@@ -71,7 +73,8 @@ export function buildNpcMesh(dna: NpcDna, level: NpcLevel = 'near'): NpcMesh {
   figure.draft.role = 'tool';
   buildGear(figure);
   shapeFace(figure);
-  return finishMesh(figure.draft, HUMANOID, level);
+  const mesh = finishMesh(figure.draft, HUMANOID, level);
+  return dna.appearance ? { ...mesh, detail: detailOf(figure, mesh) } : mesh;
 }
 
 /** Joints of somebody's skeleton from their parents, 3 numbers to a bone. */
