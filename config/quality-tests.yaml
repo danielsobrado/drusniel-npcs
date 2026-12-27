@@ -1,0 +1,30 @@
+# What the tests build and what it may cost. Not part of any bundle.
+# Triangles: the most of the audit at d539eaa, with a little room; p95 is what the roadmap holds middle and far to.
+budgets:
+  trade:
+    near: { most: 58500, p95: 57500 }
+    middle: { most: 15700, p95: 14837 }
+    far: { most: 5300, p95: 4707 }
+  creature:
+    near: { most: 58500, p95: 57456 }
+    middle: { most: 11900, p95: 11717 }
+    far: { most: 4300, p95: 4213 }
+sweep:
+  phases: 32
+# Pieces that get in one another's way: overrides of a person.
+pairs:
+  - { id: helmet-braid, overrides: { wear: { head: helmet }, hair: { style: braid } } }
+  - { id: helmet-long-beard, overrides: { wear: { head: helmet }, hair: { beard: long } } }
+  - { id: braided-beard-mail, overrides: { wear: { top: mail }, hair: { beard: braided } } }
+  - { id: cape-staff, overrides: { wear: { back: cape, right: staff } } }
+  - { id: pack-mantle, overrides: { wear: { back: backpack, over: mantle } } }
+  - { id: apron-shield, overrides: { wear: { over: apron, left: shield } } }
+  - { id: spear-gloves, overrides: { wear: { right: spear, hands: gloves } } }
+  - { id: torn-ear-hood, overrides: { wear: { head: hood }, marks: { ear: tornLeft } } }
+  - { id: patch-hat, overrides: { wear: { head: wideHat }, marks: { eye: patchRight } } }
+  - { id: broken-tusk-scars, race: orc, overrides: { face: { tusks: 1 }, marks: { tusk: brokenLeft }, skin: { scars: 1 } } }
+# Bodies at the ends of what they may be.
+extremes:
+  - { id: smallest, overrides: { body: { height: 0.8, build: -1, muscle: 0, width: 0.7, shoulders: 0.75, legs: 0.75 } } }
+  - { id: middling, overrides: { body: { height: 1.55, build: 0, muscle: 0.5, width: 1.15, shoulders: 1.07, legs: 0.95 } } }
+  - { id: largest, overrides: { body: { height: 2.3, build: 1, muscle: 1, width: 1.6, shoulders: 1.4, belly: 1, legs: 1.15 } } }

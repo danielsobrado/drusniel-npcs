@@ -19,6 +19,8 @@ export interface Act<Clip extends string = string> {
   readonly speed?: number | undefined;
   /** Where they look, from straight ahead: radians to their left and up. */
   readonly gaze?: readonly [turn: number, rise: number] | undefined;
+  /** How far through the clip they are, from 0 to 1, for bodies that keep time with something else. Their own clock counts if left out. */
+  readonly phase?: number | undefined;
 }
 
 export interface NpcObjectOptions {
@@ -94,18 +96,30 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     this.act = act;
   }
 
+  /** Goes on where another body left off, at once: the same clip at the same phase, and what is left of a change between two. */
+  public resume(act: Doing, from: { readonly clip: Clip; readonly phase: number; readonly share: number } | null = null, seconds = 0.3): void {
+    this.act = act;
+    if (act.phase !== undefined) this.phase = act.phase;
+    this.from = from && this.motion.at({ clip: from.clip, time: this.time, phase: from.phase, speed: act.speed });
+    this.fade = from?.share ?? 1;
+    this.fadeFor = Math.max(0.001, seconds);
+    for (const spring of this.springs) spring.reset();
+    this.show(0);
+  }
+
   /** Moves on by so many seconds. */
   public update(seconds: number): void {
-    const { clip, speed } = this.act;
+    const { clip, speed, phase } = this.act;
     this.time += seconds;
-    if (goes(clip)) this.phase += seconds * rateOf(this.motion as unknown as Mover, clip, speed);
+    if (phase !== undefined) this.phase = phase;
+    else if (goes(clip)) this.phase += seconds * rateOf(this.motion as unknown as Mover, clip, speed);
     this.fade += seconds / this.fadeFor;
     this.show(seconds);
   }
 
   /** Stands at one moment of a clip, for pictures: the same share gives the same pose. */
   public hold(clip: Clip, share: number): void {
-    this.act = { ...this.act, clip, speed: undefined, gaze: undefined };
+    this.act = { ...this.act, clip, speed: undefined, gaze: undefined, phase: undefined };
     this.from = null;
     this.phase = share;
     this.time = share * this.motion.seconds(clip);
@@ -121,7 +135,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   }
 
   private show(seconds: number): void {
-    let pose = this.poseAt(this.time, goes(this.act.clip) ? this.phase : undefined);
+    let pose = this.poseAt(this.time, this.act.phase !== undefined || goes(this.act.clip) ? this.phase : undefined);
     if (this.from && this.fade < 1) pose = mixPoses(this.from, pose, this.fade * this.fade * (3 - 2 * this.fade));
     else this.from = null;
     // What swings is not part of the pose a fade starts from: it goes on swinging by itself.

@@ -47,6 +47,7 @@
     "mcp": "node mcp/server.mjs",
     "mcp:check": "node mcp/check.mjs",
     "shoot": "node mcp/shoot.mjs",
+    "lab:check": "node scripts/check-lab.mjs",
     "test": "npm run generate:config && vitest run",
     "verify": "npm run check:config && npm run test && npm run build:app && npm run build:lib",
     "pack:check": "npm run build:lib && node scripts/verify-packed-package.mjs",

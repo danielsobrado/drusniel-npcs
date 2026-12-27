@@ -1,0 +1,24 @@
+{
+  "crowd": {
+    "copies": 128,
+    "simpler": 13,
+    "flat": 45,
+    "gone": 140,
+    "band": 0.03,
+    "margin": 0.1,
+    "shadowRoom": 3.6,
+    "shadowWithin": 30
+  },
+  "close": {
+    "near": 5.2,
+    "far": 6.5,
+    "most": 6,
+    "retry": [
+      1,
+      30
+    ]
+  },
+  "builder": {
+    "cacheMegabytes": 64
+  }
+}

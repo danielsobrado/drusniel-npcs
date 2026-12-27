@@ -378,10 +378,11 @@
 .export-level:has(input:disabled) { opacity: 0.55; }
 .export-dialog .chips + .group-note { margin: 6px 0 0; }
 .export-dialog .toggle-field { margin-top: 12px; padding-left: 0; }
-.export-dialog [data-export] { width: 100%; min-height: 44px; margin-top: 12px; }
+.export-dialog :is([data-export], [data-cancel]) { width: 100%; min-height: 44px; margin-top: 12px; }
 .export-level output { text-align: right; }
 .export-level output small { display: block; }
 .export-dialog [data-export]:disabled { opacity: 0.5; }
+.export-dialog [data-cancel][hidden] { display: none; }
 
 /* Swatches in a row of their own under the field's name */
 .chip-field .swatch-field { padding: 4px 4px 6px; }

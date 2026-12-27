@@ -1,12 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { Playing } from '../app/Project';
-import { CREATURES, resolveCreature, skeletonOf, type CreatureDna, type CreatureRecipe, type NpcLevel, type NpcMesh } from '../library/index';
+import { CREATURES, resolveCreature, shapeKey, skeletonOf, type CreatureDna, type CreatureRecipe, type NpcLevel, type NpcMesh } from '../library/index';
 import { CreatureObject, type NpcBuilder } from '../library/three/index';
 import type { LabStage } from './LabStage';
 import { gazeAt, type Framing } from './PersonScene';
-
-/** What the shape follows from. */
-export const creatureKey = ({ palette, hide, ...shape }: CreatureDna, level: NpcLevel): string => JSON.stringify([shape, level]);
 
 const headY = (dna: CreatureDna): number => {
   const { rig, joints } = skeletonOf(dna);
@@ -33,6 +30,7 @@ export class CreatureScene {
   public buildMs = 0;
   private key = '';
   private order = 0;
+  private building = new AbortController();
   private playing: Playing | null = null;
   private visible = false;
 
@@ -44,15 +42,21 @@ export class CreatureScene {
   public async show(recipe: CreatureRecipe, level: NpcLevel): Promise<boolean> {
     const order = (this.order += 1);
     const dna = resolveCreature(recipe);
-    const key = creatureKey(dna, level);
+    this.building.abort();
+    const { signal } = (this.building = new AbortController());
+    const key = `${level} ${shapeKey(dna)}`;
     if (key === this.key && this.creature) {
       this.creature.repaint(dna);
       this.stage.invalidate();
       return true;
     }
     const started = performance.now();
-    const { mesh } = await this.builder.mesh(recipe, level);
-    if (order !== this.order) return false;
+    const built = await this.builder.mesh(recipe, level, { priority: 'edit', signal }).catch((error: unknown) => {
+      if (signal.aborted) return null;
+      throw error;
+    });
+    if (!built || order !== this.order) return false;
+    const { mesh } = built;
     this.buildMs = performance.now() - started;
     this.creature?.dispose();
     this.creature = new CreatureObject(dna, mesh);

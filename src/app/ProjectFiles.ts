@@ -1,10 +1,10 @@
 import type * as THREE from 'three/webgpu';
 import { isCreatureRecipe, parseBeing, serializeBeing } from '../library/index';
-import { exportNpcGlb } from '../library/three/index';
-import type { ExportChoice } from '../ui/ExportDialog';
+import { exportNpcGlb, type NpcBuilder } from '../library/three/index';
 import { downloadBlob, downloadJson, readFileAsText } from '../utils/download';
+import { ExportSession } from './ExportSession';
+import { finishInWorker } from './pack/finishInWorker';
 import { packInWorker } from './pack/packInWorker';
-import type { Progress } from './pack/packModel';
 import { normalizeProject, presetLabel, shownRecipe, type Project } from './Project';
 import { createShareLink } from './ShareLink';
 
@@ -41,10 +41,14 @@ export class ProjectFiles {
     downloadBlob(new Blob([serializeBeing(shownRecipe(this.project()))], { type: 'application/json' }), `${this.name()}.npc.json`);
   }
 
-  public async saveModel(choice: ExportChoice, progress: Progress): Promise<void> {
-    const glb = await exportNpcGlb(this.renderer, shownRecipe(this.project()), choice);
-    const packed = await packInWorker(glb, choice.packing, choice.webp, progress);
-    downloadBlob(new Blob([packed], { type: 'model/gltf-binary' }), `${this.name()}-${choice.level}.glb`);
+  /** Whoever is shown now, on the way to a file. What is changed afterwards does not reach it. */
+  public exportSession(builder: NpcBuilder): ExportSession {
+    return new ExportSession({ recipe: shownRecipe(this.project()), name: this.name() }, {
+      builder,
+      model: (recipe, options) => exportNpcGlb(this.renderer, recipe, { ...options, finish: finishInWorker }),
+      pack: packInWorker,
+      download: (bytes, name) => downloadBlob(new Blob([bytes], { type: 'model/gltf-binary' }), name)
+    });
   }
 
   /** The project in a file: a whole one, or the recipe of a person or a creature. */

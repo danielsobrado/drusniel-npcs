@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { App } from '../app/App';
+import { compileFor } from '../library/three/renderState';
 
 export interface ReadModel {
   /** Two views of the file as another program sees it, walking and with an expression. JPEG in base64. */
@@ -52,8 +53,7 @@ export async function readModel({ tools: { stage: { renderer } } }: App, glb: st
       const far = tall / 2 / Math.tan(THREE.MathUtils.degToRad(14)) + size.z * 0.3;
       camera.position.set(at.x + Math.sin(0.5) * far, at.y + far * 0.06, at.z + Math.cos(0.5) * far);
       camera.lookAt(at);
-      renderer.setRenderTarget(target);
-      await renderer.compileAsync(scene, camera);
+      await compileFor(renderer, target, scene, camera);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       const raw = await renderer.readRenderTargetPixelsAsync(target, 0, 0, WIDE, TALL) as Uint8Array;

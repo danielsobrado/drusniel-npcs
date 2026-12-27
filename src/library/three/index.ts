@@ -1,10 +1,13 @@
 export { createNpc, type CreateNpcOptions, type ObjectOf } from './createNpc';
-export { createNpcBuilder, NpcBuilder, type NpcBuilderOptions } from './NpcBuilder';
-export { createNpcCrowd, CrowdPerson, NpcCrowd, type CrowdLook, type NpcCrowdOptions } from './NpcCrowd';
-export { BeingObject, type NpcObjectOptions } from './BeingObject';
+export { createNpcBuilder, NpcBuilder, type BuildOptions, type NpcBuilderOptions } from './NpcBuilder';
+export type { BuildPriority } from './BuildQueue';
+export { createNpcCrowd, NpcCrowd, type CrowdCount, type CrowdLook, type NpcCrowdOptions } from './NpcCrowd';
+export { CrowdPerson, type CrowdMoment } from './CrowdPerson';
+export { BeingObject, type Act, type NpcObjectOptions } from './BeingObject';
 export { CreatureObject, type CreatureAct } from './CreatureObject';
 export { NpcObject, type NpcAct } from './NpcObject';
 export { createNpcClips } from './animation';
 export { exportNpcGlb, type ExportNpcOptions } from './exportNpc';
+export { finishPicture, type RawPicture } from './finishPicture';
 export { createNpcGeometry } from './geometry';
 export { npcMaterial } from './material';

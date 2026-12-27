@@ -1,17 +1,16 @@
 import * as THREE from 'three/webgpu';
 import type { Plaza } from '../app/Project';
 import { LAB } from '../config/labConfig';
+import { QUALITY } from '../config/qualityConfig';
 import { CULTURES, isCreature, normalizeCreatureRecipe, normalizeNpcRecipe, resolveBeing, resolveNpc, type BeingRecipe, type CreatureClip, type NpcClip, type NpcDna, type NpcMesh } from '../library/index';
 import { livestock, townsfolk } from '../library/presets';
-import { CreatureObject, NpcCrowd, NpcObject, type CrowdPerson, type NpcBuilder } from '../library/three/index';
+import { CreatureObject, NpcCrowd, NpcObject, type BeingObject, type CrowdPerson, type NpcBuilder } from '../library/three/index';
+import { Closeups } from './Closeups';
 import type { LabStage } from './LabStage';
 import { gazeAt } from './PersonScene';
 import { createPlazaProps, type Obstacle, type PlazaProps } from './plazaProps';
 import { Strollers } from './Strollers';
 
-/** People so near get faces, fingers and a skeleton of their own. */
-const CLOSE = 5.2;
-const MOST_CLOSE = 6;
 /** Other colours for every body, so that forty people are not fourteen. */
 const DRESSES = 3;
 /** Different bodies among the animals. */
@@ -24,12 +23,7 @@ interface Town {
   /** People first, then animals: the looks of the crowd. */
   readonly recipes: readonly BeingRecipe[];
   readonly palettes: readonly NpcDna[];
-}
-
-interface Closeup {
-  readonly person: CrowdPerson;
-  npc: NpcObject | CreatureObject | null;
-  gone: boolean;
+  readonly close: Closeups<NpcObject | CreatureObject>;
 }
 
 /** A square full of people. */
@@ -40,8 +34,6 @@ export class PlazaScene {
   private flat = 45;
   private visible = false;
   private order = 0;
-  private readonly close = new Map<CrowdPerson, Closeup>();
-  private readonly meshes = new Map<number, Promise<NpcMesh>>();
 
   public constructor(private readonly stage: LabStage, private readonly builder: NpcBuilder) {
     stage.tasks.add((seconds) => this.step(seconds));
@@ -53,8 +45,9 @@ export class PlazaScene {
 
   public get summary(): string {
     if (!this.town) return '';
-    const { middle, far, flat } = this.town.crowd.drawn;
-    return `${this.town.crowd.people.length} on the square · ${[...this.close.values()].filter(({ npc }) => npc).length} close, ${middle} middle, ${far} far, ${flat} as pictures`;
+    const { crowd, close } = this.town;
+    const { middle, far, flat } = crowd.drawn;
+    return `${crowd.people.length} on the square · ${close.count} close, ${middle} middle, ${far} far, ${flat} as pictures`;
   }
 
   /** False when a newer order overtook this one. */
@@ -78,7 +71,12 @@ export class PlazaScene {
       const dress = Math.floor(draw * (DRESSES + 1));
       return dress === 0 ? 0 : 1 + look * DRESSES + dress - 1;
     }, props.obstacles, props.posts, { people, animals: recipes.length > folk.length ? animals : 0, breeds: recipes.length - folk.length, radius: LAB.plaza.radius, stand: LAB.plaza.stand, work: LAB.plaza.work, seed: name });
-    this.town = { crowd, strollers, props, recipes, palettes };
+    const close = new Closeups<NpcObject | CreatureObject>({
+      ...QUALITY.close,
+      build: async ({ look }) => (await this.builder.mesh(recipes[look]!, 'near')).mesh,
+      stage: (person, mesh) => this.bringClose(recipes, palettes, person, mesh)
+    });
+    this.town = { crowd, strollers, props, recipes, palettes, close };
     this.stage.scene.add(crowd, props.mesh);
     this.setVisible(this.visible);
     this.stage.invalidate();
@@ -95,8 +93,9 @@ export class PlazaScene {
 
   public setVisible(visible: boolean): void {
     this.visible = visible;
-    if (this.town) this.town.crowd.visible = this.town.props.mesh.visible = visible;
-    for (const { npc } of this.close.values()) if (npc) npc.visible = visible;
+    if (!this.town) return;
+    this.town.crowd.visible = this.town.props.mesh.visible = visible;
+    for (const [, npc] of this.town.close.bodies()) npc.visible = visible;
   }
 
   public box(): THREE.Box3 {
@@ -106,68 +105,41 @@ export class PlazaScene {
 
   private step(seconds: number): boolean {
     if (!this.visible || !this.town) return false;
-    const { crowd, strollers } = this.town;
+    const { crowd, strollers, close } = this.town;
     strollers.step(seconds, this.walker);
-    this.chooseClose();
-    for (const { person, npc } of this.close.values()) {
-      if (!npc) continue;
+    const { x, y, z } = this.stage.camera.position;
+    close.update(seconds, crowd.people, (person) => Math.hypot(person.x - x, y - 1.2, person.z - z));
+    // The crowd keeps time for everybody, those it does not draw as well.
+    crowd.update(seconds, this.stage.camera);
+    for (const [person, npc] of close.bodies()) {
       npc.position.set(person.x, person.y, person.z);
       npc.rotation.y = person.yaw;
       const eye = this.walker ? new THREE.Vector3(this.walker.x, 1.6, this.walker.z) : this.stage.camera.position;
       const near = eye.distanceTo(npc.position) < 3.4;
       const gaze = near && person.doing !== 'eat' ? gazeAt(npc, npc.dna.body.height, eye) : undefined;
-      if (npc instanceof CreatureObject) npc.play({ clip: person.doing as CreatureClip, speed: person.speed, gaze });
-      else npc.play({ clip: person.doing as NpcClip, speed: person.speed, gaze });
+      if (npc instanceof CreatureObject) npc.play({ clip: person.doing as CreatureClip, speed: person.speed, phase: person.phase, gaze });
+      else npc.play({ clip: person.doing as NpcClip, speed: person.speed, phase: person.phase, gaze });
       npc.update(seconds);
     }
-    crowd.update(seconds, this.stage.camera);
     return true;
   }
 
-  /** Gives the nearest a body with a face, and takes it back when they leave. */
-  private chooseClose(): void {
-    const { town } = this;
-    if (!town) return;
-    const { x, y, z } = this.stage.camera.position;
-    const away = (person: CrowdPerson): number => Math.hypot(person.x - x, y - 1.2, person.z - z);
-    for (const [person, entry] of this.close) {
-      if (away(person) < CLOSE * 1.25) continue;
-      entry.gone = true;
-      entry.npc?.dispose();
-      person.hidden = false;
-      this.close.delete(person);
-    }
-    if (this.close.size >= MOST_CLOSE) return;
-    const next = town.crowd.people.filter((person) => !this.close.has(person) && away(person) < CLOSE).sort((a, b) => away(a) - away(b)).slice(0, MOST_CLOSE - this.close.size);
-    for (const person of next) void this.bringClose(town, person);
-  }
-
-  private async bringClose(town: Town, person: CrowdPerson): Promise<void> {
-    const entry: Closeup = { person, npc: null, gone: false };
-    this.close.set(person, entry);
-    const recipe = town.recipes[person.look]!;
-    let mesh = this.meshes.get(person.look);
-    if (!mesh) this.meshes.set(person.look, mesh = this.builder.mesh(recipe, 'near').then((built) => built.mesh));
-    const built = await mesh.catch(() => null);
-    if (!built || entry.gone || town !== this.town) return;
-    const dna = resolveBeing(recipe);
-    const dress = town.palettes[person.palette - town.recipes.length];
-    const npc = isCreature(dna) ? new CreatureObject(dna, built) : new NpcObject(dress ? { ...dna, palette: dress.palette, cloth: dress.cloth, skin: dress.skin } : dna, built);
+  /** A body with a face, in the middle of what the person is doing. */
+  private bringClose(recipes: readonly BeingRecipe[], palettes: readonly NpcDna[], person: CrowdPerson, mesh: NpcMesh): NpcObject | CreatureObject {
+    const dna = resolveBeing(recipes[person.look]!);
+    const dress = palettes[person.palette - recipes.length];
+    const { clip, phase, speed, from } = person.moment;
+    const npc = isCreature(dna) ? new CreatureObject(dna, mesh) : new NpcObject(dress ? { ...dna, palette: dress.palette, cloth: dress.cloth, skin: dress.skin } : dna, mesh);
     npc.visible = this.visible;
     npc.position.set(person.x, person.y, person.z);
     npc.rotation.y = person.yaw;
-    entry.npc = npc;
+    (npc as BeingObject).resume({ clip, phase, speed }, from);
     this.stage.scene.add(npc);
-    person.hidden = true;
+    return npc;
   }
 
   private clear(): void {
-    for (const entry of this.close.values()) {
-      entry.gone = true;
-      entry.npc?.dispose();
-    }
-    this.close.clear();
-    this.meshes.clear();
+    this.town?.close.clear();
     this.town?.crowd.dispose();
     this.town?.props.dispose();
     this.town = null;

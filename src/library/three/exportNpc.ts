@@ -6,7 +6,7 @@ import type { NpcDna } from '../NpcDna';
 import type { NpcMesh } from '../NpcMesh';
 import type { NpcLevel } from '../rig/bones';
 import { createNpcClips } from './animation';
-import { bakeTextures } from './bakeTextures';
+import { bakeTextures, type BakeOptions } from './bakeTextures';
 import { stage } from './createNpc';
 
 export interface ExportNpcOptions {
@@ -17,13 +17,24 @@ export interface ExportNpcOptions {
   readonly clips?: readonly BeingClip[];
   /** Whether a person's expressions go along as morph targets. They do, unless told not to. */
   readonly moods?: boolean;
+  /** The body, if it is built already: that of the same recipe and level. It is not written to. */
+  readonly mesh?: NpcMesh | undefined;
+  /** Gives up between two steps. Nothing is left behind. */
+  readonly signal?: AbortSignal | undefined;
+  /** Hears what is being done. */
+  readonly progress?: ((doing: string) => void) | undefined;
+  readonly finish?: BakeOptions['finish'];
 }
 
 /** Somebody as a GLB for any engine: skinned mesh, baked textures and clips. The recipe goes along in `extras`. */
-export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: BeingRecipeInput, { level = 'near', textureSize = 2048, clips, moods = true }: ExportNpcOptions = {}): Promise<ArrayBuffer> {
+export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: BeingRecipeInput, { level = 'near', textureSize = 2048, clips, moods = true, mesh: built, signal, progress = () => undefined, finish }: ExportNpcOptions = {}): Promise<ArrayBuffer> {
   const dna = resolveBeing(recipe);
-  const mesh = buildMesh(dna, level);
-  const baked = await bakeTextures(renderer, dna, mesh, textureSize);
+  if (built && built.level !== level) throw new Error(`The body given is ${built.level}, not ${level}.`);
+  const mesh = built ?? buildMesh(dna, level);
+  progress('Baking');
+  const baked = await bakeTextures(renderer, dna, mesh, textureSize, { finish, signal });
+  signal?.throwIfAborted();
+  progress('Writing');
   const picture = (canvas: HTMLCanvasElement, colorSpace: string): THREE.CanvasTexture => {
     const texture = new THREE.CanvasTexture(canvas);
     texture.flipY = false;

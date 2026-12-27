@@ -21,4 +21,5 @@ export { checkRig, strainOf, type Strain } from './rig/checkRig';
 export type { MoveState, Mover } from './motion/Mover';
 export type { Rig } from './rig/Rig';
 export { seedStream } from './random';
+export { shapeKey } from './shapeKey';
 export { recipeOfResident, type SimulatorResident } from './simulator';

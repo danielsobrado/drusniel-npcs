@@ -5,6 +5,8 @@ import type { NpcMesh } from '../NpcMesh';
 import { packAtlas } from './atlas';
 import { createNpcGeometry } from './geometry';
 import { npcLooks } from './material';
+import { finishPicture, type RawPicture } from './finishPicture';
+import { compileFor, onTarget } from './renderState';
 import { npcSurface } from './surface';
 
 type Any = any;
@@ -18,37 +20,13 @@ export interface BakedLook {
   readonly uv: Float32Array;
 }
 
-const SPREAD = 4;
-
-/** Carries colours a few pixels over the rim of every chart. */
-function spread(pixels: Uint8ClampedArray, size: number): void {
-  for (let round = 0; round < SPREAD; round += 1) {
-    const before = pixels.slice();
-    for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
-      const at = (y * size + x) * 4;
-      if (before[at + 3]! > 0) continue;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const [i, j] = [x + dx, y + dy];
-        if (i < 0 || j < 0 || i >= size || j >= size) continue;
-        const from = (j * size + i) * 4;
-        if (before[from + 3]! === 0) continue;
-        pixels.set(before.subarray(from, from + 4), at);
-        break;
-      }
-    }
-  }
+export interface BakeOptions {
+  /** Finishes a picture some other way than on this thread, which takes a while with big ones. */
+  readonly finish?: ((picture: RawPicture, signal?: AbortSignal) => Promise<Uint8ClampedArray<ArrayBuffer>>) | undefined;
+  readonly signal?: AbortSignal | undefined;
 }
 
-function canvasOf(raw: ArrayLike<number>, size: number, empty: readonly [number, number, number]): HTMLCanvasElement {
-  const pixels = new Uint8ClampedArray(size * size * 4);
-  // Rows read back from the card may be padded to 256 bytes.
-  const stride = raw.length / size;
-  for (let y = 0; y < size; y += 1) for (let x = 0; x < size * 4; x += 1) pixels[y * size * 4 + x] = raw[y * stride + x] ?? 0;
-  spread(pixels, size);
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (pixels[i + 3] === 0) pixels.set(empty, i);
-    pixels[i + 3] = 255;
-  }
+function canvasOf(pixels: Uint8ClampedArray<ArrayBuffer>, size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   (canvas.getContext('2d') as CanvasRenderingContext2D).putImageData(new ImageData(pixels, size, size), 0, 0);
@@ -56,7 +34,7 @@ function canvasOf(raw: ArrayLike<number>, size: number, empty: readonly [number,
 }
 
 /** Paints what the material would show onto pictures: the same nodes, drawn flat instead of on the body. */
-export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna, mesh: NpcMesh, size: number): Promise<BakedLook> {
+export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna, mesh: NpcMesh, size: number, { finish = (picture) => Promise.resolve(finishPicture(picture)), signal }: BakeOptions = {}): Promise<BakedLook> {
   const { scale, corners } = packAtlas(mesh.charts, size);
   const flat = new Float32Array((mesh.position.length / 3) * 3);
   const uv = new Float32Array((mesh.position.length / 3) * 2);
@@ -81,31 +59,33 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
   ];
   const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const target = new THREE.RenderTarget(size, size, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, colorSpace: THREE.NoColorSpace });
-  const before = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color() as Any).clone(), alpha: renderer.getClearAlpha(), tone: renderer.toneMapping };
   const canvases: HTMLCanvasElement[] = [];
   try {
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.setClearColor(0x000000, 0);
     for (const [index, output] of passes.entries()) {
+      signal?.throwIfAborted();
       const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false });
-      material.positionNode = attribute('npcFlat', 'vec3');
-      material.fragmentNode = output;
-      const scene = new THREE.Scene();
-      const drawn = new THREE.Mesh(geometry, material);
-      drawn.frustumCulled = false;
-      scene.add(drawn);
-      renderer.setRenderTarget(target);
-      await renderer.compileAsync(scene, camera);
-      renderer.clear();
-      renderer.render(scene, camera);
-      const raw = await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size);
-      canvases.push(canvasOf(raw as ArrayLike<number>, size, index === 2 ? [128, 128, 255] : [90, 80, 70]));
-      material.dispose();
+      try {
+        material.positionNode = attribute('npcFlat', 'vec3');
+        material.fragmentNode = output;
+        const scene = new THREE.Scene();
+        const drawn = new THREE.Mesh(geometry, material);
+        drawn.frustumCulled = false;
+        scene.add(drawn);
+        // The stage goes on drawing while this waits, so the renderer is given back every time.
+        await compileFor(renderer, target, scene, camera);
+        signal?.throwIfAborted();
+        onTarget(renderer, target, () => {
+          renderer.clear();
+          renderer.render(scene, camera);
+        });
+        const raw = await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size) as unknown as Uint8Array;
+        signal?.throwIfAborted();
+        canvases.push(canvasOf(await finish({ raw, size, empty: index === 2 ? [128, 128, 255] : [90, 80, 70] }, signal), size));
+      } finally {
+        material.dispose();
+      }
     }
   } finally {
-    renderer.setRenderTarget(before.target);
-    renderer.setClearColor(before.color, before.alpha);
-    renderer.toneMapping = before.tone;
     npcLooks().release(row);
     target.dispose();
     geometry.dispose();

@@ -9,7 +9,11 @@ export const BAKED_ROWS = BAKED_FRAMES * 8;
 /** Texels to a moment: three for every bone a crowd tells apart. */
 export const bakedTexels = (rig: Rig): number => rig.levels.middle.length * 3;
 
-export const bakedRow = ({ clips }: Mover, clip: string): number => clips.indexOf(clip) * BAKED_FRAMES;
+export function bakedRow({ clips }: Mover, clip: string): number {
+  const at = clips.indexOf(clip);
+  if (at < 0) throw new Error(`This body has no clip "${clip}": ${clips.join(', ')}.`);
+  return at * BAKED_FRAMES;
+}
 
 /** Every clip of one body as matrices, ready to be a texture. It fits only bodies with the same joints. */
 export function bakeMotion(dna: BeingDna): Float32Array {

@@ -8,6 +8,7 @@ import type { NpcMesh } from '../NpcMesh';
 import { bentByBones } from './crowdBones';
 import { createNpcGeometry } from './geometry';
 import { npcLooks } from './material';
+import { compileFor, onTarget } from './renderState';
 
 type Any = any;
 
@@ -65,6 +66,7 @@ export class CrowdPictures {
   private readonly material: THREE.MeshStandardNodeMaterial;
   private readonly sizes: readonly Size[];
   private painted = false;
+  private closed = false;
 
   public constructor(private readonly sitters: readonly Sitter[], private readonly bones: THREE.DataTexture, private readonly texels: number, private readonly rowsOf: number, private readonly most: number) {
     this.sizes = sitters.map(sizeOf);
@@ -89,26 +91,14 @@ export class CrowdPictures {
     const material = photographic(this.bones, this.texels, this.target);
     this.sitters.forEach((sitter, look) => scene.add(this.sitting(sitter, look, material)));
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
-    const before = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color() as Any).clone(), alpha: renderer.getClearAlpha(), tone: renderer.toneMapping };
-    const within = (work: () => unknown): unknown => {
-      try {
-        renderer.toneMapping = THREE.NoToneMapping;
-        renderer.setClearColor(0x000000, 0);
-        renderer.setRenderTarget(this.target);
-        return work();
-      } finally {
-        renderer.setRenderTarget(before.target);
-        renderer.setClearColor(before.color, before.alpha);
-        renderer.toneMapping = before.tone;
-      }
-    };
     try {
-      await within(() => renderer.compileAsync(scene, camera));
-      within(() => {
+      await compileFor(renderer, this.target, scene, camera);
+      if (this.closed) return;
+      onTarget(renderer, this.target, () => {
         renderer.clear();
         renderer.render(scene, camera);
       });
-      this.painted = true;
+      this.painted = !this.closed;
     } finally {
       scene.traverse((node) => (node as THREE.Mesh).geometry?.dispose());
       material.dispose();
@@ -173,6 +163,7 @@ export class CrowdPictures {
   }
 
   public dispose(): void {
+    this.closed = true;
     this.geometry.dispose();
     this.material.dispose();
     this.target.dispose();

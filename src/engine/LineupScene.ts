@@ -1,11 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { Place } from '../app/lineup';
 import type { Playing } from '../app/Project';
-import { isCreature, resolveBeing } from '../library/index';
+import { resolveBeing, shapeKey } from '../library/index';
 import { CreatureObject, NpcObject, type NpcBuilder } from '../library/three/index';
-import { conductCreature, creatureKey } from './CreatureScene';
+import { conductCreature } from './CreatureScene';
 import type { LabStage } from './LabStage';
-import { conduct, shapeKey } from './PersonScene';
+import { conduct } from './PersonScene';
 
 /** Metres from one person to the next. Creatures stand as far apart as they are long. */
 const SPACE = 1.02;
@@ -34,7 +34,7 @@ export class LineupScene {
     const kept = [...this.people];
     const next = await Promise.all(places.map(async ({ recipe, level }) => {
       const dna = resolveBeing(recipe);
-      const key = isCreature(dna) ? creatureKey(dna, level) : shapeKey(dna, level);
+      const key = `${level} ${shapeKey(dna)}`;
       const same = kept.findIndex((entry) => entry.key === key);
       const [had] = same >= 0 ? kept.splice(same, 1) : [];
       if (had) {

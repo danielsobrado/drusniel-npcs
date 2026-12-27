@@ -74,15 +74,38 @@ person.play('walk');
 crowd.update(seconds, camera); // every frame
 ```
 
-A crowd costs two draw calls for every look, whatever the number of people. Skinning runs on the graphics card from a texture
+A crowd costs two draw calls for every look. `copies` is the room there is at first: more people take another draw call for
+every so many, and nobody is left out. `limit` is the most it lets in; `join` throws beyond it. `play` throws for a clip the
+body has not got. `crowd.drawn` says what became of everybody in the last frame (`middle`, `far`, `flat`, `hidden`, `culled`,
+`gone`: together all of them) and the `draws` and `bytes` that took. A crowd may stand in a group that is moved or turned.
+Who is seen is decided by a ball round everything the body does, wings and spears included. The distances and the band in
+which nobody changes to and fro come from `config/quality.yaml`.
+
+ Skinning runs on the graphics card from a texture
 of baked poses. The game moves people by writing to their fields.
 
 `await crowd.paint(renderer)`, once, photographs every look from 24 sides in three poses. From `flat` metres on (45) people are
 then drawn as pictures, all in one draw call, lit by the scene and in their own colours. Pictures throw no shadow, and people who
 bend over their work, or are seen from high above, keep a body. Every look takes 0.9 MB of graphics memory for it.
 
- To give somebody a face when the player comes near, build
-them with `builder.build` and set `person.hidden`.
+To give somebody a face when the player comes near, build them with `builder.build` and only then set `person.hidden`. Their
+clock goes on in the crowd, so the body can take over in the middle of a step:
+
+```ts
+const { clip, phase, speed, from } = person.moment;
+npc.resume({ clip, phase, speed }, from);
+person.hidden = true;
+// Every frame, after crowd.update
+npc.play({ clip: person.doing, speed: person.speed, phase: person.phase });
+npc.update(seconds);
+```
+
+## The builder
+
+`mesh`, `look` and `build` take a `priority` (`edit`, `export`, `close`, `variation` or `warm`) and a `signal` to take the order
+back. The most urgent is built first, pictures and warmth never take the last free thread, and a worker that dies fails its
+own order only. `cacheBytes` keeps finished bodies for whoever asks for the same shape again, in any colour; their numbers are
+then shared and must not be written to. `exportNpcGlb` takes a `mesh` that is built already, a `signal` and `progress`.
 
 ## Recipes
 

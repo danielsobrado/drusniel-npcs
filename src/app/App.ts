@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { LAB, type TabId } from '../config/labConfig';
+import { QUALITY } from '../config/qualityConfig';
 import { CreatureScene } from '../engine/CreatureScene';
 import { LabStage } from '../engine/LabStage';
 import { LineupScene } from '../engine/LineupScene';
@@ -7,9 +8,9 @@ import { PersonScene, type Framing } from '../engine/PersonScene';
 import { PlazaScene } from '../engine/PlazaScene';
 import { Walker } from '../engine/Walker';
 import type { CameraView } from '../engine/view';
-import { CULTURES, RACES, buildMesh, normalizeNpcRecipe, resolveBeing, skeletonOf, type CreatureKind } from '../library/index';
+import { CULTURES, RACES, normalizeNpcRecipe, type CreatureKind } from '../library/index';
 import { createNpcBuilder } from '../library/three/index';
-import { ExportDialog, type LevelSize } from '../ui/ExportDialog';
+import { ExportDialog } from '../ui/ExportDialog';
 import { Inspector } from '../ui/Inspector';
 import { LibraryPanel } from '../ui/LibraryPanel';
 import { controlGroups } from '../ui/parameters';
@@ -42,7 +43,7 @@ const plazaKey = ({ plaza: { flat: _, ...town } }: Project): string => JSON.stri
 /** Brings project, stage and interface together. */
 export class App {
   private readonly store: ProjectStore;
-  private readonly builder = createNpcBuilder({ workers: WORKERS, createWorker: () => new Worker(new URL('../library/worker.ts', import.meta.url), { type: 'module' }) });
+  private readonly builder = createNpcBuilder({ workers: WORKERS, cacheBytes: QUALITY.builder.cacheMegabytes * 2 ** 20, createWorker: () => new Worker(new URL('../library/worker.ts', import.meta.url), { type: 'module' }) });
   private readonly person: PersonScene;
   private readonly creature: CreatureScene;
   private readonly lineup: LineupScene;
@@ -90,7 +91,7 @@ export class App {
       close: () => this.close,
       shaped: (before, after) => this.variations.keep(before, after, true)
     });
-    this.exports = new ExportDialog(shell.root, (choice, progress) => this.attempt(() => this.files.saveModel(choice, progress)));
+    this.exports = new ExportDialog(shell.root);
     this.bind();
     window.setInterval(() => {
       if (this.store.project.mode === 'plaza' || this.walker) this.describe();
@@ -181,12 +182,7 @@ export class App {
         if (message) shell.toast(message);
       }),
       snapshot: () => void this.attempt(async () => downloadBlob(await stage.picture(), `${this.files.name()}.png`)),
-      export: () => {
-        const dna = resolveBeing(shownRecipe(store.project));
-        const { rig } = skeletonOf(dna);
-        const size = (level: 'near' | 'middle' | 'far'): LevelSize => ({ triangles: buildMesh(dna, level).index.length / 3, bones: rig.levels[level].length });
-        this.exports.open({ near: size('near'), middle: size('middle'), far: size('far') });
-      },
+      export: () => this.exports.open(this.files.exportSession(this.builder)),
       'export-recipe': () => this.files.saveRecipe(),
       open: () => shell.fileInput.click(),
       save: () => this.files.save(),

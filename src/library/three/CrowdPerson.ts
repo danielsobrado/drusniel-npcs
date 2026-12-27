@@ -1,0 +1,76 @@
+import type { BeingClip } from '../Being';
+import { BAKED_FRAMES, bakedRow } from '../motion/bakeMotion';
+import { rateOf, type Mover } from '../motion/Mover';
+
+/** Seconds from one clip to the next. */
+export const CROWD_FADE = 0.3;
+
+/** How somebody was last drawn, from fine to coarse. */
+export type CrowdTier = 'middle' | 'far' | 'flat';
+
+/** What somebody is in the middle of, for whoever goes on from there. */
+export interface CrowdMoment {
+  readonly clip: BeingClip;
+  readonly phase: number;
+  readonly speed: number | undefined;
+  /** What they are still coming from, and how far they have got: from 0 to 1. */
+  readonly from: { readonly clip: BeingClip; readonly phase: number; readonly share: number } | null;
+}
+
+/** Somebody in a crowd. Move them by writing to their fields; `play` changes what they do. */
+export class CrowdPerson {
+  public x = 0;
+  public y = 0;
+  public z = 0;
+  public yaw = 0;
+  /** Metres a second while they walk or run. */
+  public speed: number | undefined;
+  /** Not drawn by the crowd: somebody with a skeleton of their own stands in. Their clock goes on. */
+  public hidden = false;
+  public phase: number;
+  /** The crowd's own note, so that nobody at the edge of a distance changes to and fro. */
+  public tier: CrowdTier | null = null;
+  private clip: BeingClip = 'idle';
+  private left: { readonly clip: BeingClip; readonly phase: number } | null = null;
+  private fade = 1;
+
+  public constructor(public readonly look: number, public readonly palette: number, public readonly motion: Mover, phase: number) {
+    this.phase = phase;
+  }
+
+  public get doing(): BeingClip {
+    return this.clip;
+  }
+
+  public get moment(): CrowdMoment {
+    return { clip: this.clip, phase: this.phase, speed: this.speed, from: this.left && this.fade < 1 ? { ...this.left, share: this.fade } : null };
+  }
+
+  public play(clip: BeingClip): void {
+    if (clip === this.clip) return;
+    if (!this.motion.clips.includes(clip)) throw new Error(`This body has no clip "${clip}": ${this.motion.clips.join(', ')}.`);
+    this.left = { clip: this.clip, phase: this.phase };
+    this.fade = 0;
+    this.clip = clip;
+  }
+
+  public advance(seconds: number): void {
+    this.phase = (this.phase + seconds * rateOf(this.motion, this.clip, this.speed)) % 1;
+    this.fade = Math.min(1, this.fade + seconds / CROWD_FADE);
+  }
+
+  /** Two rows of the motion texture and how far it is from one to the other. */
+  public frames(out: Float32Array, at: number, base: number): void {
+    const row = (clip: BeingClip, frame: number): number => base + bakedRow(this.motion, clip) + Math.floor(frame) % BAKED_FRAMES;
+    const frame = this.phase * BAKED_FRAMES;
+    if (this.left && this.fade < 1) {
+      out[at] = row(this.left.clip, this.left.phase * BAKED_FRAMES);
+      out[at + 1] = row(this.clip, frame);
+      out[at + 2] = this.fade;
+      return;
+    }
+    out[at] = row(this.clip, frame);
+    out[at + 1] = row(this.clip, frame + 1);
+    out[at + 2] = frame - Math.floor(frame);
+  }
+}

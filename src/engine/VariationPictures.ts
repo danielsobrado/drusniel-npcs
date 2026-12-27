@@ -21,6 +21,7 @@ export class VariationPictures {
   private readonly target = new THREE.CanvasTarget(document.createElement('canvas'));
   private warm: Promise<unknown> | null = null;
   private order = 0;
+  private building = new AbortController();
 
   public constructor(private readonly stage: LabStage, private readonly builder: NpcBuilder) {
     this.scene.background = new THREE.Color('#3b4046');
@@ -34,13 +35,20 @@ export class VariationPictures {
   /** Forgets what is still being drawn. */
   public cancel(): void {
     this.order += 1;
+    this.building.abort();
   }
 
   /** Hands over each picture as soon as it is there. */
   public async draw(recipes: readonly NpcRecipe[], face: boolean, { width, height }: PictureSize, done: (index: number, picture: HTMLCanvasElement) => void): Promise<void> {
-    const order = (this.order += 1);
+    this.cancel();
+    const { order } = this;
+    const { signal } = (this.building = new AbortController());
     await Promise.all(recipes.map(async (recipe, index) => {
-      const npc = await this.builder.build(recipe, { level: face ? 'near' : 'middle', castShadow: false, receiveShadow: false });
+      const npc = await this.builder.build(recipe, { level: face ? 'near' : 'middle', castShadow: false, receiveShadow: false, priority: 'variation', signal }).catch((error: unknown) => {
+        if (signal.aborted) return null;
+        throw error;
+      });
+      if (!npc) return;
       try {
         if (order !== this.order) return;
         this.warm ??= this.compile(npc);

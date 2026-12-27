@@ -1,0 +1,17 @@
+# When people are drawn in which way. Distances in metres, times in seconds.
+crowd:
+  copies: 128      # of one look before it takes another draw call
+  simpler: 13      # from here on the far body
+  flat: 45         # from here on a picture
+  gone: 140        # from here on nothing
+  band: 0.03       # share of a distance to go past it before anything changes
+  margin: 0.1      # room round the box of all movements
+  shadowRoom: 3.6  # further room near by, for shadows of people out of sight
+  shadowWithin: 30
+close:
+  near: 5.2        # from here in a body with a face
+  far: 6.5
+  most: 6
+  retry: [1, 30]   # wait after a body could not be built, and the longest
+builder:
+  cacheMegabytes: 64

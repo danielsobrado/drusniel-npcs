@@ -207,6 +207,10 @@ Report median, p95, p99, worst frame, long tasks, queue wait, worker CPU, transf
 | Commit | Row | Fixture / device | Before → after | Evidence link | Result / next action |
 | --- | --- | --- | --- | --- | --- |
 | d539eaa | Audit | 74 recipes, Node 24.24.0 | 222 valid meshes, 11 sampled bounds exceeded | Reproduction below | CPU baseline only. Start P0.1 and P0.2. |
+| after 822abc1 | P0.1 | 74 of the audit, 36 of every race, age and sex, 13 awkward ones; Node | All sound at 3 levels, within budget; the same recipe gives equal arrays | `tests/audit.test.ts`, `config/quality-tests.yaml` | Open: clay, unlit, roughness, normal and silhouette sheets, locked views, results with their metadata. Device traces **unmeasured**. |
+| after 822abc1 | P0.2 | 9 trades and 11 creatures in every clip; wyvern, drake and guard swept past the edges; plaza of 128 for 12 s, Chrome 159, Intel gen-12lp, WebGPU | Fixed 1.4 m ball loses visible bodies in the sweep → none lost; `copies + 1` drawn; every frame adds up; close bodies on the crowd's phase | `tests/crowdTruth.test.ts`, `tests/closeups.test.ts`, `npm run lab:check` | Open: a screen-size option in the Lab, a sweep with a real picture for reference. |
+| after 822abc1 | P0.3 | 100 edits with pictures pending; export stopped at Building, Baking, Writing, Numbers and Checking; the same browser | Export opened after three builds on the page → in 13–42 ms with none; another colour orders no build; one file, only when wanted | `tests/builder.test.ts`, `tests/export.test.ts`, `npm run lab:check` | Open: encoding the pictures still runs on the page; timing limits on named devices **unmeasured**. |
+| after 822abc1 | P0.3 | The same browser | Frames drawn while pictures or an atlas were compiled went to that target → every frame goes to the stage, no GPU errors | `src/library/three/renderState.ts`, `npm run lab:check` | Was in d539eaa as well. |
 
 ## Reproduce the CPU audit
 

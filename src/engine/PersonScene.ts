@@ -1,15 +1,12 @@
 import * as THREE from 'three/webgpu';
 import type { Playing, Stress } from '../app/Project';
-import { resolveNpc, type NpcDna, type NpcLevel, type NpcMesh, type NpcRecipe, type Strain } from '../library/index';
+import { resolveNpc, shapeKey, type NpcLevel, type NpcMesh, type NpcRecipe, type Strain } from '../library/index';
 import { NpcObject, type NpcBuilder } from '../library/three/index';
 import type { LabStage } from './LabStage';
 import { BodyOverlay } from './BodyOverlay';
 import { strain, strainNow } from './stressPoses';
 
 export type Framing = 'whole' | 'portrait' | 'face' | 'back' | 'feet';
-
-/** What the shape follows from. Colours and wear are only repainted. */
-export const shapeKey = ({ palette, cloth, skin, ...shape }: NpcDna, level: NpcLevel): string => JSON.stringify([shape, level]);
 
 /** Turns to the camera only as far as a neck goes. */
 export function gazeAt(npc: THREE.Object3D, height: number, eye: THREE.Vector3): readonly [number, number] {
@@ -39,6 +36,7 @@ export class PersonScene {
   public buildMs = 0;
   private key = '';
   private order = 0;
+  private building = new AbortController();
   private playing: Playing | null = null;
   private stress: Stress = 'none';
   private visible = false;
@@ -50,16 +48,22 @@ export class PersonScene {
   /** False when a newer order overtook this one. */
   public async show(recipe: NpcRecipe, level: NpcLevel): Promise<boolean> {
     const order = (this.order += 1);
+    this.building.abort();
+    const { signal } = (this.building = new AbortController());
     const dna = resolveNpc(recipe);
-    const key = shapeKey(dna, level);
+    const key = `${level} ${shapeKey(dna)}`;
     if (key === this.key && this.npc) {
       this.npc.repaint(dna);
       this.stage.invalidate();
       return true;
     }
     const started = performance.now();
-    const { mesh } = await this.builder.mesh(recipe, level);
-    if (order !== this.order) return false;
+    const built = await this.builder.mesh(recipe, level, { priority: 'edit', signal }).catch((error: unknown) => {
+      if (signal.aborted) return null;
+      throw error;
+    });
+    if (!built || order !== this.order) return false;
+    const { mesh } = built;
     this.buildMs = performance.now() - started;
     const next = new NpcObject(dna, mesh);
     next.visible = this.visible;
@@ -84,7 +88,7 @@ export class PersonScene {
   public async warm(recipe: NpcRecipe): Promise<void> {
     const { renderer, scene, camera } = this.stage;
     for (const level of ['near', 'middle'] as const) {
-      const npc = await this.builder.build(recipe, { level });
+      const npc = await this.builder.build(recipe, { level, priority: 'warm' });
       const overlay = new BodyOverlay(npc, false);
       const [zone] = overlay.zones.zones;
       overlay.show('chosen', zone ?? null);
