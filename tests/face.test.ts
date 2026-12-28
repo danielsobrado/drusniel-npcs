@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANATOMIES, type AnatomyId } from '../src/library/face/Anatomy';
+import { anatomyOf } from '../src/library/face/vary';
 import { buildBust } from '../src/library/face/Bust';
 import { FaceForm } from '../src/library/face/FaceForm';
 import { buildHeadNet } from '../src/library/face/faceNet';
@@ -57,6 +58,34 @@ describe.each(IDS)('the looped head of a %s', (id) => {
   });
 });
 
+describe('people in clay', () => {
+  it('fold no more than the middle of their race, whoever they are', () => {
+    const bad: string[] = [];
+    for (const [k, race] of IDS.entries()) for (let i = 0; i < 6; i += 1) {
+      const form = new FaceForm(anatomyOf(race, { id: `p${i}`, woman: i % 2, age: ((i + k) % 3) / 2, weight: ((i + k) % 5) / 2 - 1 }));
+      const { net, skin } = buildHeadNet(form);
+      expect(net.points.flat().every(Number.isFinite)).toBe(true);
+      let folded = 0;
+      for (let t = 0; t < skin; t += 3) if (net.worstFacing((p) => form.normal(p), t, t + 3) < 0) folded += 1;
+      if (folded / (skin / 3) > 0.008) bad.push(`${race} p${i}: ${folded}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('stay who they are, and differ from one another', () => {
+    const one = anatomyOf('human', { id: 'anna', woman: 1 });
+    expect(anatomyOf('human', { id: 'anna', woman: 1 })).toEqual(one);
+    expect(anatomyOf('human', { id: 'berta', woman: 1 }).nose.tip).not.toEqual(one.nose.tip);
+    // Years change skin and cartilage, never the bones.
+    const old = anatomyOf('human', { id: 'anna', woman: 1, age: 1 });
+    expect(old.skull).toEqual(one.skull);
+    expect(old.eye.at).toEqual(one.eye.at);
+    expect(old.jaw).toEqual(one.jaw);
+    expect(old.mouth.upper).toBeLessThan(one.mouth.upper);
+    expect(anatomyOf('human')).toEqual(ANATOMIES.human);
+  });
+});
+
 describe('races in clay', () => {
   it('keep to the shapes the plan sets for them', () => {
     const [human, elf, orc, goblin] = (['human', 'darkElf', 'orc', 'goblin'] as const).map(measure) as [ReturnType<typeof measure>, ReturnType<typeof measure>, ReturnType<typeof measure>, ReturnType<typeof measure>];
@@ -64,7 +93,7 @@ describe('races in clay', () => {
     within(goblin.ears, 1.7, 2.2, 'goblin ears');
     within(orc.mouth, 0.41, 0.53, 'orc mouth');
     within(goblin.mouth, 0.31, 0.39, 'goblin mouth');
-    within(orc.bite, 0.02, 0.07, 'orc bite');
+    within(orc.bite, 0.035, 0.07, 'orc bite');
     within(goblin.bite, -0.02, 0.012, 'goblin bite');
     within(orc.nose, 0.065, 0.105, 'orc nose');
     within(goblin.nose, 0.105, 0.165, 'goblin nose');

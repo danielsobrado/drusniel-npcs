@@ -95,23 +95,26 @@ Step 2 here and P1–P3 of the [orc and goblin plan](orc-goblin-art-direction.md
 - **Layout of the face.** The orc plan keeps the grid cast from the middle of the head and stitches patches in for nostrils, lips and ears. That does not mend the slots beside the nose: they are on its outer side, where the grid itself makes a step of 24 mm. So the nose needs a patch from bridge to wing at the least. The fixed layout of step 2 covers all of it and gives the shared map coordinates that skin needs. Build the fixed layout first, on the bald clay heads. Fall back to patches if it cannot follow an orc's jaw.
 - **Ears.** Pointed, never blades. Goblins come down from 2.63 face widths, tip to tip, to 1.70–2.20.
 
-### Grey heads, first round
+### Grey heads
 
-Built on 28 December as a preview. No town, recipe or export uses it.
+A preview, in its second round on 28 December. No town, recipe or export uses it.
 
-![Human, dark elf, orc and goblin in clay](images/clay-heads.jpg)
+![Human, elf, dark elf, dwarf, orc and goblin in clay](images/clay-heads.jpg)
 
-[Without ears and tusks](images/clay-heads-plain.jpg). Take them again with `npm run clay`; `scripts/clay.mjs` says how to choose races, views, close-ups and wire.
+[Without ears and tusks](images/clay-heads-plain.jpg) · [Women, age and weight](images/clay-people.jpg) · [Six people of each race](images/clay-crowd.jpg). Take them again with `npm run clay`; `scripts/clay.mjs` says how to choose sheets, people, views, close-ups and wire.
 
-- **The fixed layout works.** [`faceNet.ts`](../src/library/face/faceNet.ts) has rings round eyes, nostrils and mouth, the same for all four. Points settle on the shape down its slope, so the slots beside the nose are gone. It follows the orc's jaw, so patches are not needed.
+- **The fixed layout works.** [`faceNet.ts`](../src/library/face/faceNet.ts) has rings round eyes, nostrils and mouth, the same for everybody. One side is found and the other mirrors it. It follows the orc's underbite, so patches are not needed.
 - **A race is a row** in [`anatomy.yaml`](../config/anatomy.yaml): skull, cheekbone, brow, eye, nose, mouth, jaw, neck, ear and tusk, in heads.
-- **Cost.** About 13,000 triangles for a bald head with ears and eyes, about 0.2 s to build. That is too slow for a crowd: build half and mirror it, or do it in the worker only.
-- [`face.test.ts`](../tests/face.test.ts) checks that the skin is whole and not inside out, that fewer than 1% of cells fold, and that ears, mouth, bite and nose keep to the ranges of the orc and goblin plan. The orc's bite is only held to 0.020, not the 0.035 that plan starts from.
+- **A person is a race moved by rules** in [`head-variation.yaml`](../config/head-variation.yaml): what a woman, years and weight change, and sixteen traits of one's own that each move several measures together. Every trait has its own stream from the id, so a trait added later changes nobody. Years change skin and cartilage, never the bones.
+- **Cost.** About 13,000 triangles for a bald head with ears and eyes, and 0.15 to 0.4 s to build, the longest for old faces. Mirroring did not make it fast enough for a crowd: it belongs in the worker, with results kept.
+- [`face.test.ts`](../tests/face.test.ts) checks that the skin is whole and not inside out, that fewer than 1% of cells fold in the middle of a race and 0.8% in 36 different people, that a person stays the same, and that ears, mouth, bite and nose keep to the ranges of the orc and goblin plan. The orc's bite now reaches the 0.035 that plan starts from.
+
+The rough line of the jaw in the first round's pictures was mostly the viewer's: each picture wore the shadows of the one before.
 
 Still open before it can replace today's face, as revision 3:
 
-1. Shapes: one adult man of each race so far. Women, age, weight and the differences between people; elves and dwarves; softer cheekbones; a cleaner line where jaw meets neck.
-2. The few folded cells, at the inner corner of the eye, the nostril and the corner of the mouth.
+1. Shapes: women read as women mostly by jaw, lips and brow, and are still long in the face; cheeks swell between cheekbone and jaw in thin and old people; the tip of a goblin's nose is angular; everybody is symmetrical.
+2. The few folded cells left, at the nostril and the corner of the mouth.
 3. An inside to the mouth: gums, teeth, and tusks that grow from the jaw. Then lids and lips that move.
 4. Middle and far heads from the same layout.
 5. Hair, beards, hats and collars fitted to the new form, and the neck joined to the body.

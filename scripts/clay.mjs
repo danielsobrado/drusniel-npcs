@@ -1,10 +1,24 @@
-// Heads in grey clay: npm run clay -- picture.jpg '{"races":["human","orc"],"views":["front","side"],"plain":true}' [picture.jpg '{...}' ...]
+// Heads in grey clay. The sheets of the plan: npm run clay. Some of them, here: npm run clay -- renders people crowd
+// Anything else: npm run clay -- picture.jpg '{"races":["human","orc"],"views":["front","side"],"plain":true}' [picture.jpg '{...}' ...]
 import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
 const FLAGS = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])];
-const ALL = { races: ['human', 'darkElf', 'orc', 'goblin'], views: ['front', 'threeQuarter', 'side'] };
+const RACES = ['human', 'elf', 'darkElf', 'dwarf', 'orc', 'goblin'];
+const ALL = { races: RACES, views: ['front', 'threeQuarter', 'side'] };
+const KINDS = { man: {}, woman: { woman: 1 }, 'old man': { age: 1 }, 'old woman': { woman: 1, age: 1 }, heavy: { weight: 1 }, thin: { weight: -1 } };
+const AGES = [0, 0.1, 0.5, 0.2, 0.8, 0];
+const WEIGHTS = [0, -0.3, 0.4, 0, -0.2, 0.6];
+const SHEETS = {
+  heads: { size: 330 },
+  'heads-plain': { size: 260, plain: true },
+  'heads-close': { size: 480, close: true, views: ['front', 'threeQuarter', 'under'] },
+  // What sex, years and weight do to the middle of a race.
+  people: { size: 300, columns: 6, views: ['threeQuarter'], people: RACES.flatMap((race) => Object.entries(KINDS).map(([kind, traits]) => ({ race, label: `${race} ${kind}`, ...traits }))) },
+  // Six of each race as they come.
+  crowd: { size: 300, columns: 6, views: ['front'], people: RACES.flatMap((race) => AGES.map((age, i) => ({ race, label: `${race} ${i + 1}`, id: `p${i}`, woman: i % 2, age, weight: WEIGHTS[i] }))) }
+};
 const server = await createServer({ logLevel: 'error', server: { port: 5288, host: '127.0.0.1', hmr: false, open: false } });
 await server.listen();
 let browser;
@@ -15,12 +29,16 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') console.error(message.text().slice(0, 600)); });
   await page.route('**/clay-room', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Clay</title>' }));
   await page.goto(`${server.resolvedUrls.local[0]}clay-room`);
-  const jobs = process.argv.slice(2);
-  if (jobs.length === 0) jobs.push('renders/clay.jpg', '{}');
-  for (let i = 0; i < jobs.length; i += 2) {
-    const { image, notes } = await page.evaluate(async (shot) => (await import('/src/dev/clay.ts')).clay(shot), { ...ALL, ...JSON.parse(jobs[i + 1] ?? '{}') });
-    await writeFile(jobs[i], Buffer.from(image, 'base64'));
-    console.log([jobs[i], ...notes].join('\n  '));
+  const given = process.argv.slice(2);
+  const own = given[1]?.startsWith('{');
+  const [folder = 'docs/images', ...names] = own ? [] : given;
+  const jobs = own
+    ? given.flatMap((file, i) => (i % 2 === 0 ? [[file, JSON.parse(given[i + 1] ?? '{}')]] : []))
+    : (names.length ? names : ['heads', 'heads-plain', 'people', 'crowd']).map((name) => [`${folder}/clay-${name}.jpg`, SHEETS[name]]);
+  for (const [file, shot] of jobs) {
+    const { image, notes } = await page.evaluate(async (shot) => (await import('/src/dev/clay.ts')).clay(shot), { ...ALL, ...shot });
+    await writeFile(file, Buffer.from(image, 'base64'));
+    console.log([file, ...notes].join('\n  '));
   }
 } finally {
   await browser?.close();

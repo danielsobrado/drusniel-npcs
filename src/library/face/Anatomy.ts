@@ -12,10 +12,13 @@ export interface Anatomy {
   readonly nose: { readonly root: Pair; readonly tip: Pair; readonly hump: number; readonly bridge: number; readonly ball: number; readonly wing: Pair };
   readonly mouth: { readonly at: Pair; readonly half: number; readonly upper: number; readonly lower: number; readonly bite: number; readonly muzzle: number };
   readonly jaw: { readonly corner: Triple; readonly thick: number; readonly chin: Triple; readonly big: number };
-  readonly neck: Pair;
+  readonly neck: Triple;
   readonly ear: { readonly size: Pair; readonly point: number; readonly lean: number; readonly flare: number };
   readonly tusk: Pair;
+  /** -1 gaunt to 1 heavy, and 0 smooth to 1 old. Races have none; people do. */
+  readonly soft: { readonly fat: number; readonly sag: number };
 }
 
 export type AnatomyId = keyof typeof rows;
-export const ANATOMIES = rows as unknown as Readonly<Record<AnatomyId, Anatomy>>;
+export const ANATOMY_IDS = Object.keys(rows) as readonly AnatomyId[];
+export const ANATOMIES = Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, { ...row, soft: { fat: 0, sag: 0 } }])) as unknown as Readonly<Record<AnatomyId, Anatomy>>;

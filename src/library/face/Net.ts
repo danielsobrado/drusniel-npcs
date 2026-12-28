@@ -5,6 +5,8 @@ export class Net {
   public readonly points: Vec3[] = [];
   public readonly triangles: number[] = [];
   private readonly held: boolean[] = [];
+  /** The point across the middle, for those that only follow it. */
+  private readonly twins: (number | undefined)[] = [];
   private readonly links: Set<number>[] = [];
 
   public point(p: Vec3, held = false): number {
@@ -12,6 +14,17 @@ export class Net {
     this.held.push(held);
     this.links.push(new Set());
     return this.points.length - 1;
+  }
+
+  /** `b` is `a` seen in a mirror, and always will be. A point on the middle is its own twin. */
+  public pair(a: number, b: number): void {
+    this.twins[b] = a;
+    this.points[b] = this.reflected(a, a === b);
+  }
+
+  private reflected(a: number, middle: boolean): Vec3 {
+    const [x, y, z] = this.points[a]!;
+    return [middle ? 0 : -x, y, z];
   }
 
   public hold(id: number, p: Vec3): void {
@@ -44,12 +57,13 @@ export class Net {
     for (let round = 0; round < rounds; round += 1) {
       const next = this.points.map((p, i) => {
         const near = this.links[i]!;
-        if (this.held[i] || near.size === 0) return p;
+        if (this.held[i] || near.size === 0 || (this.twins[i] ?? i) !== i) return p;
         let sum: Vec3 = [0, 0, 0];
         for (const j of near) sum = add(sum, this.points[j]!);
         return settle(add(scale(p, 0.4), scale(sum, 0.6 / near.size)));
       });
       next.forEach((p, i) => { this.points[i] = p; });
+      this.twins.forEach((a, b) => { if (a !== undefined) this.points[b] = this.reflected(a, a === b); });
     }
   }
 

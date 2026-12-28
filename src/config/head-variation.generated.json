@@ -1,0 +1,163 @@
+{
+  "woman": {
+    "times": {
+      "skull.size.0": 0.975,
+      "skull.size.2": 0.975,
+      "brow.thick": 0.7,
+      "cheek.thick": 0.95,
+      "eye.open": 1.16,
+      "eye.radius": 1.03,
+      "nose.bridge": 0.82,
+      "nose.ball": 0.84,
+      "nose.wing.0": 0.88,
+      "nose.wing.1": 0.88,
+      "mouth.half": 0.92,
+      "mouth.upper": 1.18,
+      "mouth.lower": 1.1,
+      "mouth.muzzle": 0.95,
+      "jaw.corner.0": 0.82,
+      "jaw.thick": 0.82,
+      "jaw.chin.0": 0.6,
+      "jaw.big": 0.86,
+      "neck.0": 0.8,
+      "neck.1": 0.86,
+      "neck.2": 0,
+      "ear.size.0": 0.93,
+      "tusk.0": 0.7,
+      "tusk.1": 0.8
+    },
+    "plus": {
+      "brow.z": -0.014,
+      "brow.y": 0.008,
+      "brow.drop": -0.005,
+      "nose.tip.0": 0.01,
+      "nose.tip.1": -0.008,
+      "nose.hump": -0.004,
+      "jaw.chin.1": 0.014,
+      "jaw.chin.2": -0.006,
+      "jaw.corner.1": 0.012,
+      "skull.flat": -0.012
+    }
+  },
+  "old": {
+    "times": {
+      "eye.open": 0.8,
+      "mouth.upper": 0.66,
+      "mouth.lower": 0.76,
+      "nose.ball": 1.1,
+      "nose.wing.1": 1.1,
+      "ear.size.0": 1.12,
+      "ear.size.1": 1.06,
+      "neck.0": 0.95,
+      "tusk.1": 1.1
+    },
+    "plus": {
+      "nose.tip.0": -0.014,
+      "brow.y": -0.006,
+      "mouth.at.1": -0.006,
+      "eye.tilt": -0.006,
+      "cheek.hollow": 0.25
+    }
+  },
+  "heavy": {
+    "times": {
+      "neck.0": 1.2,
+      "neck.1": 1.12,
+      "jaw.thick": 1.16,
+      "jaw.corner.0": 1.07,
+      "jaw.big": 1.08,
+      "mouth.muzzle": 1.06,
+      "nose.ball": 1.05,
+      "cheek.thick": 1.05
+    },
+    "plus": {
+      "neck.2": -0.006
+    }
+  },
+  "people": {
+    "broad": {
+      "skull.size.0": 0.03,
+      "cheek.at.0": 0.06,
+      "jaw.corner.0": 0.03,
+      "eye.at.0": 0.03
+    },
+    "long": {
+      "skull.size.2": 0.03,
+      "jaw.chin.1": 0.03,
+      "mouth.at.0": 0.02
+    },
+    "jaw": {
+      "jaw.corner.0": 0.08,
+      "jaw.thick": 0.1,
+      "jaw.corner.1": 0.05
+    },
+    "chin": {
+      "jaw.chin.0": 0.35,
+      "jaw.big": 0.08,
+      "jaw.chin.2": 0.045
+    },
+    "brow": {
+      "brow.thick": 0.16,
+      "brow.z": 0.025,
+      "brow.y": 0.12
+    },
+    "eyes": {
+      "eye.radius": 0.06,
+      "eye.long": 0.06,
+      "eye.open": 0.12
+    },
+    "spacing": {
+      "eye.at.0": 0.05,
+      "nose.bridge": 0.1
+    },
+    "nose": {
+      "nose.tip.1": 0.045,
+      "nose.tip.0": 0.07,
+      "nose.bridge": 0.06
+    },
+    "tip": {
+      "nose.ball": 0.15,
+      "nose.wing.1": 0.14,
+      "nose.wing.0": 0.12
+    },
+    "root": {
+      "nose.root.1": 0.022
+    },
+    "mouth": {
+      "mouth.half": 0.1,
+      "mouth.muzzle": 0.04
+    },
+    "lips": {
+      "mouth.upper": 0.26,
+      "mouth.lower": 0.2
+    },
+    "cheeks": {
+      "cheek.thick": 0.09,
+      "cheek.at.0": 0.03,
+      "cheek.hollow": 0.6
+    },
+    "neck": {
+      "neck.0": 0.07,
+      "neck.1": 0.05,
+      "neck.2": 0.6
+    },
+    "ears": {
+      "ear.size.0": 0.09,
+      "ear.size.1": 0.08,
+      "ear.flare": 0.22,
+      "ear.point": 0.16
+    },
+    "tusks": {
+      "tusk.0": 0.25,
+      "tusk.1": 0.14
+    }
+  },
+  "spread": 1.35,
+  "either": {
+    "nose.hump": 0.009,
+    "eye.tilt": 0.006,
+    "brow.drop": 0.006,
+    "skull.flat": 0.014,
+    "mouth.bite": 0.004
+  }
+}
