@@ -97,7 +97,7 @@ Step 2 here and P1–P3 of the [orc and goblin plan](orc-goblin-art-direction.md
 
 ### Grey heads
 
-A preview, in its second round on 28 December. No town, recipe or export uses it.
+A preview of the new head and facial motion. No town, recipe or export uses it.
 
 ![Human, elf, dark elf, dwarf, orc and goblin in clay](images/clay-heads.jpg)
 
@@ -112,15 +112,29 @@ A preview, in its second round on 28 December. No town, recipe or export uses it
 - **Talk.** [`speech.ts`](../src/library/face/speech.ts) says how the mouth of somebody stands at any moment: vowels that run into each other, lips that close between them, and breaths. An id always says the same.
 - **A few steps away** `buildBust(anatomy, { far: true })` leaves out teeth, gums and tongue, but keeps tusks: about 14,000 triangles in place of 20,700. The skin itself is not yet simpler.
 - **Cost.** About 20,700 triangles for a bald head with ears, eyes and teeth, and about 0.05 to 0.15 s to build, less than half of what the second round first took: the form is one row of numbers, and the slope of the skin is not asked for in every round. For crowds it still belongs in the worker. As an id always gives the same head, results can be kept on disk after the first visit, or made ahead for named people.
-- [`face.test.ts`](../tests/face.test.ts) checks that the skin is whole and not inside out, that fewer than 1% of cells fold in the middle of a race and 0.8% in 36 different people, that a person stays the same, and that ears, mouth, bite and nose keep to the ranges of the orc and goblin plan. The orc's bite now reaches the 0.035 that plan starts from.
+- [`face.test.ts`](../tests/face.test.ts) checks that the skin is whole and not inside out, that fewer than 0.1% of skin triangles fold in the middle of a race and 0.8% in 36 different people, that a person stays the same, and that ears, mouth, bite and nose keep to the ranges of the orc and goblin plan. The orc's bite now reaches the 0.035 that plan starts from.
 
 The rough line of the jaw in the first round's pictures was mostly the viewer's: each picture wore the shadows of the one before.
+
+**Eye and expression pass.** [The lid rings](../src/library/face/faceNet.ts) now track which points meet at closure, including the lining behind the rim. [Eye motion](../src/library/face/eyes.ts) turns each iris around its globe, limits convergence on nearby targets and moves the upper and lower lids over the cornea. Sad, angry, surprised and pained expressions move the brow ridge and change the aperture. [Face motion settings](../config/face-motion.yaml) use head heights and radians. [The sampler](../src/library/face/performance.ts) reads the body's eye rotation and blink clock and combines them with seeded speech. In the clay tool, a person's explicit moves override the sampled ones.
+
+**Geometry check.** Compared with `8a81de1`, the six unvaried heads went from 77 to 26 inward-facing skin triangles out of 53,832. The goblin went from 18 to 6 and the orc from 10 to 4. Each still uses 8,972 triangles for the outer skin. For each race, build the neutral head net and count skin triangles whose geometric normal points against the field normal at their centre, as in [face.test.ts](../tests/face.test.ts). This check covers the rest mesh before asymmetry and animation. It does not establish visual acceptance.
+
+**Pending visual check.** From a checkout with the Lab dependencies and Chrome installed, create the output directory and run the following.
+
+```sh
+mkdir -p renders
+npm run clay -- renders expressions gaze talk
+npm run clay -- renders/eye-profile.jpg '{"races":["goblin","orc"],"views":["front","threeQuarter","side","under"],"people":[{"race":"goblin","id":"profile-1","moves":{"blink":1}},{"race":"orc","id":"profile-2","moves":{"target":[1,0,5],"angry":0.8},"talking":0.35}]}'
+```
+
+Compare all rows at the same scale. The eyes should follow a single point with no rim gap, iris leak or lid inversion. Check the nose sidewall, mouth corners, tusk sockets and neck silhouette under grazing light. Repeat with `wire` and `far` separately. For a blink sequence on a fixed ID use `moves.blink` at 0, 0.25, 0.5, 0.75 and 1 while keeping `talking` fixed. Record failures with the ID, view, time, moves and backend. Keep the existing images as historical references until recaptured.
 
 Still open before it can replace today's face, as revision 3:
 
 1. Shapes: wrinkles on the forehead are finer than the layout can carry and need a normal map; heads are bald, which makes every face look longer than it will with hair.
-2. The few folded cells left, at the nostril and the corner of the mouth.
-3. Lids that close, and brows for sad, angry, surprised and pained. Then moves and talk tied to the motion of a person: they are only tried in clay so far.
+2. Inspect the remaining folds at the mouth corners and the eye and nose area, including posed combinations.
+3. Transfer sampled facial poses to a skinned character, including speech, jaw and tusk corrections. Verify the same movements in the player and GLB export.
 4. Middle and far heads from the same layout.
 5. Hair, beards, hats and collars fitted to the new form, and the neck joined to the body.
 

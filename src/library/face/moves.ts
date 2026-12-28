@@ -4,6 +4,14 @@ import { slitAt } from './features';
 
 /** How far the jaw is open, and how strongly the lips make a shape: 0 to 1 each. Named as the moods of today's face. */
 export interface FaceMoves {
+  readonly blink?: number;
+  readonly sad?: number;
+  readonly angry?: number;
+  readonly surprised?: number;
+  readonly pained?: number;
+  /** Head-local target in head heights, or parallel yaw and elevation in radians. */
+  readonly target?: Vec3;
+  readonly gaze?: readonly [number, number];
   readonly open?: number;
   readonly smile?: number;
   readonly round?: number;
@@ -13,7 +21,7 @@ export interface FaceMoves {
 
 /** Where the jaw turns, and how far it goes when it is wide open. */
 const HINGE = [-0.07, 0.0] as const;
-const WIDEST = 0.34;
+export const WIDEST = 0.34;
 /** As it opens it also slides forward. */
 const SLIDE = 0.075;
 

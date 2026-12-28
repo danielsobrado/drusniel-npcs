@@ -9,9 +9,15 @@ const RACES = ['human', 'elf', 'darkElf', 'dwarf', 'orc', 'goblin'];
 const ALL = { races: RACES, views: ['front', 'threeQuarter', 'side'] };
 const KINDS = { man: {}, woman: { woman: 1 }, 'old man': { age: 1 }, 'old woman': { woman: 1, age: 1 }, heavy: { weight: 1 }, thin: { weight: -1 } };
 const MOVES = { closed: {}, open: { open: 1 }, smile: { smile: 1, open: 0.12 }, round: { round: 1, open: 0.45 }, wide: { wide: 1, open: 0.25 }, snarl: { snarl: 1, open: 0.2 } };
+const EXPRESSIONS = { calm: {}, sad: { sad: 1 }, angry: { angry: 1, snarl: 0.5 }, surprised: { surprised: 1, open: 0.3 }, pained: { pained: 1, open: 0.2 }, blink: { blink: 1 } };
+const LOOKS = { ahead: {}, left: { target: [2, 0, 6] }, right: { target: [-2, 0, 6] }, up: { gaze: [0, 0.28] }, down: { gaze: [0, -0.28] }, closing: { blink: 0.6 } };
+const eyes = (poses) => ({ size: 320, columns: 6, views: ['front'], close: true, people: RACES.flatMap(race =>
+  Object.entries(poses).map(([label, moves]) => ({ race, label: race + ' ' + label, moves }))) });
 const AGES = [0, 0.1, 0.5, 0.2, 0.8, 0];
 const WEIGHTS = [0, -0.3, 0.4, 0, -0.2, 0.6];
 const SHEETS = {
+  expressions: eyes(EXPRESSIONS),
+  gaze: eyes(LOOKS),
   heads: { size: 330 },
   'heads-plain': { size: 260, plain: true },
   'heads-close': { size: 480, close: true, views: ['front', 'threeQuarter', 'under'] },

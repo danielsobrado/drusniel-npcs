@@ -49,7 +49,7 @@ describe.each(IDS)('the looped head of a %s', (id) => {
     expect(net.points.flat().every(Number.isFinite)).toBe(true);
     let folded = 0;
     for (let i = 0; i < skin; i += 3) if (net.worstFacing((p) => form.normal(p), i, i + 3) < 0) folded += 1;
-    expect(folded / (skin / 3)).toBeLessThan(0.01);
+    expect(folded / (skin / 3)).toBeLessThan(0.001);
   });
 
   it('is the same on both sides and every time', () => {

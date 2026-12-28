@@ -2,7 +2,10 @@ import * as THREE from 'three/webgpu';
 import type { AnatomyId } from '../library/face/Anatomy';
 import { buildBust, poseBust, type BustPart } from '../library/face/Bust';
 import type { FaceMoves } from '../library/face/moves';
-import { speech } from '../library/face/speech';
+import { performanceOf } from '../library/face/performance';
+import { NpcMotion } from '../library/motion/NpcMotion';
+import { normalizeNpcRecipe } from '../library/NpcRecipe';
+import { resolveNpc } from '../library/resolveNpc';
 import { anatomyOf, type HeadTraits } from '../library/face/vary';
 
 const VIEWS = { front: [0, 0], threeQuarter: [35, 2], side: [90, 0], under: [25, -28] } as const;
@@ -11,7 +14,7 @@ export type ClayView = keyof typeof VIEWS;
 export interface ClayShot {
   readonly races: readonly AnatomyId[];
   /** People in place of the middle of each race, one after another. */
-  readonly people?: readonly (Partial<HeadTraits> & { readonly race: AnatomyId; readonly label?: string; readonly moves?: FaceMoves; /** Seconds into what they say, in place of `moves`. */ readonly talking?: number })[];
+  readonly people?: readonly (Partial<HeadTraits> & { readonly race: AnatomyId; readonly label?: string; readonly moves?: FaceMoves; /** Seconds into the talk clip. Explicit moves take precedence. */ readonly talking?: number })[];
   readonly columns?: number;
   readonly views: readonly ClayView[];
   /** Without ears and tusks. */
@@ -68,7 +71,11 @@ export async function clay({ races, people = races.map((race) => ({ race })), vi
   const notes: string[] = [];
   for (const [index, { race, label: name = race, moves, talking, ...traits }] of people.entries()) {
     const start = performance.now();
-    const { parts } = poseBust(buildBust(anatomyOf(race, traits), { plain, far }), talking === undefined ? moves : speech(traits.id ?? race, talking));
+    const id = traits.id ?? race;
+    const sampled = talking === undefined ? undefined : performanceOf(id,
+      new NpcMotion(resolveNpc(normalizeNpcRecipe({ npcId: id, race, revision: 2, sexPresentation: traits.woman }))),
+      { time: talking, clip: 'talk' });
+    const { parts } = poseBust(buildBust(anatomyOf(race, traits), { plain, far }), { ...sampled, ...moves });
     const took = performance.now() - start;
     notes.push(`${name}: ${parts.reduce((sum, { net }) => sum + net.triangles.length / 3, 0)} triangles, ${Math.round(took)} ms`);
     const head = new THREE.Group();

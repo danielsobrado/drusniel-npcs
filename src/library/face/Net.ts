@@ -67,6 +67,45 @@ export class Net {
     }
   }
 
+  /** Reduce folds in the leading half of a mirrored surface without moving fixed rims, the centre line or the neck seam. */
+  public unfold(slopes: readonly Vec3[], normal: (p: Vec3) => Vec3, settle: (p: Vec3) => Vec3): void {
+    const candidates: [number, number, number][] = [];
+    for (let t = 0; t < this.triangles.length; t += 3) {
+      const i = this.triangles[t]!, j = this.triangles[t + 1]!, k = this.triangles[t + 2]!;
+      const a = this.points[i]!, b = this.points[j]!, c = this.points[k]!;
+      if (a[0] + b[0] + c[0] <= 0) continue;
+      const slope = slopes[i] ?? slopes[j] ?? slopes[k];
+      if (!slope) continue;
+      const face = cross(sub(b, a), sub(c, a));
+      if (dot(face, slope) < 0.82 * length(face)) candidates.push([i, j, k]);
+    }
+    for (let pass = 0; pass < 6; pass++) {
+      let moved = false;
+      for (const ids of candidates) {
+        const [i, j, k] = ids;
+        const [a, b, c] = [this.points[i]!, this.points[j]!, this.points[k]!];
+        const n = normal(scale(add(add(a, b), c), 1 / 3));
+        const area = dot(n, cross(sub(b, a), sub(c, a)));
+        if (area > 0) continue;
+        const gradients = [sub(c, b), sub(a, c), sub(b, a)].map((edge, k) => {
+          const i = ids[k]!;
+          return this.held[i] || this.twins[i] !== undefined ? [0, 0, 0] as Vec3 : cross(n, edge);
+        });
+        const sum = gradients.reduce((s, g) => s + dot(g, g), 0);
+        if (sum < 1e-10) continue;
+        const correction = Math.min(0.4, (-area + sum * 0.03) / sum);
+        gradients.forEach((g, k) => {
+          if (!length(g)) return;
+          const i = ids[k]!;
+          this.points[i] = settle(add(this.points[i]!, scale(g, correction)));
+          moved = true;
+        });
+      }
+      if (!moved) break;
+    }
+    this.twins.forEach((a, b) => { if (a !== undefined) this.points[b] = this.reflected(a, a === b); });
+  }
+
   /** Every point somewhere else. */
   public move(to: (p: Vec3, id: number) => Vec3): void {
     this.points.forEach((p, i) => { this.points[i] = to(p, i); });
@@ -80,10 +119,18 @@ export class Net {
     return part;
   }
 
-  public close(): void {
+  public close(checkFolds = false): void {
     const at = (i: number): Vec3 => this.points[i]!;
     for (const [a, b, c, d] of this.quads) {
-      if (length(sub(at(a), at(c))) <= length(sub(at(b), at(d)))) {
+      let across = length(sub(at(a), at(c))) <= length(sub(at(b), at(d)));
+      if (checkFolds) {
+        // A short diagonal can pass outside a concave cell at a nostril or lip corner.
+        const ab = sub(at(b), at(a)), bc = sub(at(c), at(b)), cd = sub(at(d), at(c)), da = sub(at(a), at(d));
+        const first = dot(cross(ab, bc), cross(cd, da));
+        const second = dot(cross(bc, cd), cross(da, ab));
+        if ((across ? first : second) <= 0) across = first >= second;
+      }
+      if (across) {
         this.triangle(a, b, c);
         this.triangle(a, c, d);
       } else {

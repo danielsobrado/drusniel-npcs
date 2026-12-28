@@ -19,7 +19,14 @@ const EYE: Block = { c0: 3, c1: 13, r0: 32, r1: 40 };
 const NOSTRIL: Block = { c0: 1, c1: 5, r0: 22, r1: 26 };
 const MOUTH: Block = { c0: -9, c1: 9, r0: 13, r1: 21 };
 
+/** Rings from the fixed socket to the rim, then the two rows behind the rim. */
+export interface LidRings {
+  readonly skin: readonly (readonly number[])[];
+  readonly lining: readonly (readonly number[])[];
+}
+
 export interface HeadNet {
+  readonly lids: readonly LidRings[];
   readonly net: Net;
   /** Triangles that lie on the skin; the ones after them line the openings. */
   readonly skin: number;
@@ -99,9 +106,10 @@ export function buildHeadNet(form: FaceForm): HeadNet {
     if (within(c, r, 0)) continue;
     const turn = Math.atan2(direction(c, NECK).to[0], direction(c, NECK).to[2]);
     const low: Vec3 = [Math.sin(turn) * neckWide, -0.86, Math.cos(turn) * neckDeep - 0.115];
-    const p = r >= NECK ? look(c, r) : form.settle(mix3(low, jawline.get(c)!, r / NECK), 5);
+    // Keep the collar ring in angular order. Projecting it onto the throat can reverse adjacent points.
+    const p = r === 0 ? low : r >= NECK ? look(c, r) : form.settle(mix3(low, jawline.get(c)!, r / NECK), 5);
     const held = r === 0;
-    const here = net.point(held ? [p[0], -0.86, p[2]] : p, held);
+    const here = net.point(p, held);
     grid.set(key(c, r), here);
     if (c > 0 && c < HALF) grid.set(key(-c, r), net.point(p, held));
     net.pair(here, grid.get(key(-c, r))!);
@@ -125,6 +133,7 @@ export function buildHeadNet(form: FaceForm): HeadNet {
     } else net.quad(id(c, r), id(c + 1, r), id(c + 1, r + 1), id(c, r + 1));
   }
 
+  const lids: LidRings[] = [];
   const lining: (() => void)[] = [];
   /** Points of the lips' seam and behind it, which lie in one place while the mouth is closed. */
   const follows = new Map<number, number>();
@@ -141,6 +150,9 @@ export function buildHeadNet(form: FaceForm): HeadNet {
     const across = (i: number): number => (middle ? (count + count / 2 - i) % count : i);
     let ring = path.map(([c, r]) => id(c, r));
     let other = middle ? ring : path.map(([c, r]) => id(-c, r));
+    const eye = block === EYE ? [{ skin: [ring], lining: [] as number[][] }, { skin: [other], lining: [] as number[][] }] : null;
+    if (eye) lids.push(...eye);
+    let liningRing = false;
     const stitch = (next: number[], twin: number[]): void => {
       for (let i = 0; i < count; i += 1) {
         const j = (i + 1) % count;
@@ -148,6 +160,11 @@ export function buildHeadNet(form: FaceForm): HeadNet {
         if (!middle) net.quad(other[j]!, other[i]!, twin[i]!, twin[j]!);
       }
       [ring, other] = [next, twin];
+      if (eye) {
+        const row = liningRing ? 'lining' : 'skin';
+        eye[0]![row].push(ring);
+        eye[1]![row].push(other);
+      }
     };
     /** Puts a ring down by the side that leads, and its mirror image. */
     const lay = (at: (i: number) => Vec3, held: (i: number) => boolean): void => {
@@ -175,6 +192,7 @@ export function buildHeadNet(form: FaceForm): HeadNet {
     seams();
     // Lined only once the skin lies still.
     lining.push(() => {
+      liningRing = true;
       [ring, other] = seam;
       for (const at of inside) {
         const before = ring.map((i) => net.points[i]!);
@@ -195,11 +213,12 @@ export function buildHeadNet(form: FaceForm): HeadNet {
     if (round % 3 === 0 || round === ROUNDS - 1) slopes[i] = form.normal(p);
     return form.slide(p, slopes[i]!);
   });
-  net.close();
+  net.close(true);
+  net.unfold(slopes, p => form.normal(p), settle);
   const skin = net.triangles.length;
   lining.forEach((line) => line());
   net.close();
-  return { net, skin, jaw: net.points.map((p, i) => follows.get(i) ?? skinJaw(form.anatomy, p, places.get(i))) };
+  return { net, skin, lids, jaw: net.points.map((p, i) => follows.get(i) ?? skinJaw(form.anatomy, p, places.get(i))) };
 }
 
 /** The slit between the lids. 0 is its outer corner; it runs over the top to the inner one and back below. */

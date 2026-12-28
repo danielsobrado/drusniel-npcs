@@ -1,0 +1,16 @@
+# The looped head. Distances in head heights, turns in radians.
+eyes:
+  yaw: 0.46
+  pitch: 0.31
+  closest: 2.5
+  lowerShare: 0.22
+  follow: 0.32
+  clearance: 1.055
+  cornea: 0.035
+  corneaArc: 0.62
+# Inner and outer brow lift in head heights, inward pull, eyelid closure.
+moods:
+  sad:       { inner: 0.022, outer: -0.010, pinch: 0.005, closure: 0.18 }
+  angry:     { inner: -0.018, outer: 0.005, pinch: 0.010, closure: 0.22 }
+  surprised: { inner: 0.031, outer: 0.023, pinch: 0,     closure: -0.23 }
+  pained:    { inner: 0.013, outer: -0.016, pinch: 0.009, closure: 0.64 }

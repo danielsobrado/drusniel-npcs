@@ -2,6 +2,10 @@
 
 **Status** Proposed for the NPC library, Population Simulator Lab and World Builder. Baseline [62f3f26](https://github.com/danielsobrado/drusniel-npcs/tree/62f3f26). This extends the [visual plan](procedural-npc-aaa-visual-plan.md). No runtime change or visual approval is implied.
 
+## Current implementation
+
+The [clay preview](npc-skyrim-plan.md#grey-heads) covers six anatomies, variation, dental arches, tusk contact, speech, eyelid closure, target tracking and four brow expressions. See that section for reproducible measurements and the pending capture checklist. The preview has no hair or fitted clothing. Its `far` switch omits dental detail and retains the full skin mesh. Revision 2 remains in the two town applications. The diagnosis and figures below describe the earlier revision-2 generator.
+
 ## What should change first
 
 The supplied goblin comparison shows a character with a thin neck, a smooth cap of hair, long blade-like ears, a narrow nose and eyes that appear to turn inward. The second version also shows dark slits beside the nose. Neither version gives a clear impression of the ear bowl or the transition from lower skull to throat. The side panels crop the forward contour. Recapture before diagnosing the profile. The images alone cannot distinguish a gaze error from iris occlusion, or a mesh crack from a normal or shadow artifact.
