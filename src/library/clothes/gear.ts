@@ -3,7 +3,7 @@ import type { Figure } from '../body/Figure';
 import type { Weights, Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
 import { type Side } from '../rig/Frame';
-import { heldSpace, toolScale, HAMMER } from '../rig/hold';
+import { heldSpace, toolScale, HAMMER, AXE, FORK_TIP } from '../rig/hold';
 import { along, lerp, normalize, scale, smooth, type Vec3 } from '../vec';
 import { lump, rod, type LumpOptions } from './shapes';
 
@@ -81,7 +81,7 @@ const RIGHT: Readonly<Record<NpcWear['right'], (held: Held) => void>> = {
   fork: (held) => {
     const low = held.ground(LOW);
     held.rod('wood', [[0, -low + 0.02, 0], [0, 0.6, 0]], POLE, { rows: 4 });
-    for (const x of [-0.07, 0, 0.07]) held.rod('metal', [[0, 0.6, 0], [x * 0.9, 0.66, 0.0], [x, 0.76, 0.012], [x, 0.92, 0.02]], (v) => 0.0075 * (1 - v * 0.55), { cols: 5, rows: 5 });
+    for (const x of [-0.07, 0, 0.07]) held.rod('metal', [[0, 0.6, 0], [x * 0.9, 0.66, 0.0], [x, 0.76, 0.012], [x, FORK_TIP[1], FORK_TIP[2]]], (v) => 0.0075 * (1 - v * 0.55), { cols: 5, rows: 5 });
   },
   hammer: (held) => {
     held.rod('wood', [scale(HAMMER.shaft,-0.1),scale(HAMMER.shaft,0.25)], (v) => HAMMER.radius * lerp(1.1, 0.9, v), { rows: 3 });
@@ -89,7 +89,7 @@ const RIGHT: Readonly<Record<NpcWear['right'], (held: Held) => void>> = {
   },
   axe: (held) => {
     held.rod('wood', [[0, -0.16, -0.065], [0, 0.4, 0.16]], (v) => POLE * lerp(1.1, 0.95, v), { rows: 4 });
-    held.lump({ zone: 'metal', c: [0, 0.31, 0.2], up: [0, -0.37, 0.93], facing: [0, 0.93, 0.37], half: [0.013, 0.085, 0.05], square: 3, cols: 12, rows: 6, form: (v) => lerp(0.62, 1.5, v * v) });
+    held.lump({ zone: 'metal', c: AXE.centre, up: AXE.axis, facing: [0, 0.93, 0.37], half: [0.013, AXE.reach, 0.05], square: 3, cols: 12, rows: 6, form: (v) => lerp(0.62, 1.5, v * v) });
   },
   pick: (held) => {
     held.rod('wood', [[0, -0.2, -0.08], [0, 0.45, 0.18]], (v) => art.grip.pick * lerp(1.05, 0.95, v), { rows: 4 });

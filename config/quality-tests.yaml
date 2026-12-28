@@ -43,6 +43,8 @@ review:
     ice-pilot: guard
     deep-warden: guard
     grove-warden: guard
+  activityPhases: [0, 0.27, 0.5, 0.76]
+  activityProps: { dig: fork, chop: axe }
   lights: [studio, overcast, sunset, doorway]
   passes: [shaded, clay, colour, roughness, normals, silhouette]
   wardrobe: [smith, fisher, trader, guard]

@@ -133,7 +133,8 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
   const mirrored = (v: Vec3): Vec3 => [v[0] * sign, v[1], v[2]];
   // Arms that hang go straight down from a bent back.
   const base = nlerp(chest, turnOf([0, 0, 0]), at.grasp === 'free' ? stoop * 0.6 : 0);
-  const reach = rotate(base, mirrored([at.reach[0] + berth * hangs, at.reach[1], at.reach[2]]));
+  const goal = rotate(base, mirrored([at.reach[0] + berth * hangs, at.reach[1], at.reach[2]]));
+  const reach = at.lift ? along(goal,Y,at.lift) : goal;
   const { upper, lower, toward } = bend(reach, rotate(base, mirrored(at.pole)), UPPER, LOWER);
   const front = scale(toward, -1);
   const upperTurn = armTurn(side, upper, front);
@@ -146,6 +147,7 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
   if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2])), holdTurn(side));
   else if (at.grasp === 'swing') hand = multiply(lowerTurn, multiply(conjugate(armTurn(side, Z, Y)), holdTurn(side)));
   else if (at.grasp === 'flat') hand = multiply(chest, flatHand(side));
+  if (at.toolPitch !== undefined) hand = multiply(axisAngle(X,at.toolPitch),holdTurn(side));
   if (at.swing) hand = multiply(axisAngle(X,at.swing),hand);
   if (at.strike) {
     const angle = Math.atan2(HAMMER.axis[2], -HAMMER.axis[1]);

@@ -88,7 +88,7 @@ const recipe = parseNpcRecipe(serializeNpcRecipe(normalizeNpcRecipe(presetRecipe
 const dna = resolveNpc(recipe);
 const [near, middle, far] = ['near', 'middle', 'far'].map((level) => buildNpcMesh(dna, level).index.length);
 if (!(near > middle && middle > far)) throw new Error('Levels of detail do not get lighter.');
-if (NPC_CLIPS.length !== 8 || !(new NpcMotion(dna).pace > 0)) throw new Error('Nobody moves.');
+if (!['walk','harvest','strike','buy','craft'].every(clip => NPC_CLIPS.includes(clip)) || !(new NpcMotion(dna).pace > 0)) throw new Error('Nobody moves.');
 if (townsfolk('smoke', 'lumeshire', 5).length !== 5) throw new Error('The town is empty.');
 if (recipeOfResident({ id: 7, sex: 'female', age: 40, identity: { ancestryId: 'dwarf' } }, 'stonehold')?.race !== 'dwarf') throw new Error('A resident is not known.');
 const npc = createNpc(recipe, { level: 'far' });

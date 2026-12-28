@@ -1,3 +1,5 @@
+import activity from '../../config/activities.generated.json';
+import { workingPoint } from './workingPoint';
 import art from '../../config/appearance.generated.json';
 import { grounded, type Footing } from './contacts';
 import { bearingOf, strike } from './performance';
@@ -78,9 +80,10 @@ export class NpcMotion implements Mover<NpcClip> {
     const detailed = this.dna.appearance;
     const action = stanceAt(clip, p, { stride, held: this.held, strike: detailed && clip === 'hammer' ? strike(p) : undefined });
     const breathing = this.breathe(action, time + seed * 60, going ? 1.5 : 1);
-    const stance = bearingOf(detailed && clip === 'hammer' ? action : breathing, this.dna, clip, p);
+    const working = clip === 'chop' || clip === 'dig';
+    const stance = bearingOf(working || (detailed && clip === 'hammer') ? action : breathing, this.dna, clip, p);
     const aside = detailed && clip === 'talk' ? art.motion.glance * Math.sin(seed*48) * smooth(0.68,0.76,p)*smooth(0.92,0.82,p) : 0;
-    const attention = detailed && clip === 'hammer' ? smooth(0,0.75,strike(p)) : 1;
+    const attention = working ? 0 : detailed && clip === 'hammer' ? smooth(0,0.75,strike(p)) : 1;
     const head = detailed ? attention*smooth(art.motion.headDelay,0.34,attentionAge) : 1;
     const shoulders = detailed ? attention*smooth(art.motion.shoulderDelay,0.52,attentionAge) : 1;
     const [turn, rise] = [clamp(gaze[0]+aside, -1.25, 1.25), clamp(gaze[1], -0.6, 0.6)];
@@ -93,7 +96,19 @@ export class NpcMotion implements Mover<NpcClip> {
       chest: [stance.chest[0], stance.chest[1] + turn * 0.12 * shoulders, stance.chest[2]],
       jaw: aperture ?? Math.max(byMoods(moods, 'jaw'), speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0)
     };
-    return solve(ground ? grounded(looking,this.frame,clip,p,ground) : looking, this.bearing([-rise * 0.38 * attention, turn * 0.3 * attention, 0], time + seed * 97, byMoods(moods, 'lids')));
+    const supported = ground ? grounded(looking,this.frame,clip,p,ground) : looking;
+    const bearing = this.bearing([-rise*0.38*attention,turn*0.3*attention,0],time+seed*97,byMoods(moods,'lids'));
+    const pose = solve(supported,bearing);
+    if (working && this.dna.wear.right === (clip==='dig' ? 'fork' : 'axe')) {
+      const {soil,penetration,stumpShare} = activity.contact;
+      const y = workingPoint(this.frame,this.dna.body.hands,clip,pose)[1];
+      const target = clip==='dig' ? soil-penetration : this.frame.height*stumpShare;
+      const weight = smooth(0.25,0.5,p)*smooth(0.85,0.5,p);
+      const clearance = clip==='dig' ? penetration*2 : 0;
+      const lift = Math.max(target+clearance*(1-weight)-y,(target-y)*weight)/this.frame.armLength;
+      if (lift) return solve({...supported,arms:{...supported.arms,Right:{...supported.arms.Right,lift}}},bearing);
+    }
+    return pose;
   }
 
   public closure(time: number, moods: MotionState['moods']): number {

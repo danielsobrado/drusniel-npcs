@@ -68,7 +68,7 @@ export class CrowdPictures {
   private painted = false;
   private closed = false;
 
-  public constructor(private readonly sitters: readonly Sitter[], private readonly bones: THREE.DataTexture, private readonly texels: number, private readonly rowsOf: number, private readonly most: number) {
+  public constructor(private readonly sitters: readonly Sitter[], private readonly bones: THREE.DataTexture, private readonly texels: number, private readonly offsets: readonly number[], private readonly most: number) {
     this.sizes = sitters.map(sizeOf);
     this.target = new THREE.RenderTarget(Math.ceil(sitters.length / COLUMN) * STRIP[0], Math.min(sitters.length, COLUMN) * STRIP[1], { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, colorSpace: THREE.NoColorSpace, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
     const list = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
@@ -115,7 +115,7 @@ export class CrowdPictures {
     const views: number[] = [];
     POSES.forEach(([clip, phase], pose) => LIFTS.forEach((lift, l) => {
       for (let b = 0; b < BEARINGS; b += 1) {
-        const row = look * this.rowsOf + bakedRow(mover, clip) + Math.floor(phase * BAKED_FRAMES);
+        const row = this.offsets[look]! + bakedRow(mover, clip) + Math.floor(phase * BAKED_FRAMES);
         shots.push(row, ...cornerOf(look, pose, l * BEARINGS + b), middle);
         views.push((b / BEARINGS) * Math.PI * 2, lift, across, up);
       }

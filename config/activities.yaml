@@ -1,0 +1,57 @@
+# Seconds per cycle. The action names are also the Lab and GLB names.
+seconds:
+  sow: 3.6
+  harvest: 4.8
+  dig: 3.2
+  chop: 2.4
+  craft: 4.4
+  inspect: 4.6
+  buy: 4.2
+  sell: 4.2
+  strike: 1.8
+  block: 1.8
+  dodge: 1.8
+  greet: 3.2
+# Matched beats share a duration even when actors have different natural tempos.
+routines:
+  market:
+    - [greet, greet]
+    - [inspect, sell]
+    - [buy, sell]
+    - [inspect, talk]
+    - [talk, inspect]
+  practice:
+    - [guard, guard]
+    - [strike, block]
+    - [dodge, strike]
+    - [block, strike]
+    - [strike, dodge]
+  farm:
+    - [sow]
+    - [harvest]
+    - [idle]
+  field:
+    - [dig]
+    - [dig]
+    - [idle]
+  workshop:
+    - [craft]
+    - [inspect]
+    - [craft]
+    - [idle]
+  wood:
+    - [chop]
+    - [chop]
+    - [idle]
+contact:
+  soil: 0.16
+  penetration: 0.04
+  stumpShare: 0.34
+plaza:
+  stallDistance: 0.79
+  practiceSpacing: 0.76
+  gardenWidth: 1.8
+  gardenDepth: 0.85
+  plants: 18
+  rest: 2.3
+  guard: 2.5

@@ -11,3 +11,4 @@ export { exportNpcGlb, type ExportNpcOptions } from './exportNpc';
 export { finishPicture, type RawPicture } from './finishPicture';
 export { createNpcGeometry } from './geometry';
 export { npcMaterial } from './material';
+export { TownRoutine, TOWN_ROUTINES, type RoutineName } from './TownRoutine';

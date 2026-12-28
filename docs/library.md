@@ -144,3 +144,33 @@ Levels are built again from the same functions with fewer points. Nothing is thi
 
 Children, and shadows of people drawn as pictures. `exportNpcGlb` writes plain GLB; packing is in the Lab and over MCP, so that
 the library needs nothing but three.
+
+## Town activities
+
+Select a person in the Lab and open Motion → Doing → Clip. The additional movements use the same humanoid joints across all six races. In a game, use `npc.play({ clip: 'harvest' })` for a loop or `npc.hold('harvest', 0.5)` for a still. Equipment comes from the recipe. A clip does not replace it.
+
+| Routine | Participants in order | Actions and setup |
+| --- | --- | --- |
+| farm | Grower | Sow and harvest with empty hands, then rest by the plants |
+| field | Digger | Dig with a right-hand fork and clear the space in front |
+| wood | Woodcutter | Chop with a right-hand axe over a block |
+| workshop | Artisan | Craft and inspect with free hands |
+| market | Buyer, seller | Face each other across a counter, greet, inspect, buy, sell and talk |
+| practice | First and second sparring partners | Face one another with room to strike, block and dodge |
+
+The Plaza assigns roles according to space, population, work share and equipment. For a custom scene, position the participants yourself. Use `toolContact(dna, 'chop')` or `toolContact(dna, 'dig')` from the package root to locate the impact in actor space. Transform it by the actor's position and orientation when placing props.
+
+```ts
+import { TownRoutine } from '@drusniel/procedural-npc/three';
+
+// Both are distinct CrowdPerson instances returned by crowd.join.
+const exchange = new TownRoutine('market', [buyer, seller], 0.25);
+function tick(seconds: number) {
+  exchange.step(seconds);
+  crowd.update(seconds, camera);
+}
+```
+
+The optional offset is a fraction of the routine. Give each actor one routine at a time. Step all routines before the single crowd update. Stop stepping a routine and call `exchange.release()` to return its actors to idle. The gestures leave inventory transfers, crop state and damage to the host game.
+
+Edit [activities.yaml](../config/activities.yaml) to tune durations, sequences and station dimensions, then run `node scripts/generate-config.mjs`. Rebuild cached crowd looks with `builder.look` after upgrading. Each humanoid now stores 20 × 32 pose rows instead of 8 × 32. Creatures use their own clip counts. Old motion buffers with incompatible sizes are rejected. Budget for larger humanoid motion textures and exports that include every clip.

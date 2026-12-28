@@ -1,3 +1,5 @@
+import activity from '../config/activities.generated.json';
+import { TownRoutine, type RoutineName } from '../library/three/TownRoutine';
 import { seedStream, type NpcDna } from '../library/index';
 import type { CrowdPerson, NpcCrowd } from '../library/three/index';
 import type { Obstacle, Post } from './plazaProps';
@@ -20,6 +22,7 @@ const TURN_RATE = 3.6;
 /** What everybody on a square does: some walk about, some talk in twos and threes, some work. Nobody walks through anybody. */
 export class Strollers {
   public readonly partner = new Map<CrowdPerson, CrowdPerson>();
+  private readonly routines: TownRoutine[] = [];
   private readonly all: Stroller[] = [];
   private readonly random;
   private readonly cells = new Map<number, CrowdPerson[]>();
@@ -31,16 +34,45 @@ export class Strollers {
       const look = assigned ?? Math.floor(random.next() * dnas.length);
       return crowd.join(look, paletteOf(look, random.next()), random.next());
     };
-    const workers = Math.min(posts.length, Math.round(plan.people * plan.work));
-    for (let i = 0; i < workers; i += 1) {
-      const { x, z, yaw, look } = posts[i]!;
+    const free = dnas.flatMap(({wear},i)=>wear.left==='none' && wear.right==='none' ? [i] : []);
+    const worker = (x:number,z:number,yaw:number,look?: number) => {
       const person = join(look);
-      Object.assign(person, { x, z, yaw });
-      const { work } = dnas[person.look]!.manner;
-      person.play(work === 'none' || (work === 'hammer' && dnas[person.look]!.appearance && look === undefined) ? 'tend' : work);
-      this.all.push({ person, walks: false, goalX: x, goalZ: z, rest: Infinity });
+      Object.assign(person,{x,z,yaw});
+      this.all.push({person,walks:false,goalX:x,goalZ:z,rest:Infinity});
+      return person;
+    };
+    const assign = (routine: RoutineName, actors: CrowdPerson[]) => {
+      if (actors.length===2) {
+        this.partner.set(actors[0]!,actors[1]!);
+        this.partner.set(actors[1]!,actors[0]!);
+      }
+      this.routines.push(new TownRoutine(routine,actors,random.next()));
+    };
+    const workers = Math.round(plan.people*plan.work);
+    for (const {x,z,yaw,look,routine,opposite} of posts) {
+      if (this.all.length>=workers) break;
+      const person = worker(x,z,yaw,look);
+      if (routine==='market' && opposite && this.all.length<workers && free.length) {
+        const buyer = worker(x+Math.sin(yaw)*opposite,z+Math.cos(yaw)*opposite,yaw+Math.PI,random.pick(free.length>1 ? free.filter(i=>i!==person.look) : free));
+        assign('market',[buyer,person]);
+      } else if (routine) assign(routine==='market' ? 'workshop' : routine,[person]);
+      else {
+        const {work} = dnas[person.look]!.manner;
+        person.play(work==='none' || (work==='hammer' && look===undefined) ? 'tend' : work);
+      }
     }
-    let talkers = Math.round(plan.people * plan.stand);
+    if (free.length && this.all.length+2<=workers) {
+      const [x,z] = this.spot(2);
+      const yaw = random.next()*Math.PI*2;
+      const first = random.pick(free);
+      const second = free[(free.indexOf(first)+1)%free.length]!;
+      const reach = activity.plaza.practiceSpacing*(dnas[first]!.body.height+dnas[second]!.body.height)/3.5;
+      assign('practice',[
+        worker(x-Math.sin(yaw)*reach,z-Math.cos(yaw)*reach,yaw,first),
+        worker(x+Math.sin(yaw)*reach,z+Math.cos(yaw)*reach,yaw+Math.PI,second)
+      ]);
+    }
+    let talkers = Math.min(plan.people-this.all.length,Math.round(plan.people*plan.stand));
     while (talkers >= 2) {
       const group = Math.min(talkers, random.next() < 0.6 ? 2 : 3);
       talkers -= group;
@@ -93,6 +125,7 @@ export class Strollers {
   }
 
   public step(seconds: number, walker: { readonly x: number; readonly z: number } | null): void {
+    for (const routine of this.routines) routine.step(seconds);
     this.cells.clear();
     for (const { person } of this.all) {
       const key = this.key(person.x, person.z);

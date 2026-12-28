@@ -30,5 +30,7 @@ export function heldSpace(frame: Frame, side: Side): { at: (p: Vec3) => Vec3; wa
   return { at: (p) => add(grip, rotate(back, p)), way: (v) => rotate(back, v) };
 }
 
+export const AXE = { centre:[0,0.31,0.2] as Vec3, axis:[0,-0.37,0.93] as Vec3, reach:0.085 };
+export const FORK_TIP: Vec3 = [0,0.92,0.02];
 export const HAMMER = { centre: [0,0.265,0.106] as Vec3, axis: [0,-0.37,0.93] as Vec3, reach: 0.07, radius: art.grip.hammer, shaft: [0,1,0.4] as Vec3 };
 export const toolScale = (frame: Frame, hands: number) => frame.tall * (1+hands) / 2;

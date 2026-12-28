@@ -3,7 +3,7 @@ import { Fn, attribute, cos, normalLocal, sin, varying, vec3 } from 'three/tsl';
 import { QUALITY } from '../../config/qualityConfig';
 import { moverOf, skeletonOf, type BeingDna } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
-import { BAKED_ROWS, bakedTexels } from '../motion/bakeMotion';
+import { bakedRows, bakedTexels } from '../motion/bakeMotion';
 import { motionBounds } from '../motion/motionBounds';
 import type { Mover } from '../motion/Mover';
 import type { Rig } from '../rig/Rig';
@@ -78,6 +78,7 @@ export class NpcCrowd extends THREE.Group {
   private readonly band: number;
   private readonly shadowRoom: number;
   private left = { hidden: 0, culled: 0, gone: 0 };
+  private readonly offsets: readonly number[];
   private readonly motions: readonly Mover[];
   private readonly rows: readonly number[];
   private readonly bones: THREE.DataTexture;
@@ -103,10 +104,19 @@ export class NpcCrowd extends THREE.Group {
     this.band = band;
     this.shadowRoom = castShadow ? LIMITS.shadowRoom : 0;
     this.motions = looks.map(({ dna }) => moverOf(dna));
-    this.rows = [...looks.map(({ dna }) => dna), ...palettes].map((dna) => npcLooks().take(dna));
     const rigs = looks.map(({ dna }) => skeletonOf(dna).rig);
+    let rows = 0;
+    this.offsets = this.motions.map((motion,i) => {
+      const start = rows;
+      const count = bakedRows(motion);
+      const stride = bakedTexels(rigs[i]!)*4;
+      if (looks[i]!.motion.length !== count*stride) throw new Error('Stale crowd motion. Rebuild the NPC look before adding it.');
+      rows += count;
+      return start;
+    });
+    this.rows = [...looks.map(({ dna }) => dna), ...palettes].map((dna) => npcLooks().take(dna));
     const texels = Math.max(...rigs.map(bakedTexels));
-    this.bones = motionTexture(looks, rigs, texels);
+    this.bones = motionTexture(looks, rigs, texels, this.offsets, rows);
     this.material = dressMaterial(new THREE.MeshPhysicalNodeMaterial(), (varying((attribute('npcFrames', 'vec4') as Any).w) as Any).add(0.5));
     this.material.name = 'npc-crowd';
     this.material.positionNode = moved(this.bones, texels);
@@ -115,7 +125,7 @@ export class NpcCrowd extends THREE.Group {
     this.batches = looks.map(({ middle }, i) => ({ middle: batch(middle), far: batch(plain[i]!) }));
     this.balls = looks.map(({ middle, motion }, i) => ballOf([middle, plain[i]!], motion, bakedTexels(rigs[i]!) * 4, this.motions[i]!.clips.length));
     const sitters = looks.map(({ motion }, i) => ({ mesh: plain[i]!, motion, stride: bakedTexels(rigs[i]!) * 4, mover: this.motions[i]! }));
-    this.pictures = new CrowdPictures(sitters, this.bones, texels, BAKED_ROWS, looks.length * copies);
+    this.pictures = new CrowdPictures(sitters, this.bones, texels, this.offsets, looks.length * copies);
     this.add(this.pictures.mesh);
   }
 
@@ -199,7 +209,7 @@ export class NpcCrowd extends THREE.Group {
     place[at + 1] = person.y;
     place[at + 2] = person.z;
     place[at + 3] = person.yaw;
-    person.frames(frames, at, person.look * BAKED_ROWS);
+    person.frames(frames, at, this.offsets[person.look]!);
     frames[at + 3] = palette;
   }
 
@@ -245,16 +255,15 @@ function ballOf(meshes: readonly NpcMesh[], motion: Float32Array, stride: number
 }
 
 /** The matrices of all looks: one row a moment, on as many pages side by side as they need. */
-function motionTexture(looks: readonly CrowdLook[], rigs: readonly Rig[], texels: number): THREE.DataTexture {
-  const rows = looks.length * BAKED_ROWS;
+function motionTexture(looks: readonly CrowdLook[], rigs: readonly Rig[], texels: number, offsets: readonly number[], rows: number): THREE.DataTexture {
   const pages = Math.ceil(rows / PAGE);
   const height = Math.min(rows, PAGE);
   const width = pages * texels;
   const data = new Float32Array(width * height * 4);
   looks.forEach(({ motion }, look) => {
     const own = bakedTexels(rigs[look]!) * 4;
-    for (let row = 0; row < BAKED_ROWS; row += 1) {
-      const at = look * BAKED_ROWS + row;
+    for (let row = 0; row < motion.length/own; row += 1) {
+      const at = offsets[look]! + row;
       data.set(motion.subarray(row * own, (row + 1) * own), ((at % PAGE) * width + Math.floor(at / PAGE) * texels) * 4);
     }
   });

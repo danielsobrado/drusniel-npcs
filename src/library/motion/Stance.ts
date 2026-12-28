@@ -18,6 +18,8 @@ export interface FootAt {
 export type Grasp = 'free' | 'carry' | 'swing' | 'flat';
 
 export interface ArmAt {
+  readonly lift?: number;
+  readonly toolPitch?: number;
   readonly swing?: number;
   readonly strike?: number;
   /** The wrist from the shoulder, in arm lengths, as the chest sees it. Outward is +x on both sides. */

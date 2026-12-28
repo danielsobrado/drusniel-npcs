@@ -119,7 +119,7 @@ export class PlazaScene {
       const eye = this.walker ? new THREE.Vector3(this.walker.x, 1.6, this.walker.z) : this.stage.camera.position;
       const near = eye.distanceTo(npc.position) < 3.4;
       const partner = npc instanceof NpcObject && npc.dna.appearance ? strollers.partner.get(person) : undefined;
-      const target = partner && (!near || partner.doing === 'talk') ? new THREE.Vector3(partner.x,partner.y + 0.93*(this.town.heights[partner.look] ?? 1.7),partner.z) : near ? eye : null;
+      const target = partner && (!near || partner.doing === 'talk' || person.doing !== 'idle') ? new THREE.Vector3(partner.x,partner.y + 0.93*(this.town.heights[partner.look] ?? 1.7),partner.z) : near ? eye : null;
       const gaze = target && person.doing !== 'eat' ? gazeAt(npc,npc.dna.body.height,target) : undefined;
       if (npc instanceof CreatureObject) npc.play({ clip: person.doing as CreatureClip, speed: person.speed, phase: person.phase, gaze });
       else npc.play({ clip: person.doing as NpcClip, speed: person.speed, phase: person.phase, gaze });

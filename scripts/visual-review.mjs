@@ -48,6 +48,13 @@ try {
     if (clip === 'hammer') add('strikes',preset,[0,motion.anticipation,motion.impact,motion.rebound,1].map(moment =>
       ({label:String(moment),project:make(subject,{...set,detailed:true,moment})})),['hands','side']);
   }
+  const { ACTIVITIES } = await server.ssrLoadModule('/src/library/motion/activities.ts');
+  for (const clip of ACTIVITIES) {
+    const right = review.activityProps[clip] ?? 'none';
+    const frames = review.activityPhases.map(moment=>({label:clip+' '+moment,
+      project:make({preset:'farmer',npcId:'audit-farmer'},{detailed:true,clip,moment,'wear-right':right,'wear-left':'none'})}));
+    add('activities',clip,frames,['threeQuarter','side','hands']);
+  }
   const { RACE_IDS, CULTURE_IDS } = await server.ssrLoadModule('/src/library/catalog.ts');
   for (const race of RACE_IDS) {
     add('guards',race,pair({preset:'border-pikeman',npcId:'audit-border-pikeman'},{race,clip:'guard'}),['front','side','back']);

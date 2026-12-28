@@ -33,6 +33,7 @@ export class CrowdPerson {
   private clip: BeingClip = 'idle';
   private left: { readonly clip: BeingClip; readonly phase: number } | null = null;
   private fade = 1;
+  private duration?: number;
 
   public constructor(public readonly look: number, public readonly palette: number, public readonly motion: Mover, phase: number) {
     this.phase = phase;
@@ -47,15 +48,24 @@ export class CrowdPerson {
   }
 
   public play(clip: BeingClip): void {
-    if (clip === this.clip) return;
     if (!this.motion.clips.includes(clip)) throw new Error(`This body has no clip "${clip}": ${this.motion.clips.join(', ')}.`);
+    this.duration = undefined;
+    if (clip === this.clip) return;
     this.left = { clip: this.clip, phase: this.phase };
     this.fade = 0;
     this.clip = clip;
   }
 
+  /** Start a coordinated exchange at a given moment in a shared cycle. */
+  public synchronize(clip: BeingClip, seconds: number, phase = 0): void {
+    if (!Number.isFinite(seconds) || seconds <= 0 || !Number.isFinite(phase)) throw new Error('Invalid shared cycle.');
+    this.play(clip);
+    this.phase = phase-Math.floor(phase);
+    this.duration = seconds;
+  }
+
   public advance(seconds: number): void {
-    this.phase = (this.phase + seconds * rateOf(this.motion, this.clip, this.speed)) % 1;
+    this.phase = (this.phase + seconds * (this.duration ? 1/this.duration : rateOf(this.motion, this.clip, this.speed))) % 1;
     this.fade = Math.min(1, this.fade + seconds / CROWD_FADE);
   }
 

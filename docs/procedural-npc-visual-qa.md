@@ -15,13 +15,14 @@ node scripts/visual-review.mjs --check
 npm run dev
 ```
 
-Open the printed URL in a normal browser. Repeat with `/?webgl`. Run the following from the repository root in another terminal. Each command starts its own Lab and writes a timestamped directory under `renders/visual/`. The preflight above validates the projects for 249 sheets without rendering. Run groups separately to isolate failures. Save holdouts until tuning stops.
+Open the printed URL in a normal browser. Repeat with `/?webgl`. Run the following from the repository root in another terminal. Each command starts its own Lab and writes a timestamped directory under `renders/visual/`. The preflight above validates the projects for 261 sheets without rendering. Run groups separately to isolate failures. Save holdouts until tuning stops.
 
 ```sh
 node scripts/visual-review.mjs heroes
 node scripts/visual-review.mjs passes lights
 node scripts/visual-review.mjs wardrobe guards cuts
 node scripts/visual-review.mjs strikes levels
+node scripts/visual-review.mjs activities
 node scripts/visual-review.mjs hard folk trades creatures
 node scripts/visual-review.mjs holdout
 ```
@@ -108,3 +109,11 @@ Use the same commit for both rows. A locked capture now reuses elapsed seconds f
 - Watch the heel to ball transition, thumb opposition, a carrying hand with a lantern, an idle listener, and the recovery after hammer impact. Foot pins require a ground sampler. The secondary swing is phase-driven and the grip uses shaft proxies.
 - Check a detailed near GLB with moods enabled. Inspect the weights channel for blink, round, wide and tied hair when present. Ensure the bind pose has no extra hip translation. Inspect the emissive texture on a lantern in darkness. Compare mouth lining and lower lid highlights during a slow turn. Test the packed file separately.
 - Measure CPU overhead from active facial normal updates, the increase in animation keys and the extra texture on emissive exports. Record any clipping with the recipe and frame. The support sampler works in the rest pose and does not guarantee clearance after extreme bends.
+
+## Town activity acceptance
+
+1. Run the activities group above on both backends. Inspect all 12 new movements from front and side at phases 0, 0.27, 0.5 and 0.76. Scrub across 1 → 0 and watch two full loops in real time. Flag wrist flips, locked knees, foot drift, abrupt resets and hands crossing the torso. Check each race, including short and tall builds.
+2. Equip the fork on the right for dig and the axe on the right for chop. At phase 0.5 compare the visible tips with the soil and chopping block in the Plaza. Verify clearance on the backswing. Inspect empty-hand sow, harvest and craft at their stations. Repeat on sloping ground in a host scene with foot contacts enabled. Save both the actor transform and ground samples for any mismatch.
+3. Start the Plaza with seed 1, 120 people and 8 animals. Vary town and increase distinct looks until a fork, an axe and free-handed pairs are available. Record actual assignments. Follow one market pair through the greeting, inspection, exchange and conversation. Check that the buyer reaches with the right hand and the seller with the left. Follow both sides of practice through attacks, blocks and evasions. Flag overlapping bodies, tools crossing bystanders or walkers entering stations.
+4. Repeat at 30, 60 and 120 fps, including a long frame across a beat change. Watch paired timing, transitions to idle and continuity while moving between near, middle and far representations. Compare a promoted actor against its crowd phase. Verify nearby animals keep their own poses.
+5. Export a humanoid GLB with every clip and play each new action in an independent viewer. Compare the contacts against the Lab. Record cold bake time, texture dimensions, GPU memory, frame times and GLB size against the previous eight-clip build with identical looks. Keep visual approval pending until reviewers have checked the recordings.

@@ -13,7 +13,7 @@ Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it
 - **Eleven creatures** from one kit of bones and shapes: dog, sheep, ox, horse, wolf, boar, stag, bear, warg, drake and wyvern, as rows in `config/creatures.yaml`. They stand, look up, walk, run, eat, rest and attack; winged ones fly.
 - **Seven expressions** for every face, and marks on one side only: an eye patch, a blind eye, a torn ear, a broken tusk or horn, one shoulder of armour, a face that is not its own mirror image.
 - **Cloaks and tails swing** after whoever wears them.
-- **Eight movements** that fit every body: idle, guard, walk, run, talk, hammer, tend and pray. Pace follows the length of the legs.
+- **Twenty movements** on a shared procedural rig, including farming, craft work, market exchanges and sparring. See [town activities](docs/library.md#town-activities) for equipment and paired timing.
 - **Three levels of detail**, and crowds at two draw calls for every different body. From 45 m on, one draw call shows everybody as pictures.
 - **GLB export** with baked textures, bones, expressions and all clips, packed to about a tenth if wanted.
 
