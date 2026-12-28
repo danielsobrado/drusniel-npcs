@@ -3,6 +3,8 @@ import { Net } from './Net';
 
 /** Rings along an axis, `count` points to each. `turned` puts the skin on the other side; `into` adds to a net there is. */
 export function sweep(count: number, rings: readonly ((turn: number) => Vec3)[], turned: boolean, net = new Net()): Net {
+  const island = net.points.length;
+  const start = island;
   let last: number[] = [];
   for (const ring of rings) {
     const next = Array.from({ length: count }, (_, i) => net.point(ring((i / count) * Math.PI * 2)));
@@ -13,6 +15,7 @@ export function sweep(count: number, rings: readonly ((turn: number) => Vec3)[],
     });
     last = next;
   }
+  net.band(start,count,rings.length,island);
   net.close();
   return net;
 }

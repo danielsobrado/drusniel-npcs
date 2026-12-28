@@ -44,7 +44,7 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
     return texture;
   };
   const surface = picture(baked.surface, THREE.NoColorSpace);
-  const material = new THREE.MeshStandardMaterial({ name: 'npc', map: picture(baked.color, THREE.SRGBColorSpace), roughnessMap: surface, metalnessMap: surface, normalMap: picture(baked.normal, THREE.NoColorSpace), roughness: 1, metalness: 1 });
+  const material = new THREE.MeshStandardMaterial({ name: 'npc', map: picture(baked.color, THREE.SRGBColorSpace), aoMap: surface, roughnessMap: surface, metalnessMap: surface, normalMap: picture(baked.normal, THREE.NoColorSpace), roughness: 1, metalness: 1 });
   if (baked.emissive) {
     material.emissive.set(0xffffff);
     material.emissiveIntensity = 2.6;
@@ -62,6 +62,7 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
     npc.bones[rig.hips]!.position.fromArray(restOffsets(joints,rig),rig.hips*3);
     npc.mesh.material = material;
     npc.mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(baked.uv, 2));
+    npc.mesh.geometry.computeTangents();
     npc.mesh.geometry.deleteAttribute('traits');
     npc.mesh.geometry.deleteAttribute('npcDetail');
     if (expressions && !isCreature(dna)) addMoods(npc.mesh, dna, mesh);

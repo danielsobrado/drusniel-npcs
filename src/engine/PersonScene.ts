@@ -1,3 +1,4 @@
+import { materialPreview } from './materialPreview';
 import * as THREE from 'three/webgpu';
 import type { Playing, Stress } from '../app/Project';
 import { resolveNpc, shapeKey, type NpcLevel, type NpcMesh, type NpcRecipe, type Strain } from '../library/index';
@@ -49,6 +50,8 @@ export class PersonScene {
 
   /** False when a newer order overtook this one. */
   public async show(recipe: NpcRecipe, level: NpcLevel): Promise<boolean> {
+    const lock = new URLSearchParams(location.search).get('materialLevel');
+    if (lock === 'near' || lock === 'middle' || lock === 'far') level = lock;
     const order = (this.order += 1);
     this.building.abort();
     const { signal } = (this.building = new AbortController());
@@ -67,7 +70,7 @@ export class PersonScene {
     if (!built || order !== this.order) return false;
     const { mesh } = built;
     this.buildMs = performance.now() - started;
-    const next = new NpcObject(dna, mesh);
+    const next = new NpcObject(dna, mesh, materialPreview(this.stage));
     next.visible = this.visible;
     if (this.npc) {
       next.position.copy(this.npc.position);
@@ -95,7 +98,7 @@ export class PersonScene {
   public async warm(recipe: NpcRecipe): Promise<void> {
     const { renderer, scene, camera } = this.stage;
     for (const level of ['near', 'middle'] as const) {
-      const npc = await this.builder.build(recipe, { level, priority: 'warm' });
+      const npc = await this.builder.build(recipe, { ...materialPreview(this.stage), level, priority: 'warm' });
       const overlay = new BodyOverlay(npc, false);
       const [zone] = overlay.zones.zones;
       overlay.show('chosen', zone ?? null);

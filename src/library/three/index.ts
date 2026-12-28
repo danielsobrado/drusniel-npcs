@@ -1,3 +1,4 @@
+export { materialStats, type MaterialMode } from './materialTiles';
 export { createNpc, type CreateNpcOptions, type ObjectOf } from './createNpc';
 export { createNpcBuilder, NpcBuilder, type BuildOptions, type NpcBuilderOptions } from './NpcBuilder';
 export type { BuildPriority } from './BuildQueue';

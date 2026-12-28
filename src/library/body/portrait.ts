@@ -48,6 +48,6 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
       if (part === 'ear') return { p,w,shade: 0.72+0.26*smooth(0.24,0.4,Math.abs(x)),flush: 0.6 };
       if (role === 'mouth') return { p,w,shade: part === 'lining' ? 0.14 : 0.46,flush: 1 };
       return { p,w,shade: part === 'tooth' ? 0.74 : 1 };
-    }, soft && figure.near ? piece : undefined);
+    }, frame.headHeight, soft && figure.near ? piece : undefined);
   });
 }

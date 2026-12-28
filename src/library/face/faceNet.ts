@@ -131,6 +131,11 @@ function layout(form: FaceForm, level: NpcLevel, column: (c: number) => number, 
     if (c > 0 && c < HALF) grid.set(key(-c, r), net.point(p, held));
     net.pair(here, grid.get(key(-c, r))!);
   }
+  for (let r = 0; r < ROWS; r++) for (let c = -HALF+1; c <= HALF; c++) {
+    const i = grid.get(key(c,r));
+    if (i !== undefined) net.layout[i] = { u: column(c)/34, v: row(r)/34, period: 2, island: 0 };
+  }
+  net.layout[top] = { u: 0, v: -1, period: 2, island: 0 };
   const tip = near ? NOSTRIL.r1 + 1 : level === 'middle' ? portrait.middle.rows.indexOf(27) : portrait.far.rows.indexOf(27);
   // The tip of the nose has a point of its own and a ring about it, or evening out would cut it off.
   const { tip: [ty, tz], ball } = form.anatomy.nose;
@@ -169,6 +174,11 @@ function layout(form: FaceForm, level: NpcLevel, column: (c: number) => number, 
     let other = middle ? ring : path.map(([c, r]) => id(-c, r));
     const eye = block === EYE ? [{ skin: [ring], lining: [] as number[][] }, { skin: [other], lining: [] as number[][] }] : null;
     if (eye) lids.push(...eye);
+    const outer = ring.map(i => net.layout[i]!);
+    const midU = (outer[0]!.u + outer[count/2]!.u)/2;
+    const midV = outer[0]!.v;
+    const layers = loops.reduce((n, loop) => n + loop.between + 1, inside.length);
+    let layer = 0;
     let liningRing = false;
     const stitch = (next: number[], twin: number[]): void => {
       for (let i = 0; i < count; i += 1) {
@@ -190,6 +200,13 @@ function layout(form: FaceForm, level: NpcLevel, column: (c: number) => number, 
       const next = points.map((p, i) => net.point(p, held(i)));
       const twin = middle ? next : points.map((p, i) => net.point(p, held(i)));
       next.forEach((here, i) => { if (leads(i)) net.pair(here, twin[across(i)]!); });
+      const shrink = 1 - (++layer)/(layers+1);
+      outer.forEach(({ u, v }, i) => {
+        const x = lerp(midU,u,shrink);
+        const y = lerp(midV,v,shrink);
+        net.layout[next[i]!] = { u:x, v:y, period:2, island:0 };
+        if (!middle) net.layout[twin[i]!] = { u:-x, v:y, period:2, island:0 };
+      });
       stitch(next, twin);
     };
     /** Which lip a point belongs to is known by its place in the ring, not by its height: a bite lifts the lower one. */

@@ -11,7 +11,7 @@ import type { Rig } from '../rig/Rig';
 import { springsOf } from '../springsOf';
 import type { Quat, Vec3 } from '../vec';
 import { createNpcGeometry } from './geometry';
-import { npcLooks, npcMaterial } from './material';
+import { npcLooks, npcMaterial, portraitMaterial, type MaterialOptions } from './material';
 
 /** How somebody goes on from one frame to the next. */
 export interface Act<Clip extends string = string> {
@@ -23,7 +23,7 @@ export interface Act<Clip extends string = string> {
   readonly phase?: number | undefined;
 }
 
-export interface NpcObjectOptions {
+export interface NpcObjectOptions extends MaterialOptions {
   readonly castShadow?: boolean;
   readonly receiveShadow?: boolean;
   /** Whether cloaks and tails swing after the body. They do, unless told not to. */
@@ -46,12 +46,13 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     return goes(this.act.clip) || ('appearance' in this.being && !!this.being.appearance);
   }
   private time = 0;
+  protected readonly preview?: THREE.Material;
   private pose: NpcPose | null = null;
   private from: NpcPose | null = null;
   private fade = 0;
   private fadeFor = 1;
 
-  public constructor(protected being: Dna, mesh: NpcMesh, { castShadow = true, receiveShadow = true, springs = true }: NpcObjectOptions = {}) {
+  public constructor(protected being: Dna, mesh: NpcMesh, { castShadow = true, receiveShadow = true, springs = true, ...options }: NpcObjectOptions = {}) {
     super();
     ({ rig: this.rig, joints: this.joints } = skeletonOf(being));
     const { rig } = this;
@@ -64,7 +65,10 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     });
     this.bones.forEach((bone, i) => this.bones[rig.parents[i]!]?.add(bone));
     this.hipRest = this.bones[rig.hips]!.position.clone();
-    this.mesh = new THREE.SkinnedMesh(createNpcGeometry(mesh), npcMaterial());
+    if ('appearance' in being && being.appearance?.revision === 3 && options.materialMode && options.materialMode !== 'procedural') {
+      this.preview = portraitMaterial(options,mesh.level);
+    }
+    this.mesh = new THREE.SkinnedMesh(createNpcGeometry(mesh), this.preview ?? npcMaterial());
     this.mesh.castShadow = castShadow;
     this.mesh.receiveShadow = receiveShadow;
     this.row = npcLooks().take(being);
@@ -169,6 +173,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   }
 
   public dispose(): void {
+    this.preview?.dispose();
     this.mesh.geometry.dispose();
     this.mesh.skeleton.dispose();
     npcLooks().release(this.row);

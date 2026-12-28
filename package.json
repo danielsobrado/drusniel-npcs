@@ -38,6 +38,7 @@
   "scripts": {
     "generate:config": "node scripts/generate-config.mjs",
     "check:config": "node scripts/generate-config.mjs --check",
+    "check:uv": "npm run build:lib --silent && node scripts/check-uv.mjs",
     "dev": "npm run generate:config && vite",
     "build": "npm run build:app",
     "build:app": "npm run generate:config && tsc --noEmit && vite build",

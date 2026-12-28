@@ -57,11 +57,12 @@ const reader = (): WebIO => new WebIO().registerExtensions([EXTMeshoptCompressio
 /** Pictures as WebP, where that is smaller. */
 async function shrinkPictures(document: Document, shrink: Shrink): Promise<void> {
   let any = false;
-  const normals = new Set(document.getRoot().listMaterials().map((material) => material.getNormalTexture()));
+  const exact = new Set(document.getRoot().listMaterials().flatMap(material =>
+    [material.getNormalTexture(), material.getOcclusionTexture(), material.getMetallicRoughnessTexture()]));
   for (const picture of document.getRoot().listTextures()) {
     const image = picture.getImage();
     if (!image || picture.getMimeType() === 'image/webp') continue;
-    const smaller = await shrink(image, picture.getMimeType(), normals.has(picture));
+    const smaller = await shrink(image, picture.getMimeType(), exact.has(picture));
     if (!smaller || smaller.byteLength >= image.byteLength) continue;
     picture.setImage(smaller).setMimeType('image/webp');
     any = true;

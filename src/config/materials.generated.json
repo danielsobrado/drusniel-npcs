@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "uvVersion": 2,
+  "generatorVersion": 1,
+  "mode": "procedural",
+  "protectedMip": 2,
+  "tiers": {
+    "dialogue": 2048,
+    "close": 1024,
+    "middle": 512,
+    "far": 256
+  },
+  "cache": {
+    "gpuMiB": 96,
+    "cpuMiB": 32,
+    "uploadKiBPerFrame": 1024,
+    "mainThreadMsPerFrame": 0.5,
+    "maxPending": 8
+  },
+  "tile": {
+    "seed": 31947,
+    "cells": 64,
+    "spacing": 0.00086,
+    "relief": 0.000048,
+    "variance": 0.25,
+    "resolution": 256,
+    "cavity": 0.22,
+    "expressionGain": 0.4
+  },
+  "unwrap": {
+    "iterations": 24,
+    "tolerance": 0.000001,
+    "minimumAreaRatio": 0.05
+  }
+}

@@ -2,6 +2,7 @@ import { resolveBeing, serializeBeing, type BeingRecipeInput, type DnaOf } from 
 import type { NpcMesh } from '../NpcMesh';
 import type { NpcParts, NpcReply, NpcRequest } from '../npcMessages';
 import type { NpcLevel } from '../rig/bones';
+import { uvVersion } from '../../config/materials.generated.json';
 import { shapeKey } from '../shapeKey';
 import type { NpcObjectOptions } from './BeingObject';
 import { BuildQueue, moreUrgent, type BuildJob, type BuildPriority } from './BuildQueue';
@@ -84,7 +85,7 @@ export class NpcBuilder {
 
   private async parts<Recipe extends BeingRecipeInput>(input: Recipe, levels: readonly NpcLevel[], motion: boolean, options: BuildOptions = {}): Promise<{ dna: DnaOf<Recipe>; parts: NpcParts }> {
     const dna = resolveBeing(input) as DnaOf<Recipe>;
-    const key = JSON.stringify([levels, motion, shapeKey(dna)]);
+    const key = JSON.stringify([uvVersion, levels, motion, shapeKey(dna)]);
     options.signal?.throwIfAborted();
     const parts = this.cache.get(key) ?? await this.order(key, { recipe: serializeBeing(input), levels, motion }, options);
     return { dna, parts };

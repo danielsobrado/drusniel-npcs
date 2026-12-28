@@ -79,6 +79,10 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
     const voice = portrait && talk && !cue ? speech(this.being.appearance!.identity ?? String(this.being.seed),time) : undefined;
     const cycle = talk ? Math.sin(time * 10) : 0;
     const changed = this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : voice?.round ?? Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : voice?.wide ?? Math.max(0,-cycle)*0.42);
+    if (this.preview) {
+      const weights = this.face.weights;
+      this.mesh.userData.npcTension = Math.max(weights.get('angry') ?? 0, weights.get('pained') ?? 0, weights.get('smile') ?? 0);
+    }
     this.face.apply(changed,this.motion.closure(time,portrait ? undefined : this.face.weights),this.act.clip,phase);
     return cue ? OPENING[cue.shape] : voice?.open;
   }

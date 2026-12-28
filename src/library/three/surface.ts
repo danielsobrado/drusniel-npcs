@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, sign, sin, smoothstep, step, texture, textureLoad, uv, varying, vec2, vec3 } from 'three/tsl';
 import { skin as complexion } from '../../config/portrait.generated.json';
+import type { Tiles } from './materialTiles';
+import { tile } from '../../config/materials.generated.json';
 import art from '../../config/appearance.generated.json';
 import { SURFACE } from '../body/detail';
 import { ZONE, type Zone } from '../body/MeshDraft';
@@ -13,6 +15,7 @@ type Any = any;
 
 export interface Surface {
   readonly color: Any;
+  readonly occlusion: Any;
   readonly roughness: Any;
   readonly metalness: Any;
   readonly emissive: Any;
@@ -23,7 +26,7 @@ export interface Surface {
 }
 
 /** How everything somebody is made of looks, from the traits of the geometry and one row of the look table. */
-export function npcSurface(look: THREE.Texture, row: Any): Surface {
+export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity?: Any): Surface {
   const at = uv() as Any;
   const traits = varying(attribute('traits', 'vec4')) as Any;
   const detail = varying(attribute('npcDetail', 'vec4')) as Any;
@@ -42,7 +45,9 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const read = (scale: number | Any): Any => texture(noise, at.mul(scale).add(shift));
   const broad = read(1.4);
   const middle = read(5.5);
-  const fine = read(21);
+  const tileUV = at.div(tile.cells*tile.spacing).add(shift);
+  const fine: Any = maps ? texture(maps.detail,tileUV) : read(21);
+  const pores: Any = maps ? texture(maps.surface,tileUV) : undefined;
   const strands = texture(noise, vec2(at.x.mul(3.6), at.y.mul(0.9)).add(shift));
 
   const skin = is('skin');
@@ -91,7 +96,7 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const spots = inv(0.24, 0.1, read(9).g).mul(smoothstep(0.42, 0.62, broad.r)).mul(marks.x).mul(0.5);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
   const flesh = mix(mottled.mul(mix(vec3(1), vec3(0.62, 0.48, 0.42), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
-  const strand = strands.b;
+  const strand = maps ? fine.b : strands.b;
   const root = kindOf(SURFACE.hair).mul(float(1).sub(smoothstep(0,0.65,detail.z)));
   const locks = base.mul(mix(0.975,smoothstep(0.24,0.78,strand).mul(0.95).add(0.5),seen(0.012))).mul(float(1).sub(root.mul(0.18)));
 
@@ -126,7 +131,7 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const polished = max(kindOf(SURFACE.wood), kindOf(SURFACE.metal)).mul(detail.y);
   const portrait = kindOf(SURFACE.portrait);
   const fleshMask = kindOf(SURFACE.skin).add(portrait);
-  const folds = portrait.mul(detail.w).mul(seen(0.008)).mul(middle.g.mul(0.45).add(0.75));
+  const folds = portrait.mul(detail.w).mul(activity ? activity.mul(tile.expressionGain).add(1) : 1).mul(seen(0.008)).mul(middle.g.mul(0.45).add(0.75));
   const skinOil = fleshMask.mul(detail.y);
   const lidShade = fleshMask.mul(detail.z);
   const grey = kindOf(SURFACE.hair).mul(detail.y).mul(detail.w.add(0.5));
@@ -167,7 +172,10 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const micro = mail.mul(float(1).sub(seen(ring))).mul(0.16);
   const roughness = clamp(own.a.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
   return {
-    color, roughness, height: relief,
+    color: maps ? color.mul(fine.r.sub(0.5).mul(fleshMask).mul(0.18).add(1)) : color,
+    roughness: maps ? clamp((roughness as Any).add(pores.b.sub(0.54).mul(fleshMask)).sub(fine.g.mul(skinOil).mul(0.08)),0.06,1) : roughness,
+    height: maps ? relief.add(pores.a.sub(1).mul(tile.relief/tile.cavity).mul(fleshMask)) : relief,
+    occlusion: (maps ? mix(1,pores.a,fleshMask) as Any : float(1)).sub(portrait.mul(detail.z).mul(0.12)).sub(folds.mul(0.08)),
     metalness: metal.mul(0.86).mul(float(1).sub(splash)).mul(float(1).sub(tarnish)),
     emissive: own.rgb.mul(is('glow')).mul(2.6),
     nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25)).add(fur.mul(0.9))

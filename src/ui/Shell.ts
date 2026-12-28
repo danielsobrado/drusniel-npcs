@@ -1,3 +1,4 @@
+import { materialStats } from '../library/three/materialTiles';
 import { LAB, type TabId } from '../config/labConfig';
 import type { StageStats, ViewInsets } from '../engine/view';
 import { escapeHtml } from '../utils/html';
@@ -266,7 +267,10 @@ export class Shell {
   }
 
   public setStats({ fps, drawCalls, triangles }: StageStats): void {
-    this.role('performance').textContent = `${Math.round(fps)} FPS · ${drawCalls} calls · ${triangles.toLocaleString('en')} tris drawn`;
+    const params = new URLSearchParams(location.search);
+    const stats = params.has('materials') ? materialStats() : null;
+    const details = stats ? ` · ${params.get('materials')} · ${Math.round(stats.bytes/1024)} KiB · ${stats.hits} hits · ${stats.active} leases` : '';
+    this.role('performance').textContent = `${Math.round(fps)} FPS · ${drawCalls} calls · ${triangles.toLocaleString('en')} tris drawn` + details;
   }
 
   public setLabel(name: string, detail: string): void {

@@ -10,11 +10,24 @@ const check = process.argv.includes('--check');
 const checks = { activities: checkActivities, quality: checkQuality, 'quality-tests': checkQualityTests };
 // What only tests read stays out of the sources, and so out of every bundle.
 const places = { 'quality-tests': 'tests/quality-tests.generated.json' };
-for (const name of ['races', 'wardrobe', 'creatures', 'lab', 'activities', 'appearance', 'quality', 'quality-tests', 'anatomy', 'head-variation', 'face-motion', 'portrait']) {
+for (const name of ['races', 'wardrobe', 'creatures', 'lab', 'activities', 'appearance', 'quality', 'quality-tests', 'anatomy', 'head-variation', 'face-motion', 'portrait', 'materials']) {
   const path = places[name] ?? `src/config/${name}.generated.json`;
   const output = new URL(path, root);
   const data = yaml.load(await readFile(new URL(`config/${name}.yaml`, root), 'utf8'));
   if (name === 'appearance') checkAppearance(data, yaml.load(await readFile(new URL('config/wardrobe.yaml', root), 'utf8')).cultures);
+  if (name === 'materials') {
+    const sizes = Object.values(data.tiers);
+    const valid = n => Number.isSafeInteger(n) && n > 0 && n <= 8192 && !(n & (n-1));
+    if (!['procedural','reduced','hybrid'].includes(data.mode) || !valid(data.tile.resolution)
+      || !Number.isInteger(data.protectedMip) || data.protectedMip < 0 || data.protectedMip > 4
+      || !Number.isInteger(data.unwrap.iterations) || data.unwrap.iterations < 1 || data.unwrap.iterations > 100
+      || !(data.unwrap.minimumAreaRatio > 0 && data.unwrap.minimumAreaRatio < 1) || !(data.unwrap.tolerance > 0)
+      || !Number.isInteger(data.tile.cells) || data.tile.cells*2 > data.tile.resolution || data.tile.cavity > 1
+      || sizes.some((n,i) => !valid(n) || (i && n >= sizes[i-1]))
+      || [...Object.values(data.cache), ...Object.values(data.tile)].some(n => !(Number.isFinite(n) && n>0))) {
+      throw new Error('Invalid procedural material settings');
+    }
+  }
   if (name === 'face-motion') {
     const { eyes, moods } = data;
     for (const key of ['yaw','pitch','closest','lowerShare','follow','clearance','cornea','corneaArc','crease']) {

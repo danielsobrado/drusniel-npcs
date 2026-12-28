@@ -2,12 +2,33 @@ import { add, cross, dot, length, normalize, scale, sub, type Vec3 } from '../ve
 
 /** Points that share edges, some of them held where they are. */
 export class Net {
+  /** Unwrapped coordinates in head heights. A negative V marks a polar centre. */
+  public layout: { u: number; v: number; period: number; island: number }[] = [];
   public readonly points: Vec3[] = [];
   public readonly triangles: number[] = [];
   private readonly held: boolean[] = [];
   /** The point across the middle, for those that only follow it. */
   private readonly twins: (number | undefined)[] = [];
   private readonly links: Set<number>[] = [];
+
+  /** Cut a surface of revolution along its first column. */
+  public band(start: number, columns: number, rows: number, island: number): void {
+    let period = 0, depth = 0;
+    const distances = [0];
+    for (let r=0; r<rows; r++) {
+      let loop = 0, step = 0;
+      for (let c=0; c<columns; c++) {
+        const i = start+r*columns+c;
+        loop += length(sub(this.points[i]!,this.points[start+r*columns+(c+1)%columns]!));
+        if (r) step += length(sub(this.points[i]!,this.points[i-columns]!));
+      }
+      period = Math.max(period,loop);
+      if (r) distances.push(depth += Math.max(1e-5,step/columns));
+    }
+    for (let r=0;r<rows;r++) for (let c=0;c<columns;c++) {
+      this.layout[start+r*columns+c] = { u:period*c/columns, v:distances[r]!, period, island };
+    }
+  }
 
   public point(p: Vec3, held = false): number {
     this.points.push(p);
@@ -114,6 +135,7 @@ export class Net {
   /** The same points with some of the triangles. */
   public slice(from: number, to?: number): Net {
     const part = new Net();
+    part.layout = this.layout;
     part.points.push(...this.points);
     part.triangles.push(...this.triangles.slice(from, to));
     return part;

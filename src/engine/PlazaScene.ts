@@ -1,3 +1,4 @@
+import { materialPreview } from './materialPreview';
 import * as THREE from 'three/webgpu';
 import type { Plaza } from '../app/Project';
 import { LAB } from '../config/labConfig';
@@ -66,7 +67,7 @@ export class PlazaScene {
     if (order !== this.order) return false;
     this.clear();
     const palettes = folk.flatMap((recipe) => Array.from({ length: DRESSES }, (_, i) => resolveNpc({ ...recipe, npcId: `${recipe.npcId}-dress-${i}`, overrides: {} })));
-    const crowd = new NpcCrowd(looks, { copies: Math.max(24, Math.ceil((people / folk.length) * 3), animals), palettes, flat: this.flat });
+    const crowd = new NpcCrowd(looks, { ...materialPreview(this.stage), copies: Math.max(24, Math.ceil((people / folk.length) * 3), animals), palettes, flat: this.flat });
     const dnas = looks.flatMap(({ dna }) => isCreature(dna) ? [] : [dna]);
     const props = createPlazaProps(name, LAB.plaza.radius, CULTURES[culture].dyes, dnas);
     const strollers = new Strollers(crowd, dnas, (look, draw) => {
@@ -133,7 +134,7 @@ export class PlazaScene {
     const dna = resolveBeing(recipes[person.look]!);
     const dress = palettes[person.palette - recipes.length];
     const { clip, phase, speed, from } = person.moment;
-    const npc = isCreature(dna) ? new CreatureObject(dna, mesh) : new NpcObject(dress ? { ...dna, palette: dress.palette, cloth: dress.cloth, skin: dress.skin } : dna, mesh);
+    const npc = isCreature(dna) ? new CreatureObject(dna, mesh) : new NpcObject(dress ? { ...dna, palette: dress.palette, cloth: dress.cloth, skin: dress.skin } : dna, mesh, materialPreview(this.stage));
     npc.visible = this.visible;
     npc.position.set(person.x, person.y, person.z);
     npc.rotation.y = person.yaw;

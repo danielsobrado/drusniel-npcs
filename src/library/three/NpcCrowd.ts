@@ -11,7 +11,7 @@ import { CrowdBatch } from './CrowdBatch';
 import { CrowdPerson, type CrowdTier } from './CrowdPerson';
 import { CrowdPictures } from './CrowdPictures';
 import { PAGE, bentByBones } from './crowdBones';
-import { dressMaterial, npcLooks } from './material';
+import { dressMaterial, npcLooks, previewMaterial, type MaterialOptions } from './material';
 
 type Any = any;
 
@@ -23,7 +23,7 @@ export interface CrowdLook {
   readonly motion: Float32Array;
 }
 
-export interface NpcCrowdOptions {
+export interface NpcCrowdOptions extends MaterialOptions {
   /** People of one look there is room for at first. More take another draw call for every so many. */
   readonly copies?: number;
   /** Most people the crowd lets in. As many as come, unless told. */
@@ -82,6 +82,7 @@ export class NpcCrowd extends THREE.Group {
   private readonly motions: readonly Mover[];
   private readonly rows: readonly number[];
   private readonly bones: THREE.DataTexture;
+  private readonly previews = new Map<NpcMesh['level'],THREE.MeshPhysicalNodeMaterial>();
   private readonly material: THREE.MeshPhysicalNodeMaterial;
   private readonly simpler: number;
   private readonly gone: number;
@@ -94,7 +95,7 @@ export class NpcCrowd extends THREE.Group {
   private readonly toClip = new THREE.Matrix4();
   private readonly toHere = new THREE.Matrix4();
 
-  public constructor(looks: readonly CrowdLook[], { copies = LIMITS.copies, limit = Infinity, palettes = [], simpler = LIMITS.simpler, flat = LIMITS.flat, gone = LIMITS.gone, band = LIMITS.band, castShadow = true }: NpcCrowdOptions = {}) {
+  public constructor(looks: readonly CrowdLook[], { copies = LIMITS.copies, limit = Infinity, palettes = [], simpler = LIMITS.simpler, flat = LIMITS.flat, gone = LIMITS.gone, band = LIMITS.band, castShadow = true, ...options }: NpcCrowdOptions = {}) {
     super();
     this.name = 'npc-crowd';
     this.simpler = simpler;
@@ -121,8 +122,20 @@ export class NpcCrowd extends THREE.Group {
     this.material.name = 'npc-crowd';
     this.material.positionNode = moved(this.bones, texels);
     const plain = looks.map(({ far }, i) => sharedBones(far, rigs[i]!));
-    const batch = (mesh: NpcMesh): CrowdBatch => new CrowdBatch(mesh, copies, this.material, castShadow, this);
-    this.batches = looks.map(({ middle }, i) => ({ middle: batch(middle), far: batch(plain[i]!) }));
+    const batch = (mesh: NpcMesh,dna:BeingDna): CrowdBatch => {
+      let material=this.material;
+      if ('appearance' in dna && dna.appearance?.revision === 3 && options.materialMode && options.materialMode !== 'procedural') {
+        if(!this.previews.has(mesh.level)){
+          const row=(varying((attribute('npcFrames','vec4') as Any).w) as Any).add(0.5);
+          const variant=previewMaterial(row,options,false,mesh.level==='far');
+          variant.positionNode=this.material.positionNode;
+          this.previews.set(mesh.level,variant);
+        }
+        material=this.previews.get(mesh.level)!;
+      }
+      return new CrowdBatch(mesh,copies,material,castShadow,this);
+    };
+    this.batches = looks.map(({ middle,dna }, i) => ({ middle: batch(middle,dna), far: batch(plain[i]!,dna) }));
     this.balls = looks.map(({ middle, motion }, i) => ballOf([middle, plain[i]!], motion, bakedTexels(rigs[i]!) * 4, this.motions[i]!.clips.length));
     const sitters = looks.map(({ motion }, i) => ({ mesh: plain[i]!, motion, stride: bakedTexels(rigs[i]!) * 4, mover: this.motions[i]! }));
     this.pictures = new CrowdPictures(sitters, this.bones, texels, this.offsets, looks.length * copies);
@@ -237,6 +250,7 @@ export class NpcCrowd extends THREE.Group {
     }
     this.pictures.dispose();
     this.material.dispose();
+    for (const variant of this.previews.values()) variant.dispose();
     this.bones.dispose();
     for (const row of this.rows) npcLooks().release(row);
     this.removeFromParent();
