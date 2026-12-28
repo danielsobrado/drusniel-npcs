@@ -1,3 +1,4 @@
+import { speech } from '../face/speech';
 import { followThrough } from '../motion/secondary';
 import art from '../../config/appearance.generated.json';
 import * as THREE from 'three/webgpu';
@@ -27,15 +28,23 @@ export function createNpcClips(dna: BeingDna, wanted?: readonly string[], morphs
     const poses = phases.map((p,i) => motion.at({ clip, time: clock[i]!, phase: p % 1 }));
     const tracks: THREE.KeyframeTrack[] = rig.names.map((name, bone) => new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, poses.flatMap(({ turns }) => [...turns.subarray(bone * 4, bone * 4 + 4)])));
     tracks.push(new THREE.VectorKeyframeTrack('Hips.position', times, poses.flatMap(({ hip }) => [0, 1, 2].map((k) => rest[k]! + hip[k]!))));
+    if (poses[0]?.jawSlide !== undefined) {
+      const jaw = rig.index('Jaw');
+      const offset = restOffsets(joints,rig).subarray(jaw*3,jaw*3+3);
+      tracks.push(new THREE.VectorKeyframeTrack('Jaw.position',times,poses.flatMap(pose =>
+        [offset[0]!,offset[1]!,offset[2]! + (pose.jawSlide ?? 0)])));
+    }
     if (detailed && morphs && Object.keys(morphs).length) {
       const weights = clock.flatMap(t => {
         const row = Array<number>(Object.keys(morphs).length).fill(0);
         if (morphs.tied !== undefined) row[morphs.tied] = followThrough(clip,t/seconds,art.motion.braidDamping);
         if (morphs.blink !== undefined) row[morphs.blink] = detailed.closure(t,undefined);
         if (clip === 'talk') {
+          const voice = 'appearance' in dna && dna.appearance?.revision === 3
+            ? speech(dna.appearance.identity ?? String(dna.seed),t) : undefined;
           const cycle = Math.sin(t*10);
-          if (morphs.round !== undefined) row[morphs.round] = Math.max(0,cycle)*0.46;
-          if (morphs.wide !== undefined) row[morphs.wide] = Math.max(0,-cycle)*0.42;
+          if (morphs.round !== undefined) row[morphs.round] = voice?.round ?? Math.max(0,cycle)*0.46;
+          if (morphs.wide !== undefined) row[morphs.wide] = voice?.wide ?? Math.max(0,-cycle)*0.42;
         }
         return row;
       });

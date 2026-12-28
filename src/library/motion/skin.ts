@@ -6,6 +6,7 @@ import type { NpcPose } from './solve';
 
 /** Where every bone is in a pose, and how it is turned: forward along the skeleton. */
 export function placeBones(joints: readonly Vec3[], pose: NpcPose, { parents, hips }: Rig = HUMANOID): { at: Vec3; turn: Quat }[] {
+  const jaw = pose.jawSlide ? HUMANOID.index('Jaw') : -1;
   const placed: { at: Vec3; turn: Quat }[] = [];
   joints.forEach((joint, bone) => {
     const own = pose.turns.subarray(bone * 4, bone * 4 + 4) as unknown as Quat;
@@ -16,6 +17,7 @@ export function placeBones(joints: readonly Vec3[], pose: NpcPose, { parents, hi
     }
     const { at, turn } = placed[parent]!;
     let offset = sub(joint, joints[parent] as Vec3);
+    if (bone === jaw) offset = add(offset, [0,0,pose.jawSlide!]);
     if (bone === hips) offset = add(offset, pose.hip as unknown as Vec3);
     placed.push({ at: add(at, rotate(turn, offset)), turn: multiply(turn, own) });
   });

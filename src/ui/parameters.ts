@@ -43,9 +43,10 @@ const tradesOf = (culture: string): Option[] => PROFESSION_IDS.filter((id) => !P
 function personGroups({ recipe }: Project): ControlGroup[] {
   const [adult, old] = RACES[recipe.race].years;
   const outer = recipe.overrides.wear?.over;
-  const conflict = recipe.revision === 2 && outer && dnaOf({recipe}).wear.over !== outer;
+  const conflict = (recipe.revision === 2 || recipe.revision === 3) && outer && dnaOf({recipe}).wear.over !== outer;
   const who: Control[] = [
-    toggle('detailed', 'Detailed generator', project => project.recipe.revision === 2, (project, enabled) => withRecipe(project, { revision: enabled ? 2 : 1 })),
+    toggle('detailed', 'Detailed generator', project => (project.recipe.revision ?? 1) >= 2, (project, enabled) => withRecipe(project, { revision: enabled ? 2 : 1 })),
+    toggle('anatomy', 'Anatomical head', project => project.recipe.revision === 3, (project, enabled) => withRecipe(project, { revision: enabled ? 3 : 2 })),
     { type: 'number', id: 'salt', label: 'Variation', words: 'seed', range: { min: 0, max: 9999, step: 1 }, read: ({ recipe: { seedSalt } }) => seedSalt, write: (project, seedSalt) => withRecipe(project, { seedSalt }) },
     { type: 'chips', id: 'race', label: 'Race', fixed: true, options: RACE_IDS.map((id) => ({ id, label: RACES[id].label })), read: (project) => project.recipe.race, write: (project, race) => {
       // As old for their kind as they were.

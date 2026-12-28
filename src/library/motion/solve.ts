@@ -11,6 +11,8 @@ import type { ArmAt, FootAt, Stance, Turn } from './Stance';
 export interface NpcPose {
   readonly turns: Float32Array;
   readonly hip: Float32Array;
+  /** Forward travel of the jaw joint in head space, in metres. */
+  readonly jawSlide?: number;
 }
 
 /** What of a body changes how it moves. */
@@ -61,7 +63,7 @@ function armTurn(side: Side, way: Vec3, front: Vec3): Quat {
 }
 
 /** From a stance to the turn of every bone, for one body. */
-export function solve(stance: Stance, bearing: Bearing): NpcPose {
+export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose {
   const world = new Map<string, Quat>();
   const { stoop, crouch, berth } = bearing;
   const root: Quat = [0, 0, 0, 1];
@@ -78,7 +80,7 @@ export function solve(stance: Stance, bearing: Bearing): NpcPose {
   const head = turnOf([stance.head[0] + bowed, stance.head[1], stance.head[2]]);
   world.set('Neck', nlerp(chest, head, 0.42));
   world.set('Head', head);
-  world.set('Jaw', multiply(head, axisAngle(X, (stance.jaw ?? 0) * 0.17)));
+  world.set('Jaw', multiply(head, axisAngle(X, (stance.jaw ?? 0) * jawArc)));
   const eyes = turnOf(bearing.eyes);
   for (const side of SIDES) {
     world.set(`${side}Eye`, multiply(head, eyes));

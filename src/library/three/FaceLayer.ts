@@ -12,6 +12,7 @@ export class FaceLayer {
   public readonly weights = new Map<NpcMood, number>();
   private readonly shifts = new Map<NpcMood | 'blink' | 'tied', FaceShift>();
   private blink = 0;
+  private lidVertices?: Set<number>;
   private patch?: ReturnType<typeof normalPatch>;
   private patchSize = 0;
 
@@ -19,7 +20,11 @@ export class FaceLayer {
   public apply(changed: boolean, value: number, clip: string, phase: number): void {
     if (this.dna.appearance && this.mesh.level === 'near') {
       if (this.blink !== value) {
-        if (!this.shifts.has('blink')) this.shifts.set('blink', closureShift(this.dna,this.mesh));
+        if (!this.shifts.has('blink')) {
+          const closure = closureShift(this.dna,this.mesh);
+          this.shifts.set('blink',closure);
+          if (this.dna.appearance.revision === 3) this.lidVertices = new Set(closure.vertices);
+        }
         this.blink = value;
         changed = true;
       }
@@ -58,6 +63,7 @@ export class FaceLayer {
 
   private pull(): void {
     const { mesh, geometry } = this;
+    if (this.dna.appearance?.revision === 3 && mesh.level !== 'near') return;
     if (!this.lists) {
       this.lists = { position: new THREE.BufferAttribute(mesh.position.slice(), 3), normal: new THREE.BufferAttribute(mesh.normal.slice(), 3) };
       for (const [name, list] of Object.entries(this.lists)) geometry.setAttribute(name, list.setUsage(THREE.DynamicDrawUsage));
@@ -76,13 +82,14 @@ export class FaceLayer {
     });
     each((vertex, i, shift, share) => {
       if (share === 0) return;
+      if (this.blink && this.lidVertices?.has(vertex) && shift !== this.shifts.get('blink')) share *= 1-this.blink;
       for (let k = 0; k < 3; k += 1) {
         position.array[vertex * 3 + k]! += shift.position[i * 3 + k]! * share;
-        if (!this.dna.appearance) normal.array[vertex * 3 + k]! += shift.normal[i * 3 + k]! * share;
+        if (!this.dna.appearance || this.dna.appearance.revision === 3) normal.array[vertex * 3 + k]! += shift.normal[i * 3 + k]! * share;
       }
     });
     if (last < 0) return;
-    if (this.dna.appearance) {
+    if (this.dna.appearance?.revision === 2) {
       if (!this.patch || this.patchSize !== this.shifts.size) {
         this.patch = normalPatch(mesh,this.shifts.values());
         this.patchSize = this.shifts.size;

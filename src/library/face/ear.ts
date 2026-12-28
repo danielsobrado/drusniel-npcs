@@ -1,15 +1,18 @@
 import { add, clamp, normalize, cross, scale, smooth, type Vec3 } from '../vec';
 import type { FaceForm } from './FaceForm';
 import { Net } from './Net';
+import portrait from '../../config/portrait.generated.json';
+import type { NpcLevel } from '../rig/bones';
 
-const ROUND = 40;
 /** From the bowl to the rim, and over it to the back: how far out, and which side. */
 const RINGS: readonly (readonly [out: number, back: number])[] = [
   [0.14, 0], [0.28, 0], [0.4, 0], [0.5, 0], [0.6, 0], [0.7, 0], [0.79, 0], [0.87, 0], [0.94, 0], [0.985, 0.15], [1, 0.5], [0.975, 0.9], [0.9, 1], [0.75, 1], [0.5, 1], [0.25, 1]
 ];
 
 /** One ear as a leaf of cartilage: a rolled rim, the ridge that forks within it, a deep bowl and a lobe. */
-export function buildEar(form: FaceForm, sign: 1 | -1): Net {
+export function buildEar(form: FaceForm, sign: 1 | -1, level?: NpcLevel, torn = false): Net {
+  const ROUND = !level ? 40 : portrait[level].ear;
+  const rings = !level ? RINGS : portrait[level].cartilage.map(i => RINGS[i]!);
   const { size: [tall, broad], point, lean, flare } = form.anatomy.ear;
   const net = new Net();
   const root = form.cast(normalize([1, -0.22, -0.07]));
@@ -24,7 +27,8 @@ export function buildEar(form: FaceForm, sign: 1 | -1): Net {
     const egg = 1 / Math.hypot(s / (broad * (0.5 + 0.09 * t)), t / (tall * 0.5));
     const away = Math.abs(Math.atan2(Math.sin(a - tip), Math.cos(a - tip)));
     const reach = egg + point * (0.62 * Math.exp(-away / 0.2) + 0.38 * Math.exp(-((away / 0.55) ** 2)));
-    return [s * reach, t * reach];
+    const nick = torn ? 1 - 0.26 * Math.exp(-(((a - tip - 0.5) / 0.19) ** 2)) : 1;
+    return [s * reach * nick, t * reach * nick];
   };
   const at = (a: number, [far, behind]: readonly [number, number]): Vec3 => {
     const [s, t] = rim(a);
@@ -46,10 +50,12 @@ export function buildEar(form: FaceForm, sign: 1 | -1): Net {
     const p = add(add(add(root, scale(back, x + broad * 0.3)), scale(up, y)), scale(facing, lift + curl - 0.004));
     return [p[0] * sign, p[1], p[2]];
   };
+  // A sample always lies on the tip, even on the smallest silhouette.
+  const offset = level ? tip - Math.round(tip * ROUND / (2*Math.PI)) * (2*Math.PI / ROUND) : 0;
   const middle = net.point(at(0, [0.001, 0]));
   let last: number[] = [];
-  for (const ring of RINGS) {
-    const next = Array.from({ length: ROUND }, (_, i) => net.point(at((i / ROUND) * Math.PI * 2, ring)));
+  for (const ring of rings) {
+    const next = Array.from({ length: ROUND }, (_, i) => net.point(at((i / ROUND) * Math.PI * 2 + offset, ring)));
     next.forEach((a, i) => {
       const b = next[(i + 1) % ROUND]!;
       // Seen from outside on the side of positive x, `back` lies to the right and `up` above.

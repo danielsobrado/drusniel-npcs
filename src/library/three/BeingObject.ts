@@ -156,11 +156,15 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     const turns = pose.turns.slice();
     const stand = { at: at.divideScalar(size.x || 1).toArray() as unknown as Vec3, turn: turn.toArray() as unknown as Quat };
     for (const spring of this.springs) spring.swing(turns, placed, stand, seconds);
-    return { turns, hip: pose.hip };
+    return { ...pose, turns };
   }
 
   private apply(pose: NpcPose): void {
     this.bones.forEach((bone, i) => bone.quaternion.fromArray(pose.turns, i * 4));
+    if (pose.jawSlide !== undefined) {
+      const jaw = this.rig.index('Jaw');
+      this.bones[jaw]!.position.z = this.joints[jaw]![2] - this.joints[this.rig.parents[jaw]!]![2] + pose.jawSlide;
+    }
     this.bones[this.rig.hips]!.position.set(this.hipRest.x + pose.hip[0]!, this.hipRest.y + pose.hip[1]!, this.hipRest.z + pose.hip[2]!);
   }
 

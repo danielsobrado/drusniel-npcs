@@ -53,7 +53,8 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
   const npc = stage(dna, mesh);
   const root = new THREE.Group();
   root.name = isCreatureRecipe(recipe) ? recipe.creatureId : recipe.npcId;
-  root.userData = { ...(moods && !isCreature(dna) && level !== 'far' ? { moodBones: MOOD_BONES } : {}), npcRecipe: JSON.parse(serializeBeing(recipe)) as unknown };
+  const expressions = moods && !isCreature(dna) && level !== 'far' && (level === 'near' || dna.appearance?.revision !== 3);
+  root.userData = { ...(expressions ? { moodBones: MOOD_BONES } : {}), npcRecipe: JSON.parse(serializeBeing(recipe)) as unknown };
   try {
     const rest = new Float32Array(npc.bones.length * 4).map((_, i) => (i % 4 === 3 ? 1 : 0));
     npc.bones.forEach((bone, i) => bone.quaternion.fromArray(rest, i * 4));
@@ -63,7 +64,7 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
     npc.mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(baked.uv, 2));
     npc.mesh.geometry.deleteAttribute('traits');
     npc.mesh.geometry.deleteAttribute('npcDetail');
-    if (moods && level !== 'far' && !isCreature(dna)) addMoods(npc.mesh, dna, mesh);
+    if (expressions && !isCreature(dna)) addMoods(npc.mesh, dna, mesh);
     npc.mesh.name = 'body';
     npc.mesh.userData = {};
     root.add(npc.mesh);

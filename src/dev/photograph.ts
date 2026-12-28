@@ -84,7 +84,7 @@ function apply(project: Project, id: string, value: string | number | boolean): 
 }
 
 /** What decides which other controls exist goes first, in this order. */
-const FIRST = ['detailed', 'mode', 'kind', 'culture', 'profession', 'race', 'age', 'sex', 'salt'];
+const FIRST = ['detailed', 'anatomy', 'mode', 'kind', 'culture', 'profession', 'race', 'age', 'sex', 'salt'];
 
 export function projectOf({ preset, creature, npcId, set = {}, project: given }: Subject): Project {
   let project = given === undefined ? startProject() : normalizeProject(given);

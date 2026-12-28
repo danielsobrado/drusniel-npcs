@@ -1,3 +1,5 @@
+import { speech } from '../face/speech';
+import { SLIDE, WIDEST } from '../face/moves';
 import activity from '../../config/activities.generated.json';
 import { workingPoint } from './workingPoint';
 import art from '../../config/appearance.generated.json';
@@ -90,6 +92,10 @@ export class NpcMotion implements Mover<NpcClip> {
     // Eyes go first and take a third of the way, the head the rest.
     const nod = detailed && clip === 'idle' && (turn || rise)
       ? 0.048*smooth(0.52,0.64,p)*smooth(0.79,0.64,p)*head : 0;
+    const portrait = detailed?.revision === 3;
+    if (portrait && aperture === undefined && (speaking ?? clip === 'talk')) {
+      aperture = speech(detailed.identity ?? String(seed),time).open;
+    }
     const looking: Stance = {
       ...stance,
       head: [stance.head[0] + nod - rise * 0.62 * head, stance.head[1] * (turn === 0 ? 1 : 1-0.7*head) + turn * 0.7 * head, stance.head[2]],
@@ -98,7 +104,8 @@ export class NpcMotion implements Mover<NpcClip> {
     };
     const supported = ground ? grounded(looking,this.frame,clip,p,ground) : looking;
     const bearing = this.bearing([-rise*0.38*attention,turn*0.3*attention,0],time+seed*97,byMoods(moods,'lids'));
-    const pose = solve(supported,bearing);
+    const arc = portrait ? WIDEST : undefined;
+    let pose = solve(supported,bearing,arc);
     if (working && this.dna.wear.right === (clip==='dig' ? 'fork' : 'axe')) {
       const {soil,penetration,stumpShare} = activity.contact;
       const y = workingPoint(this.frame,this.dna.body.hands,clip,pose)[1];
@@ -106,9 +113,9 @@ export class NpcMotion implements Mover<NpcClip> {
       const weight = smooth(0.25,0.5,p)*smooth(0.85,0.5,p);
       const clearance = clip==='dig' ? penetration*2 : 0;
       const lift = Math.max(target+clearance*(1-weight)-y,(target-y)*weight)/this.frame.armLength;
-      if (lift) return solve({...supported,arms:{...supported.arms,Right:{...supported.arms.Right,lift}}},bearing);
+      if (lift) pose = solve({...supported,arms:{...supported.arms,Right:{...supported.arms.Right,lift}}},bearing,arc);
     }
-    return pose;
+    return portrait ? { ...pose, jawSlide: SLIDE * (supported.jaw ?? 0) * this.frame.headHeight } : pose;
   }
 
   public closure(time: number, moods: MotionState['moods']): number {
@@ -156,5 +163,7 @@ export function mixPoses(a: NpcPose, b: NpcPose, t: number): NpcPose {
     }
     for (let k = 0; k < 4; k += 1) turns[i + k]! /= Math.sqrt(sum) || 1;
   }
-  return { turns, hip: a.hip.map((value, k) => lerp(value, b.hip[k]!, t)) };
+  const pose = { turns, hip: a.hip.map((value, k) => lerp(value, b.hip[k]!, t)) };
+  return a.jawSlide === undefined && b.jawSlide === undefined ? pose :
+    { ...pose, jawSlide: lerp(a.jawSlide ?? 0,b.jawSlide ?? 0,t) };
 }

@@ -1,10 +1,35 @@
 # Orcs and goblins — procedural character plan
 
-**Status** Proposed for the NPC library, Population Simulator Lab and World Builder. Baseline [62f3f26](https://github.com/danielsobrado/drusniel-npcs/tree/62f3f26). This extends the [visual plan](procedural-npc-aaa-visual-plan.md). No runtime change or visual approval is implied.
+**Status** Revision 3 is available for review. Visual acceptance remains open. Baseline [62f3f26](https://github.com/danielsobrado/drusniel-npcs/tree/62f3f26). This extends the [visual plan](procedural-npc-aaa-visual-plan.md). The measurements in the original diagnosis are historical.
 
 ## Current implementation
 
-The [clay preview](npc-skyrim-plan.md#grey-heads) covers six anatomies, variation, dental arches, tusk contact, speech, eyelid closure, target tracking and four brow expressions. See that section for reproducible measurements and the pending capture checklist. The preview has no hair or fitted clothing. Its `far` switch omits dental detail and retains the full skin mesh. Revision 2 remains in the two town applications. The diagnosis and figures below describe the earlier revision-2 generator.
+The [clay preview](npc-skyrim-plan.md#grey-heads) covers six anatomies, variation, dental arches, tusk contact, speech, eyelid closure, target tracking and four brow expressions. See that section for reproducible measurements and the pending capture checklist. The preview has no hair or fitted clothing. Its `far` switch omits dental detail and retains the full skin mesh. The two town applications select revision 3 by a configurable list of races. The diagnosis and figures below describe the earlier revision-2 generator.
+
+## Revision 3 review
+
+Select **Person → Who → Anatomical head** in the Lab. This requests revision 3 for the full character. Turn it off for revision 2. Omitted revisions still resolve to 1. The two town projects opt orcs and goblins into the preview. Set `anatomy: []` in the simulator dressing YAML or under World Builder's `libraryPeople` to restore revision 2, then regenerate settings and reload the town.
+
+The body uses the identity and slider offsets in [identity.ts](../src/library/face/identity.ts). The rig, scalp, headwear, eyelids and mouth use the same head dimensions. [Portrait settings](../config/portrait.yaml) control sampling, tapered hair groups and skin relief. The near worker sends expression buffers with the mesh. The crowd levels keep eye, ear and tusk silhouettes, reduce the mouth lining and omit teeth and facial morphs. They retain the existing crowd skeletons. Neither town currently requests the full close-up face for ordinary crowds.
+
+On the 63 trade presets with seed IDs `audit-<preset>` in revision 3, all 189 meshes had finite positions, normals, texture coordinates, weights and traits. Whole-character triangle counts were as follows.
+
+| Level | 95th percentile | Maximum |
+| --- | ---: | ---: |
+| Near | 55,552 | 56,274 |
+| Middle | 13,043 | 13,575 |
+| Far | 4,560 | 4,871 |
+
+### TODO for visual acceptance
+
+1. Run `npm ci` and `npm run dev`. Save an orc and goblin recipe with the same ID and salt in revisions 2 and 3. Repeat with young and old adults, both presentations and two contrasting builds. Include a human and dark elf as controls. Save the recipes with the captures.
+2. Lock camera, exposure, pose and lighting. Capture front, three quarters, true profile, under the nose and back. Leave room for both ear tips. First hide hair and hats. Then try cropped, swept, wild, bald, short beard, full beard, a helmet and a hood. Reject exposed scalp bands, detached hairs, broken neck seams, tips that pass through cloth, or a beard crossing the mouth.
+3. In neutral light and low side light, inspect forehead and cheek creases, the eyelid seam, nostril wings, iris borders and gum colour. Check the same face moving away for shimmer. Compare a torn ear, broken tusk, blind eye and patch with an unmarked recipe. Check that the selected side stays consistent.
+4. Scrub talk, idle with gaze, smile, anger, surprise and pain through a blink. Check both lips, teeth and tusks from below. The live rig blends sampled poses and rotates and slides the jaw. It does not solve lip collision every frame. Reject a visible crossing, bright slot, through-hole or detached brow. Check the jaw against the collar during work and combat poses.
+5. Export a near GLB with expressions. Reopen it in an independent viewer. Compare the first frame, mid-vowel and loop boundary with the Lab, including the jaw translation track. Look for texture overlap or seams from the projected charts, especially at the folded ear rim, teeth and nostrils. Reimport the saved recipe and confirm revision and seed survive.
+6. In both hosts visit a small settlement and a busy one, watch a worker, shopper and guard, and cross each configured distance in both directions. Check ear and nose silhouette, iris stability, identity and picture changes. Repeat after returning to town on WebGPU and WebGL. Record hardware, commit, settings, first build and repeat times, frame-time percentiles, memory and screenshots. Compare with the same seed after rollback.
+
+These checks are pending. Passing geometry tests does not establish visual quality, GPU time or acceptance of the full art plan.
 
 ## What should change first
 
@@ -131,6 +156,6 @@ Reclaim space from low-curvature grid runs, hidden scalp and secondary hair firs
 
 **Rollout** Introduce generator revision 3 behind an explicit preview selector. Keep omitted revisions and saved revisions 1 and 2 working. Update [NpcRecipe.ts](../src/library/NpcRecipe.ts), [resolveNpc.ts](../src/library/resolveNpc.ts), appearance types, simulator adapter, project and share serialization, worker messages, shape keys, caches, GLB metadata and package verification together. Preserve all old seed streams. Include the version in derived assets and discard stale geometry and pictures on upgrade.
 
-After visual and budget approval, pin the same published NPC commit in [Population Simulator](https://github.com/danielsobrado/drusniel-population-simulator) and [World Builder](https://github.com/danielsobrado/drusniel-world-builder). Update named people, strangers, shared body recipes and palettes consistently. Keep an explicit revision-2 rollback for the two races. Leave the other races on their existing generator until individually reviewed.
+For the two-race preview, pin the same published NPC commit in [Population Simulator](https://github.com/danielsobrado/drusniel-population-simulator) and [World Builder](https://github.com/danielsobrado/drusniel-world-builder). Update named people, strangers, shared body recipes and palettes consistently. Keep an explicit revision-2 rollback for the two races. Leave the other races on their existing generator until individually reviewed.
 
 **First implementation batch** P0–P2 together, plus a simple lower dental arch and provisional tusk envelope to validate the orc profile. Review the paired clay sheets before committing to detailed teeth, groom or skin. The highest-value result is a believable neutral head at both portrait and street distance.

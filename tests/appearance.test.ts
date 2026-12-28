@@ -15,7 +15,7 @@ it('keeps the original recipe distinct and changes no facial traits with a new t
   const dna = resolveNpc(recipe);
   expect(shapeKey(resolveNpc({ ...recipe, revision: 1 }))).not.toEqual(shapeKey(dna));
   expect(resolveNpc({ ...recipe, context: { ...recipe.context, profession: 'guard' } }).face).toEqual(dna.face);
-  expect(() => normalizeNpcRecipe({ ...recipe, revision: 3 as 2 })).toThrow();
+  expect(() => normalizeNpcRecipe({ ...recipe, revision: 4 as 2 })).toThrow();
 });
 
 it.each(['depth-warden','matron','border-pikeman','smith'])('%s has rigid eyes and gear, closing lids and a lined mouth', id => {

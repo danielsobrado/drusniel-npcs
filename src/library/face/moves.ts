@@ -20,10 +20,10 @@ export interface FaceMoves {
 }
 
 /** Where the jaw turns, and how far it goes when it is wide open. */
-const HINGE = [-0.07, 0.0] as const;
+export const HINGE = [-0.07, 0.0] as const;
 export const WIDEST = 0.34;
 /** As it opens it also slides forward. */
-const SLIDE = 0.075;
+export const SLIDE = 0.075;
 
 const bump = (value: number, reach: number): number => Math.exp(-((value / reach) ** 2));
 

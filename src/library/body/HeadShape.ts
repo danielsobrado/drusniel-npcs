@@ -1,4 +1,5 @@
 import art from '../../config/appearance.generated.json';
+import type { FaceForm } from '../face/FaceForm';
 import type { Appearance } from '../appearance';
 import type { FaceShape } from '../catalog';
 import type { Frame } from '../rig/Frame';
@@ -22,7 +23,15 @@ export class HeadShape {
   public readonly wide: number;
   private readonly field: Field;
 
-  public constructor(public readonly frame: Frame, private readonly face: FaceShape, style?: Appearance) {
+  public constructor(public readonly frame: Frame, private readonly face: FaceShape, style?: Appearance, public readonly form?: FaceForm) {
+    if (form) {
+      const { eye, mouth, nose, skull } = form.anatomy;
+      this.marks = { eyeX: eye.at[0], eyeY: eye.at[1], eyeRadius: eye.radius,
+        mouthY: mouth.at[0], mouthHalf: mouth.half, noseTip: [0, ...nose.tip] };
+      this.wide = skull.size[0] / 0.312;
+      this.field = form.field;
+      return;
+    }
     const wide = 0.88 + face.width * 0.24;
     this.wide = wide;
     const [long = 0, broad = 0, depth = 0, volume = 0] = style?.factors ?? [];
@@ -65,6 +74,7 @@ export class HeadShape {
 
   /** Where a ray toward the middle of the head meets skin first, in heads. */
   public cast(direction: Vec3): Vec3 {
+    if (this.form) return this.form.cast(direction);
     let r = 0.68;
     for (let i = 0; i < 48; i += 1) {
       const d = this.field(scale(direction, r));
@@ -76,6 +86,7 @@ export class HeadShape {
 
   /** The point of the face straight before (x, y), in heads. */
   public before(x: number, y: number): Vec3 {
+    if (this.form) return this.form.before(x, y);
     let z = 0.75;
     for (let i = 0; i < 40; i += 1) {
       const d = this.field([x, y, z]);
@@ -92,6 +103,7 @@ export class HeadShape {
   }
 
   public normal(p: Vec3): Vec3 {
+    if (this.form) return this.form.normal(p);
     const e = 0.004;
     const slope = (step: Vec3): number => this.field(add(p, step)) - this.field(sub(p, step));
     return normalize([slope([e, 0, 0]), slope([0, e, 0]), slope([0, 0, e])]);

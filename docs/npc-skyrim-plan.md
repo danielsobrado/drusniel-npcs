@@ -130,13 +130,11 @@ npm run clay -- renders/eye-profile.jpg '{"races":["goblin","orc"],"views":["fro
 
 Compare all rows at the same scale. The eyes should follow a single point with no rim gap, iris leak or lid inversion. Check the nose sidewall, mouth corners, tusk sockets and neck silhouette under grazing light. Repeat with `wire` and `far` separately. For a blink sequence on a fixed ID use `moves.blink` at 0, 0.25, 0.5, 0.75 and 1 while keeping `talking` fixed. Record failures with the ID, view, time, moves and backend. Keep the existing images as historical references until recaptured.
 
-Still open before it can replace today's face, as revision 3:
+### Full characters in revision 3
 
-1. Shapes: wrinkles on the forehead are finer than the layout can carry and need a normal map; heads are bald, which makes every face look longer than it will with hair.
-2. Inspect the remaining folds at the mouth corners and the eye and nose area, including posed combinations.
-3. Transfer sampled facial poses to a skinned character, including speech, jaw and tusk corrections. Verify the same movements in the player and GLB export.
-4. Middle and far heads from the same layout.
-5. Hair, beards, hats and collars fitted to the new form, and the neck joined to the body.
+The Lab now builds the head on a skinned body. The near mesh has a lined mouth, separate teeth, fitted brows, scalp and beard detail, eyelid morphs and speech. The jaw rotates and moves forward. Middle and far meshes use subsets of the same landmark grid. The renderer adds crease relief and skin colour variation from masks in rest space. The clay shots above still show the separate preview.
+
+[Review the full characters](orc-goblin-art-direction.md#revision-3-review) before marking this step accepted. Check folds at the nose and lips, animated tusk clearance, hair and collar fit, transitions and playback in a separate GLB viewer.
 
 ## Dark elves
 

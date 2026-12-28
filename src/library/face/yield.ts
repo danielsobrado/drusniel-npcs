@@ -27,7 +27,9 @@ export function yieldTo(tusks: Net): (p: Vec3) => Vec3 {
     for (const line of both) for (let i = 1; i < line.length; i += 1) {
       const [a, b] = [line[i - 1]!, line[i]!];
       const d: Vec3 = [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]];
-      const t = ((x - a.at[0]) * d[0] + (y - a.at[1]) * d[1] + (z - a.at[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2);
+      const span = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+      if (span < 1e-14) continue;
+      const t = ((x - a.at[0]) * d[0] + (y - a.at[1]) * d[1] + (z - a.at[2]) * d[2]) / span;
       if (t < 0 || t > 1) continue;
       const c = mix3(a.at, b.at, t);
       const thick = a.thick + (b.thick - a.thick) * t;

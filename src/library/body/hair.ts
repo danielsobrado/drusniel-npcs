@@ -1,3 +1,4 @@
+import { beardLocks, hairlineLocks } from './groom';
 import art from '../../config/appearance.generated.json';
 import type { HairStyle } from '../catalog';
 import { add, along, clamp, lerp, normalize, scale, smooth, type Vec3 } from '../vec';
@@ -55,6 +56,7 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
     const lift = grown * (deep + (room === 'free' ? ridge : ridge * 0.25)) - (1 - grown) * 0.02;
     return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.55, 1, smooth(0.2, 1, grown)) * (1 - (ridge < 0 ? -ridge * 16 : 0)), edge: 0 };
   });
+  if (head.form && figure.near && room === 'free' && waves > 0) hairlineLocks(figure,brow,deep);
 }
 
 const frameOffset = (i: number, width: number, h: number) => h * width * i * 0.14;
@@ -147,16 +149,18 @@ function jawBeard(figure: Figure, thick: number, goatee = false): void {
     const way = normalize(add(direction, [0, -0.45 * low, 0]));
     return { p: head.world(along(p, way, lift)), w: headWeights(figure, p), shade: lerp(0.6, 1, grown) * (1 - (ridge < 0 ? 0.22 : 0)) };
   });
+  if (head.form && figure.near) beardLocks(figure,thick,goatee);
 }
 
 function moustache(figure: Figure, thick: number): void {
   const { head } = figure;
   const { mouthY, mouthHalf } = head.marks;
+  const tusked = !!head.form?.anatomy.tusk[0];
   for (const side of SIDES) {
     const sign = signOf(side);
     const path = [0, 0.25, 0.5, 0.75, 1].map((v) => {
-      const x = lerp(0.004, mouthHalf * 1.35, v) * sign;
-      const p = head.before(x, mouthY + 0.038 - v * v * 0.068);
+      const x = lerp(0.004, mouthHalf * (tusked ? 0.48 : 1.35), v) * sign;
+      const p = head.before(x, mouthY + 0.038 - v * v * (tusked ? 0.006 : 0.068));
       return head.world(along(p, head.normal(p), thick * lerp(0.75, 0.4, v)));
     });
     lock(figure, path, { length: 0.2, width: thick * 0.85, thick, gravity: 0, taper: 0.9 }, [0, 0.4, 1]);

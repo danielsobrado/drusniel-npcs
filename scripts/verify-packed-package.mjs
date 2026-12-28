@@ -85,6 +85,9 @@ import { createNpc } from '@drusniel/procedural-npc/three';
 
 if (NPC_PRESETS.length < 60) throw new Error('Presets are missing.');
 const recipe = parseNpcRecipe(serializeNpcRecipe(normalizeNpcRecipe(presetRecipe('smith', 'smoke-1'))));
+const portrait = normalizeNpcRecipe({ npcId: 'smoke-3', race: 'orc', revision: 3 });
+const head = buildNpcMesh(resolveNpc(portrait), 'middle');
+if (!head.position.every(Number.isFinite) || !head.charts.some(chart => chart.role === 'tusk')) throw new Error('Anatomical head is incomplete.');
 const dna = resolveNpc(recipe);
 const [near, middle, far] = ['near', 'middle', 'far'].map((level) => buildNpcMesh(dna, level).index.length);
 if (!(near > middle && middle > far)) throw new Error('Levels of detail do not get lighter.');
@@ -111,7 +114,7 @@ import { buildNpcMesh, normalizeNpcRecipe, resolveNpc, type NpcDna, type NpcMesh
 import { presetRecipe } from '@drusniel/procedural-npc/presets';
 import { createNpc, createNpcBuilder, type CrowdLook, type CreatureObject, type NpcObject } from '@drusniel/procedural-npc/three';
 
-const recipe: NpcRecipe = normalizeNpcRecipe({ npcId: 'a', race: 'goblin', overrides: { face: { nose: 0.9 } } });
+const recipe: NpcRecipe = normalizeNpcRecipe({ npcId: 'a', race: 'goblin', revision: 3, overrides: { face: { nose: 0.9 } } });
 const dna: NpcDna = resolveNpc(recipe);
 export const mesh: NpcMesh = buildNpcMesh(dna, 'far');
 export const npc: NpcObject = createNpc(presetRecipe('smith', 'b'));

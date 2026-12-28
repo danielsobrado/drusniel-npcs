@@ -1,3 +1,4 @@
+import { portraitShift } from './portraitShift';
 import art from '../../config/appearance.generated.json';
 import { axisAngle, rotate } from '../vec';
 import { jointOf } from '../rig/Frame';
@@ -86,6 +87,7 @@ function softVertices(charts: readonly Chart[] | undefined, count: number): Uint
 
 /** No face is its own mirror image: the nose leans, one brow and one corner of the mouth sit higher. */
 export function shapeFace(figure: Figure): void {
+  if (figure.head.form) return;
   const { dna, frame, draft } = figure;
   const { uneven } = dna.marks;
   if (uneven < 0.01) return;
@@ -126,7 +128,10 @@ export interface FaceShift {
 }
 
 /** Works out a mood for a body that is built. Faces of all shapes take the same moods: they hang on the marks of the head. */
-export function moodShift(dna: NpcDna, mesh: Pick<NpcMesh, 'position' | 'normal'> & Partial<Pick<NpcMesh, 'charts'>>, mood: NpcMood): FaceShift {
+export function moodShift(dna: NpcDna, mesh: Pick<NpcMesh, 'position' | 'normal'> & Partial<Pick<NpcMesh, 'charts' | 'expressions'>>, mood: NpcMood): FaceShift {
+  const cached = mesh.expressions?.[mood];
+  if (cached) return cached;
+  if (dna.appearance?.revision === 3) return portraitShift(dna,mesh,mood);
   const frame = buildFrame(dna.body);
   const pulls = pullsOf(mood, new HeadShape(frame, dna.face, dna.appearance).marks);
   const [vertices, position, normal]: [number[], number[], number[]] = [[], [], []];
@@ -151,6 +156,8 @@ export const sideOf = (mark: string): 1 | -1 | 0 => (mark.endsWith('Left') || ma
 
 /** Inverse lid rotation leaves the two rims coincident after skinning. */
 export function closureShift(dna: NpcDna, mesh: NpcMesh): FaceShift {
+  if (mesh.expressions?.blink) return mesh.expressions.blink;
+  if (dna.appearance?.revision === 3) return portraitShift(dna,mesh,'blink');
   const vertices: number[] = [], position: number[] = [], normal: number[] = [];
   const lids = mesh.charts.filter(c => c.role === 'lid');
   if (mesh.level === 'near' && dna.appearance && lids.length === 4) {

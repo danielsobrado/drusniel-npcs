@@ -4,7 +4,7 @@ import { seedStream } from './random';
 
 /** What the World Simulator says of a resident, as far as it is seen on them. */
 export interface SimulatorResident {
-  readonly revision?: 1 | 2;
+  readonly revision?: 1 | 2 | 3;
   readonly id: string | number;
   readonly sex?: string | null;
   readonly age?: number | null;

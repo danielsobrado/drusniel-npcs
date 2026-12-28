@@ -4,7 +4,7 @@ import { Figure } from './body/Figure';
 import { buildHead } from './body/buildHead';
 import { buildHair } from './body/hair';
 import type { Chart, MeshDraft } from './body/MeshDraft';
-import { shapeFace } from './body/faceField';
+import { shapeFace, type FaceShift, type NpcMood } from './body/faceField';
 import { buildGear } from './clothes/gear';
 import { HAIR_UNDER, buildHeadwear } from './clothes/headwear';
 import { buildLegs } from './clothes/legs';
@@ -27,6 +27,7 @@ export interface NpcMesh {
   readonly skinWeight: Float32Array;
   /** Zone, light that reaches it, flush of skin or rings of mail, and trimmed edge. */
   readonly detail?: Uint8Array;
+  readonly expressions?: Partial<Record<NpcMood | 'blink', FaceShift>>;
   readonly traits: Float32Array;
   readonly index: Uint32Array;
   readonly charts: readonly Chart[];

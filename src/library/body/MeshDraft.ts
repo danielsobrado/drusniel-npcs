@@ -39,6 +39,7 @@ export type Role = 'face' | 'lip' | 'mouth' | 'teeth' | 'tusk' | 'eye' | 'lid' |
 
 export interface Chart {
   readonly role?: Role;
+  readonly portrait?: { readonly piece: number; readonly points: readonly number[] };
   readonly columns?: number;
   readonly start: number;
   readonly count: number;
@@ -88,7 +89,7 @@ export class MeshDraft {
     return [this.position[index * 3]!, this.position[index * 3 + 1]!, this.position[index * 3 + 2]!];
   }
 
-  private skin(weights: Weights): void {
+  public skin(weights: Weights): void {
     // The four that count most. A share below one step of a byte would be lost in a file, and its sum with it.
     const all = weights.reduce((sum, [, share]) => sum + Math.max(0, share), 0) || 1;
     const kept = weights.filter(([, share]) => share / all > LEAST_SHARE).sort((a, b) => b[1] - a[1]).slice(0, 4);

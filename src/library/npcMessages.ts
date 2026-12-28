@@ -20,5 +20,7 @@ export type NpcReply = ({ readonly id: number } & NpcParts) | { readonly id: num
 /** Buffers that change hands instead of being copied. */
 export const npcTransferables = ({ meshes, motion }: NpcParts): Transferable[] => [
   ...meshes.flatMap(({ position, normal, uv, skinIndex, skinWeight, traits, index, detail }) => [...(detail ? [detail] : []), position, normal, uv, skinIndex, skinWeight, traits, index].map((list) => list.buffer as ArrayBuffer)),
+  ...meshes.flatMap(mesh => Object.values(mesh.expressions ?? {}).flatMap(({ vertices, position, normal }) =>
+    [vertices.buffer, position.buffer, normal.buffer] as ArrayBuffer[])),
   ...(motion ? [motion.buffer as ArrayBuffer] : [])
 ];

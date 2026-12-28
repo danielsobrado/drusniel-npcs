@@ -1,3 +1,4 @@
+import { speech } from '../face/speech';
 import type { Footing } from '../motion/contacts';
 import type { NpcMood } from '../body/faceField';
 import type { NpcClip } from '../motion/clips';
@@ -74,10 +75,12 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
     const { name = 'calm', strength = 1 } = this.act.mood ?? {};
     const cue = this.act.speech?.find(c => time >= c.start && time < c.end);
     const talk = this.being.appearance && (this.act.speaking ?? this.act.clip === 'talk');
+    const portrait = this.being.appearance?.revision === 3;
+    const voice = portrait && talk && !cue ? speech(this.being.appearance!.identity ?? String(this.being.seed),time) : undefined;
     const cycle = talk ? Math.sin(time * 10) : 0;
-    const changed = this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : Math.max(0,-cycle)*0.42);
-    this.face.apply(changed,this.motion.closure(time,this.face.weights),this.act.clip,phase);
-    return cue && OPENING[cue.shape];
+    const changed = this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : voice?.round ?? Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : voice?.wide ?? Math.max(0,-cycle)*0.42);
+    this.face.apply(changed,this.motion.closure(time,portrait ? undefined : this.face.weights),this.act.clip,phase);
+    return cue ? OPENING[cue.shape] : voice?.open;
   }
 
   protected override poseAt(time: number, phase: number | undefined): NpcPose {

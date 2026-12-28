@@ -1,3 +1,5 @@
+import { browLine, browLocks } from './groom';
+import { buildPortrait } from './portrait';
 import { add, along, clamp, lerp, mix3, normalize, profile, scale, smooth, type Vec3 } from '../vec';
 import { RACES } from '../catalog';
 import type { Figure } from './Figure';
@@ -159,11 +161,12 @@ function brows(figure: Figure): void {
     const sign = signOf(side);
     tube(draft, { zone: 'hair', cols: 6, rows: figure.count(9, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
       const x = lerp(eyeX * 0.42, eyeX * 1.62, v);
-      const y = 0.092 - angry * (1 - v) + Math.sin(v * Math.PI * 0.8) * 0.02 - v * v * 0.03;
+      const y = head.form ? browLine(figure,v) : 0.092 - angry * (1 - v) + Math.sin(v * Math.PI * 0.8) * 0.02 - v * v * 0.03;
       const p = head.before(x * sign, y);
       const taper = Math.sin(Math.PI * clamp(v * 0.86 + 0.13)) ** 0.6;
       return { c: head.world(along(p, head.normal(p), thick * 0.12)), front: thick * taper * head.frame.headHeight, side: thick * 0.6 * taper * head.frame.headHeight, w: HEAD, shade };
     });
+    if (head.form && figure.near) browLocks(figure,sign,thick);
   }
 }
 
@@ -250,6 +253,14 @@ function eyePatch(figure: Figure): void {
 }
 
 export function buildHead(figure: Figure): void {
+  if (figure.head.form) {
+    buildPortrait(figure, scarOf(figure), sideOf);
+    figure.draft.role = 'brow';
+    brows(figure);
+    figure.draft.role = 'patch';
+    eyePatch(figure);
+    return;
+  }
   figure.draft.role = 'face';
   face(figure);
   figure.draft.role = 'body';

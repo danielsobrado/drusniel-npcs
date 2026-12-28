@@ -1,3 +1,4 @@
+import { near } from '../../config/portrait.generated.json';
 import { add, lerp, mix3, normalize, scale, smooth, type Vec3 } from '../vec';
 import type { Anatomy } from './Anatomy';
 import { Arch } from './Arch';
@@ -29,7 +30,7 @@ function row(arch: Arch, { teeth: { size } }: Anatomy): Tooth[] {
 /** Neighbours are never quite alike; the same in every mouth of a race, but for how crooked it is. */
 const odd = (index: number, sign: number, salt: number): number => Math.sin(index * 12.9 + sign * 4.1 + salt * 7.7);
 
-function tooth(net: Net, arch: Arch, { along, wide, high, block, index }: Tooth, sign: number, { teeth: { sharp, crooked }, soft: { sag } }: Anatomy): void {
+function tooth(net: Net, arch: Arch, { along, wide, high, block, index }: Tooth, sign: number, { teeth: { sharp, crooked }, soft: { sag } }: Anatomy, compact: boolean): void {
   const { x, z, out } = arch.at(along * sign);
   const down = arch.lower ? 1 : -1;
   const salt = arch.lower ? 1 : 0;
@@ -48,17 +49,17 @@ function tooth(net: Net, arch: Arch, { along, wide, high, block, index }: Tooth,
     return [x + u * out[1] + w * out[0], edge - down * (1 - v) * (height + 0.02), z - u * out[0] + w * out[1]];
   };
   const blade = lerp(0.34, 0.86, block);
-  sweep(10, [
+  sweep(compact ? near.dental : 10, [
     ring(0, 0, 0), ring(0, 0.7, 0.8), ring(0.3, 0.84, 1), ring(0.62, 0.97 - point * 0.2, lerp(0.78, 1, block)),
     ring(0.9, 0.95 - point * 0.6, blade), ring(1, 0.84 - point * 0.74, blade * 0.7), ring(1 - block * 0.04, 0, 0)
   ], down > 0, net);
 }
 
 /** A ridge along the arch that covers the roots, up between the teeth and down over them. */
-function gum(arch: Arch, teeth: readonly Tooth[], { soft: { sag } }: Anatomy): Net {
+function gum(arch: Arch, teeth: readonly Tooth[], { soft: { sag } }: Anatomy, compact: boolean): Net {
   const down = arch.lower ? 1 : -1;
-  const steps = 72;
-  return sweep(10, Array.from({ length: steps + 1 }, (_, i) => {
+  const steps = compact ? near.gumSteps : 72;
+  return sweep(compact ? near.dental : 10, Array.from({ length: steps + 1 }, (_, i) => {
     const along = lerp(-1, 1, i / steps) * arch.long;
     const { x, z, out } = arch.at(along);
     const near = teeth.reduce((best, one) => (Math.abs(one.along - Math.abs(along)) < Math.abs(best.along - Math.abs(along)) ? one : best));
@@ -120,18 +121,26 @@ function tusk(net: Net, arch: Arch, teeth: readonly Tooth[], sign: number, anato
   }), sign > 0, net);
 }
 
+export function buildTusks(form: FaceForm): Net {
+  const net = new Net();
+  const arch = new Arch(form, true);
+  const teeth = row(arch, form.anatomy);
+  for (const sign of [1, -1]) tusk(net, arch, teeth, sign, form.anatomy);
+  return net;
+}
+
 export interface Dentures { readonly upper: { readonly teeth: Net; readonly gum: Net }; readonly lower: { readonly teeth: Net; readonly gum: Net; readonly tongue: Net }; readonly tusks: Net }
 
 /** All that is hard or wet behind the lips. What is `lower` goes with the jaw. */
-export function buildTeeth(form: FaceForm): Dentures {
+export function buildTeeth(form: FaceForm, compact = false): Dentures {
   const { anatomy } = form;
   const tusked = anatomy.tusk[0] > 0;
   const jaw = (lower: boolean) => {
     const arch = new Arch(form, lower);
     const list = row(arch, anatomy);
     const teeth = new Net();
-    for (const one of list) for (const sign of [1, -1]) if (!(lower && tusked && one.index === CANINE)) tooth(teeth, arch, one, sign, anatomy);
-    return { arch, list, teeth, gum: gum(arch, list, anatomy) };
+    for (const one of list) for (const sign of [1, -1]) if (!(lower && tusked && one.index === CANINE)) tooth(teeth, arch, one, sign, anatomy, compact);
+    return { arch, list, teeth, gum: gum(arch, list, anatomy, compact) };
   };
   const [upper, lower] = [jaw(false), jaw(true)];
   const tusks = new Net();

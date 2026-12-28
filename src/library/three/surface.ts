@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, sign, sin, smoothstep, step, texture, textureLoad, uv, varying, vec2, vec3 } from 'three/tsl';
+import { skin as complexion } from '../../config/portrait.generated.json';
 import art from '../../config/appearance.generated.json';
 import { SURFACE } from '../body/detail';
 import { ZONE, type Zone } from '../body/MeshDraft';
@@ -123,8 +124,11 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
 
   const fabric = max(kindOf(SURFACE.cloth), kindOf(SURFACE.leather));
   const polished = max(kindOf(SURFACE.wood), kindOf(SURFACE.metal)).mul(detail.y);
-  const skinOil = kindOf(SURFACE.skin).mul(detail.y);
-  const lidShade = kindOf(SURFACE.skin).mul(detail.z);
+  const portrait = kindOf(SURFACE.portrait);
+  const fleshMask = kindOf(SURFACE.skin).add(portrait);
+  const folds = portrait.mul(detail.w).mul(seen(0.008)).mul(middle.g.mul(0.45).add(0.75));
+  const skinOil = fleshMask.mul(detail.y);
+  const lidShade = fleshMask.mul(detail.z);
   const grey = kindOf(SURFACE.hair).mul(detail.y).mul(detail.w.add(0.5));
   const rim = smoothstep(0.7, 1, detail.z);
   const fibres = sin(detail.y.mul(2*Math.PI*art.face.irisRays).add(middle.g.mul(3))).mul(0.24).mul(seen(0.001));
@@ -136,7 +140,7 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const use = fabric.mul(detail.y).mul(middle.b.mul(0.35).add(0.42));
   const dyedSurface = mix(raw, vec3(0.33,0.31,0.27), kindOf(SURFACE.repair).mul(0.26));
   const plain = mix(dyedSurface, vec3(0.5,0.46,0.4), grey)
-    .mul(iris.add(1).add(accent).sub(use).sub(lidShade.mul(0.14)))
+    .mul(iris.add(1).add(accent).sub(use).sub(lidShade.mul(0.14)).sub(folds.mul(complexion.shade)))
     .add(fabric.mul(detail.z).mul(fine.r).mul(0.12));
 
   // Mud from the ground up, and dirt in every fold.
@@ -150,7 +154,7 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const lines = abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2);
   const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00026);
   const relief = pick(
-    [skin, vec3(creased.mul(ageLines.mul(2).add(1)).add(fine.a.mul(0.00022).mul(seen(0.003))).add(cut.mul(0.0009)))],
+    [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00022).mul(seen(0.003))).add(cut.mul(0.0009)))],
     [hair, vec3(strand.mul(mix(0.0036,0.0011,kindOf(SURFACE.hair))).mul(seen(0.04)))],
     [cloth, vec3(weave.mul(0.00032).mul(seen(threads)).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
