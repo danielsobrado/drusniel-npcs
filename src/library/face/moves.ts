@@ -1,4 +1,5 @@
-import { lerp, smooth, type Vec3 } from '../vec';
+import { moods } from '../../config/face-motion.generated.json';
+import { clamp, lerp, smooth, type Vec3 } from '../vec';
 import type { Anatomy } from './Anatomy';
 import { slitAt } from './features';
 
@@ -51,11 +52,31 @@ export function skinJaw(anatomy: Anatomy, [x, y, z]: Vec3, lip?: LipPlace): numb
   return follows * smooth(-0.07, 0.08, z) * smooth(chin[1] - 0.26, chin[1] - 0.05, y);
 }
 
+/** What the moods do to the mouth, all together. More than one whole mood is shared out between them. */
+function moodMouth(moves: FaceMoves) {
+  const sum = { frown: 0, stretch: 0, lift: 0, cheek: 0, pout: 0 };
+  const keys = Object.keys(sum) as (keyof typeof sum)[];
+  let total = 0;
+  for (const name of Object.keys(moods) as (keyof typeof moods)[]) {
+    const share = clamp(moves[name] ?? 0);
+    total += share;
+    for (const key of keys) sum[key] += share * moods[name][key];
+  }
+  for (const key of keys) sum[key] /= Math.max(1, total);
+  return sum;
+}
+
 /**
  * Where a place goes. `jaw` is how much of it goes with the jaw, `soft` whether the lips' shapes move it: teeth only turn
  * with the jaw. As the jaw turns about one axis, a bone and `jaw` as its weight do the same.
  */
-export function mover(anatomy: Anatomy, { open = 0, smile = 0, round = 0, wide = 0, snarl = 0 }: FaceMoves): (p: Vec3, jaw: number, soft: boolean) => Vec3 {
+export function mover(anatomy: Anatomy, moves: FaceMoves): (p: Vec3, jaw: number, soft: boolean) => Vec3 {
+  const { open = 0, smile = 0 } = moves;
+  const mood = moodMouth(moves);
+  const { frown } = mood;
+  const round = Math.max(moves.round ?? 0, mood.pout);
+  const wide = Math.max(moves.wide ?? 0, mood.stretch);
+  const snarl = Math.max(moves.snarl ?? 0, mood.lift);
   const { mouth: { at: [my, mz], half }, nose } = anatomy;
   const [sin, cos] = [Math.sin(WIDEST * open), Math.cos(WIDEST * open)];
   const size = half / 0.108;
@@ -79,8 +100,8 @@ export function mover(anatomy: Anatomy, { open = 0, smile = 0, round = 0, wide =
       // Out along the face is also back, as the mouth lies on a curve.
       const out = corner * size * (smile * 0.021 + wide * 0.017) - Math.abs(x) * purse * round * lips;
       dx = out * side;
-      dz = -out * Math.min(0.7, Math.abs(x) * 6.2) + round * lips * 0.026 + cheek * smile * 0.014;
-      dy = smile * (corner * 0.024 + cheek * 0.02) - wide * corner * 0.003 + tall * (1 - 2 * jaw) * lips;
+      dz = -out * Math.min(0.7, Math.abs(x) * 6.2) + round * lips * 0.026 + cheek * (smile * 0.014 + mood.cheek * 0.012);
+      dy = smile * (corner * 0.024 + cheek * 0.02) + mood.cheek * cheek * 0.016 - wide * corner * 0.003 - frown * (corner * 0.021 - bump(s, 0.6) * near * deep * 0.004) + tall * (1 - 2 * jaw) * lips;
       if (ring > 0) dy += ring * 0.6 * (level - slitAt(anatomy, Math.min(1, s))[1]) * lips;
       // The upper lip is drawn up beside the nose.
       const lift = snarl * (1 - jaw) * bump(s - 0.45, 0.42) * smooth(nose.tip[0] + 0.09, my + 0.03, y) * deep;

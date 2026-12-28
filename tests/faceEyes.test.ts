@@ -6,6 +6,7 @@ import { performanceOf } from '../src/library/face/performance';
 import { speech } from '../src/library/face/speech';
 import { anatomyOf } from '../src/library/face/vary';
 import { NpcMotion, normalizeNpcRecipe, resolveNpc } from '../src/library';
+import { slitAt } from '../src/library/face/features';
 import { dot, length, normalize, sub, type Vec3 } from '../src/library/vec';
 
 const skin = (bust: Bust) => bust.parts.find(piece => piece.part === 'skin')!.net.points;
@@ -52,7 +53,38 @@ describe.each(ANATOMY_IDS)('%s upper face', race => {
     }
   });
 
+  it('leaves a line where shut lids meet', () => {
+    const shown = poseBust(head, { blink: 1 });
+    const points = skin(shown);
+    for (const [side, { skin: rows }] of shown.lids.entries()) {
+      const k = Math.round(rows[0]!.length / 4);
+      const [seam, above] = [rows.at(-1)!, rows.at(-2)!].map(row => length(sub(points[row[k]!]!, centres(head)[side]!)));
+      expect(above! - seam!).toBeGreaterThan(head.form.anatomy.eye.radius * 0.04);
+    }
+  });
+
+  it('shows a mood on the mouth, with the lips shut', () => {
+    const { anatomy } = head.form;
+    const points = skin(poseBust(head));
+    const about = (s: number) => {
+      const at = slitAt(anatomy, s);
+      return points.flatMap((p, i) => length(sub(p, at)) < 0.03 ? [i] : []);
+    };
+    const [corner, middle] = [about(1), about(0)];
+    const drop = (mood: string) => {
+      const next = skin(poseBust(head, { [mood]: 1 }));
+      const by = (ids: number[]) => ids.reduce((sum, i) => sum + next[i]![1] - points[i]![1], 0) / ids.length;
+      return by(middle) - by(corner);
+    };
+    expect(Math.min(corner.length, middle.length)).toBeGreaterThan(3);
+    expect(drop('sad')).toBeGreaterThan(0.008);
+    expect(drop('angry')).toBeGreaterThan(0.005);
+    expect(drop('pained')).toBeGreaterThan(0.003);
+    expect(drop('smile')).toBeLessThan(-0.008);
+  });
+
   it('lifts and lowers the inner brow independently of the teeth', () => {
+    const near = buildBust(anatomyOf(race));
     const { brow, eye } = head.form.anatomy;
     const points = skin(poseBust(head));
     const inner = points.flatMap(([x,y,z],i) => Math.abs(x-eye.at[0]+eye.long*0.55)<0.025 && Math.abs(y-brow.y)<0.025 && z > eye.at[2]*0.8 ? [i] : []);
@@ -61,7 +93,10 @@ describe.each(ANATOMY_IDS)('%s upper face', race => {
       const next = skin(poseBust(head, { [name]: 1 }));
       const shift = inner.reduce((sum, i) => sum + next[i]![1]-points[i]![1], 0);
       expect(name === 'angry' ? -shift : shift).toBeGreaterThan(0);
-      expect(next.every((p, i) => points[i]![1] >= -0.16 || length(sub(p, points[i]!)) < 1e-8)).toBe(true);
+      // Lips and cheeks answer, the neck does not.
+      expect(next.every((p, i) => points[i]![1] >= -0.6 || length(sub(p, points[i]!)) < 1e-6)).toBe(true);
+      const hard = (bust: Bust) => bust.parts.filter(({ part }) => part === 'tooth' || part === 'gum').map(({ net }) => net.points);
+      expect(hard(poseBust(near, { [name]: 1 }))).toEqual(hard(poseBust(near)));
     }
   });
 });

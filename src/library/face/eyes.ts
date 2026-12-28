@@ -76,7 +76,9 @@ function blink(net: Net, rings: LidRings, centre: Vec3, r: number, close: number
     const seam = mix3(bottom, top, eyes.lowerShare);
     const lift = follow * Math.sin(i * 2 * Math.PI / rim.length);
     const meet = (p: Vec3) => slide(p, seam[1] - p[1] + lift, seam[0] - p[0]);
-    const shut = mix3(meet(top), meet(bottom), 0.5);
+    const touch = mix3(meet(top), meet(bottom), 0.5);
+    // Both rims turn in a little where they meet, or shut lids would read as bare skin.
+    const shut: Vec3 = [touch[0], touch[1], touch[2] - eyes.crease * r * Math.min(1, 2.5 * Math.sin(i * 2 * Math.PI / rim.length))];
     for (const k of [i, j]) {
       const start = points[rim[k]!]!;
       const dy = (seam[1] - start[1]) * close + lift;

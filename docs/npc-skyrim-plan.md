@@ -101,7 +101,7 @@ A preview of the new head and facial motion. No town, recipe or export uses it.
 
 ![Human, elf, dark elf, dwarf, orc and goblin in clay](images/clay-heads.jpg)
 
-[Without ears and tusks](images/clay-heads-plain.jpg) · [Women, age and weight](images/clay-people.jpg) · [Six people of each race](images/clay-crowd.jpg) · [Mouths](images/clay-mouths.jpg) · [Talk](images/clay-talk.jpg). Take them again with `npm run clay`; `scripts/clay.mjs` says how to choose sheets, people, views, close-ups and wire.
+[Without ears and tusks](images/clay-heads-plain.jpg) · [Women, age and weight](images/clay-people.jpg) · [Six people of each race](images/clay-crowd.jpg) · [Mouths](images/clay-mouths.jpg) · [Talk](images/clay-talk.jpg) · [Expressions](images/clay-expressions.jpg). Take them again with `npm run clay`; `scripts/clay.mjs` says how to choose sheets, people, views, close-ups and wire.
 
 - **The fixed layout works.** [`faceNet.ts`](../src/library/face/faceNet.ts) has rings round eyes, nostrils and mouth, the same for everybody. One side is found and the other mirrors it. It follows the orc's underbite, so patches are not needed.
 - **A race is a row** in [`anatomy.yaml`](../config/anatomy.yaml): skull, cheekbone, brow, eye, nose, mouth, jaw, neck, ear and tusk, in heads.
@@ -115,6 +115,8 @@ A preview of the new head and facial motion. No town, recipe or export uses it.
 - [`face.test.ts`](../tests/face.test.ts) checks that the skin is whole and not inside out, that fewer than 0.1% of skin triangles fold in the middle of a race and 0.8% in 36 different people, that a person stays the same, and that ears, mouth, bite and nose keep to the ranges of the orc and goblin plan. The orc's bite now reaches the 0.035 that plan starts from.
 
 The rough line of the jaw in the first round's pictures was mostly the viewer's: each picture wore the shadows of the one before.
+
+**Moods on the mouth, shut lids and hair.** Sad, angry, surprised and pained now move the mouth as well as brows and lids: `frown`, `stretch`, `lift`, `cheek` and `pout` of each mood in [face motion settings](../config/face-motion.yaml). Shut lids meet in a line (`crease`). The hair cap and the jaw's beard leave out their triangles where nothing grows: on revision 3 they came through sharp noses, and through the chin when the jaw opened. [`hairCover.test.ts`](../tests/hairCover.test.ts) checks it. Revisions 1 and 2 keep their triangles, and so still show a crack of hair beside some noses. Open: the deep folds of old faces beside the nose are finer than the mesh and look jagged.
 
 **Eye and expression pass.** [The lid rings](../src/library/face/faceNet.ts) now track which points meet at closure, including the lining behind the rim. [Eye motion](../src/library/face/eyes.ts) turns each iris around its globe, limits convergence on nearby targets and moves the upper and lower lids over the cornea. Sad, angry, surprised and pained expressions move the brow ridge and change the aperture. [Face motion settings](../config/face-motion.yaml) use head heights and radians. [The sampler](../src/library/face/performance.ts) reads the body's eye rotation and blink clock and combines them with seeded speech. In the clay tool, a person's explicit moves override the sampled ones.
 

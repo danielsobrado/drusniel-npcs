@@ -45,7 +45,7 @@ try {
   const [folder = 'docs/images', ...names] = own ? [] : given;
   const jobs = own
     ? given.flatMap((file, i) => (i % 2 === 0 ? [[file, JSON.parse(given[i + 1] ?? '{}')]] : []))
-    : (names.length ? names : ['heads', 'heads-plain', 'people', 'crowd', 'mouths', 'talk']).map((name) => [`${folder}/clay-${name}.jpg`, SHEETS[name]]);
+    : (names.length ? names : ['heads', 'heads-plain', 'people', 'crowd', 'mouths', 'talk', 'expressions']).map((name) => [`${folder}/clay-${name}.jpg`, SHEETS[name]]);
   for (const [file, shot] of jobs) {
     const { image, notes } = await page.evaluate(async (shot) => (await import('/src/dev/clay.ts')).clay(shot), { ...ALL, ...shot });
     await writeFile(file, Buffer.from(image, 'base64'));

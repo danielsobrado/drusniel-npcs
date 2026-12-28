@@ -17,7 +17,7 @@ for (const name of ['races', 'wardrobe', 'creatures', 'lab', 'activities', 'appe
   if (name === 'appearance') checkAppearance(data, yaml.load(await readFile(new URL('config/wardrobe.yaml', root), 'utf8')).cultures);
   if (name === 'face-motion') {
     const { eyes, moods } = data;
-    for (const key of ['yaw','pitch','closest','lowerShare','follow','clearance','cornea','corneaArc']) {
+    for (const key of ['yaw','pitch','closest','lowerShare','follow','clearance','cornea','corneaArc','crease']) {
       if (!Number.isFinite(eyes[key]) || eyes[key] <= 0) throw new Error('Invalid eye setting ' + key);
     }
     if (eyes.lowerShare >= 0.5 || eyes.clearance <= 1 + eyes.cornea || eyes.yaw >= Math.PI/2 || eyes.pitch >= Math.PI/2) {
@@ -27,6 +27,10 @@ for (const name of ['races', 'wardrobe', 'creatures', 'lab', 'activities', 'appe
       for (const key of ['inner','outer','pinch','closure']) {
         const value = moods[mood]?.[key];
         if (!Number.isFinite(value) || Math.abs(value) > (key === 'closure' ? 1 : 0.05)) throw new Error('Invalid expression ' + mood);
+      }
+      for (const key of ['frown','stretch','lift','cheek','pout']) {
+        const value = moods[mood]?.[key];
+        if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error(`Invalid ${key} of expression ${mood}`);
       }
     }
   }

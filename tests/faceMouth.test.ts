@@ -7,7 +7,8 @@ import { speech } from '../src/library/face/speech';
 import { anatomyOf, type HeadTraits } from '../src/library/face/vary';
 
 const MOVES: Readonly<Record<string, FaceMoves>> = {
-  closed: {}, open: { open: 1 }, speaking: { open: 0.4 }, smile: { smile: 1, open: 0.12 }, round: { round: 1, open: 0.35 }, wide: { wide: 1, open: 0.25 }, snarl: { snarl: 1, open: 0.2 }
+  closed: {}, open: { open: 1 }, speaking: { open: 0.4 }, smile: { smile: 1, open: 0.12 }, round: { round: 1, open: 0.35 }, wide: { wide: 1, open: 0.25 }, snarl: { snarl: 1, open: 0.2 },
+  sad: { sad: 1 }, angry: { angry: 1 }, surprised: { surprised: 1, open: 0.42 }, pained: { pained: 1, open: 0.3 }
 };
 const nets = ({ parts }: Bust, ...wanted: BustPart[]): Net[] => parts.filter(({ part }) => wanted.includes(part)).map(({ net }) => net);
 
@@ -109,7 +110,7 @@ describe('lips', () => {
   it('stay shut in a smile and part when the jaw drops', () => {
     for (const race of ANATOMY_IDS) {
       expect(seam(race, { smile: 1 })).toBeLessThan(1e-9);
-      expect(seam(race, { round: 1 })).toBeLessThan(1e-9);
+      for (const mood of ['round', 'sad', 'angry', 'surprised']) expect(seam(race, { [mood]: 1 }), mood).toBeLessThan(1e-9);
       expect(seam(race, { open: 1 })).toBeGreaterThan(0.08);
       expect(seam(race, { snarl: 1 })).toBeGreaterThan(0.01);
     }

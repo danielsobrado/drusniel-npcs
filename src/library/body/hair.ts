@@ -37,6 +37,22 @@ const STYLES: Readonly<Record<HairStyle, Style | null>> = {
   wild: { thick: 0.05, wave: 0.014, waves: 13, locks: { count: 34, from: [-0.02, 0.46], turn: [0.3, 3.1], shape: { length: 0.42, width: 0.05, thick: 0.026, gravity: 0.02, lift: 0.03, curl: 0.5 } } }
 };
 
+/**
+ * Leaves out what a surface of hair has where none grows. It only hides under the skin there: a sharp nose comes through it,
+ * and a jaw that opens leaves it behind. `grown` has the hair of every vertex from `start` on.
+ */
+function shear({ draft, head }: Figure, start: number, from: number, grown: readonly number[]): void {
+  // Heads of the first two revisions keep every triangle they had.
+  if (!head.form) return;
+  let write = from;
+  for (let i = from; i < draft.index.length; i += 3) {
+    const face = [draft.index[i]!, draft.index[i + 1]!, draft.index[i + 2]!];
+    if (face.every((id) => grown[id - start]! <= 0)) continue;
+    for (const id of face) draft.index[write++] = id;
+  }
+  draft.index.length = write;
+}
+
 /** The hair that lies on the head: its skin, moved out where hair grows and in where it does not. */
 function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: HairRoom): void {
   const { draft, head, dna } = figure;
@@ -44,18 +60,21 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
   const deep = room === 'free' ? thick * dna.hair.volume : Math.min(thick, room === 'brim' ? 0.02 : 0.012);
   const seed = dna.seed * 20;
   const from = 0.2;
+  const [start, faces, growth] = [draft.vertices, draft.index.length, [] as number[]];
   draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : 44, 12), rows: figure.count(28, 6), closed: true }, (u, v) => {
     const direction = headDirection(u, lerp(from, 1, v));
     const p = head.cast(direction);
     const turn = Math.atan2(p[0], p[2]);
     // No hairline is drawn with a compass.
     const grown = scalpMask(p, brow + (figure.far ? 0 : 0.006 * Math.sin(turn * 29 + seed) + 0.008 * Math.sin(turn * 11 - seed)));
+    growth.push(grown);
     // Strands run from a whorl behind the crown, so ridges are counted round it.
     const round = Math.atan2(p[0], p[2] + 0.1);
     const ridge = figure.far ? 0 : wave * Math.sin(round * waves + Math.sin(p[1] * 9 + seed) * 1.3) * smooth(0.5, 0.32, p[1]);
     const lift = grown * (deep + (room === 'free' ? ridge : ridge * 0.25)) - (1 - grown) * 0.02;
     return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.55, 1, smooth(0.2, 1, grown)) * (1 - (ridge < 0 ? -ridge * 16 : 0)), edge: 0 };
   });
+  shear(figure, start, faces, growth);
   if (head.form && figure.near && room === 'free' && waves > 0) hairlineLocks(figure,brow,deep);
 }
 
@@ -139,16 +158,19 @@ function tied(figure: Figure, style: HairStyle, room: HairRoom): void {
 function jawBeard(figure: Figure, thick: number, goatee = false): void {
   const { draft, head } = figure;
   const seed = figure.dna.seed * 11;
+  const [start, faces, growth] = [draft.vertices, draft.index.length, [] as number[]];
   draft.grid({ zone: 'hair', cols: figure.count(60, 12), rows: figure.count(26, 6), closed: false }, (u, v) => {
     const direction = headDirection(lerp(0.13, 0.87, u), lerp(0.03, 0.6, v));
     const p = head.cast(direction);
     const grown = beardMask(p) * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
+    growth.push(grown);
     const low = smooth(-0.2, -0.44, p[1]);
     const ridge = figure.far ? 0 : thick * 0.16 * Math.sin(Math.atan2(p[0], p[2]) * 26 + Math.sin(p[1] * 16 + seed));
     const lift = grown * (thick * (0.45 + low * 0.75) + ridge) - (1 - grown) * 0.022;
     const way = normalize(add(direction, [0, -0.45 * low, 0]));
     return { p: head.world(along(p, way, lift)), w: headWeights(figure, p), shade: lerp(0.6, 1, grown) * (1 - (ridge < 0 ? 0.22 : 0)) };
   });
+  shear(figure, start, faces, growth);
   if (head.form && figure.near) beardLocks(figure,thick,goatee);
 }
 
