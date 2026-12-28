@@ -2,7 +2,7 @@ import settings from '../../config/activities.generated.json';
 import { CLIP_SECONDS, NPC_CLIPS, type NpcClip } from '../motion/clips';
 import type { CrowdPerson } from './CrowdPerson';
 
-export type RoutineName = keyof typeof settings.routines;
+export type RoutineName = 'market'|'practice'|'farm'|'field'|'workshop'|'wood';
 export const TOWN_ROUTINES = Object.keys(settings.routines) as RoutineName[];
 
 /** A shared beat keeps both sides of a gesture together despite different body tempos. */

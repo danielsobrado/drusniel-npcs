@@ -2,7 +2,7 @@ import activities from '../../config/activities.generated.json';
 import { lerp, smooth, type Vec3 } from '../vec';
 import { carrying, type ArmAt, type Stance } from './Stance';
 
-export type Activity = keyof typeof activities.seconds;
+export type Activity = 'sow'|'harvest'|'dig'|'chop'|'craft'|'inspect'|'buy'|'sell'|'strike'|'block'|'dodge'|'greet';
 export const ACTIVITIES = Object.keys(activities.seconds) as Activity[];
 
 const hand = (reach: Vec3, curl = 0.38, grasp: ArmAt['grasp'] = 'free'): ArmAt =>

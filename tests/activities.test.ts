@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import settings from '../src/config/activities.generated.json';
 import { ACTIVITIES, RACE_IDS, toolContact, NPC_CLIPS, NpcMotion, bakeMotion, normalizeNpcRecipe, resolveNpc, skeletonOf } from '../src/library';
 import { BAKED_FRAMES, bakedRow, bakedTexels } from '../src/library/motion/bakeMotion';
-import { CrowdPerson, TownRoutine, createNpcClips } from '../src/library/three';
+import { CrowdPerson, TownActivities, TownRoutine, createNpcClips } from '../src/library/three';
 import { createPlazaProps } from '../src/engine/plazaProps';
 import { Strollers } from '../src/engine/Strollers';
 import type { NpcCrowd } from '../src/library/three';
@@ -74,4 +74,24 @@ it.each(RACE_IDS)('adapts tool contact to %s proportions',race=>{
     expect(toolContact(dna,clip)[1]).toBeCloseTo(target,3);
     expect(toolContact(dna,clip,0.27)[1]).toBeGreaterThan(target);
   }
+});
+
+it('matches only stopped neighbours and releases both on departure',()=>{
+  const town = new TownActivities(), a = actor(0), b = actor(1);
+  b.x = 1.5;
+  town.set(a,'buy',one.wear);
+  town.set(b,'sell',two.wear);
+  town.step(0.1);
+  expect([a.doing,b.doing]).toEqual(['greet','greet']);
+  expect(a.yaw).toBeGreaterThan(0);
+  town.set(a,'walk',one.wear);
+  expect([a.doing,b.doing]).toEqual(['walk','inspect']);
+  town.set(a,'guard',one.wear);
+  town.set(b,'guard',two.wear);
+  town.step(3);
+  expect([a.doing,b.doing]).toEqual(['strike','block']);
+  town.remove(b);
+  expect(a.doing).toBe('guard');
+  town.set(a,'farm',{left:'none',right:'fork'});
+  expect(a.doing).toBe('dig');
 });

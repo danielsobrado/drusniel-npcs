@@ -2,10 +2,11 @@ const required = ['sow','harvest','dig','chop','craft','inspect','buy','sell','s
 const pairs = ['practice','market'];
 const solos = ['farm','field','workshop','wood'];
 
-export function checkActivities({seconds, routines, plaza, contact}) {
+export function checkActivities({seconds, routines, plaza, contact, street}) {
   if (Object.keys(seconds).length !== required.length || !required.every(id => Number.isFinite(seconds[id]) && seconds[id]>=0.8 && seconds[id]<=20)) {
     throw new Error('Invalid activity names or durations.');
   }
+  if (!(street.minimumDistance > 0 && street.maximumDistance > street.minimumDistance && street.maximumRise >= 0 && street.turnSpeed > 0)) throw new Error("Invalid street activity limits.");
   const clips = new Set([...required,'talk','idle','guard']);
   for (const id of [...pairs,...solos]) {
     const beats = routines[id];

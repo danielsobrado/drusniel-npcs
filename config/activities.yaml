@@ -55,3 +55,8 @@ plaza:
   plants: 18
   rest: 2.3
   guard: 2.5
+street:
+  minimumDistance: 1.05
+  maximumDistance: 1.95
+  maximumRise: 0.25
+  turnSpeed: 4
