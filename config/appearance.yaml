@@ -11,6 +11,7 @@ face:
     cheeks: [0, 0.2, 0.1, 0.5]
     nose: [0.25, -0.05, 0.45, 0]
   spread: 0.29
+  lowerLidShare: 0.18
   lidArc: 0.86
   irisRays: 32
   rootGrey: 0.48
@@ -25,13 +26,34 @@ cuts:
   zuraldi: [0.05, 0.06, 0.034, 0.044, 0.065]
   contia: [-0.01, 0.032, 0.022, 0.014, 0.048]
   wyrmreach: [-0.04, 0.022, 0.028, 0.03, 0.094]
+# Plate overlap, cape extension, hood offset and cuff thickness, in metres.
+construction:
+  lumeshire: [0.004, 0, 0, 0.003]
+  stonehold: [0.012, -0.055, 0, 0.007]
+  frostgard: [0.008, 0.06, 0.008, 0.012]
+  umbrakor: [0.003, 0.075, 0.007, 0.002]
+  grukmar: [0.008, -0.025, 0.005, 0.004]
+  elenoria: [0.003, 0.015, 0.014, 0.002]
+  zuraldi: [0.006, 0.045, 0.009, 0.009]
+  contia: [0.005, 0.018, 0.003, 0.005]
+  wyrmreach: [0.004, -0.085, 0.006, 0.006]
 cloth:
   ridgeWidth: 0.022
   clearance: 0.003
+  vent: 0.115
   hemBias: 0.022
   patchWidth: 0.078
   folds: 9
 motion:
+  restElbow: 0.065
+  carriage: 0.046
+  cadence: 0.065
+  glance: 0.14
+  braidSwing: 0.13
+  braidDamping: 0.58
+  toolSwing: 0.18
+  toolDamping: 0.78
+  samplesPerSecond: 30
   headDelay: 0.08
   shoulderDelay: 0.18
   impact: 0.48

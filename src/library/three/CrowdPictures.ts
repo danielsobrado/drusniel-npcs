@@ -42,7 +42,7 @@ const HIGHEST = 0.95;
 /** Standing, one leg ahead, the other leg ahead. */
 const POSES: readonly (readonly [clip: string, phase: number])[] = [['idle', 0], ['walk', 0], ['walk', 0.5]];
 const STEPS = [1, 0, 2, 0] as const;
-const STANDING: ReadonlySet<string> = new Set(['idle', 'guard', 'talk', 'pray', 'alert']);
+const STANDING: ReadonlySet<string> = new Set(['idle', 'guard', 'talk', 'alert']);
 const STRIP = [BEARINGS * LIFTS.length * WIDE, POSES.length * TALL] as const;
 /** Strips of looks above one another: old graphics cards end at 8192. */
 const COLUMN = Math.floor(8192 / STRIP[1]);

@@ -22,8 +22,9 @@ export function bakeMotion(dna: BeingDna): Float32Array {
   const texels = bakedTexels(rig);
   const out = new Float32Array(BAKED_ROWS * texels * 4);
   mover.clips.forEach((clip) => {
+    const duration = 'appearance' in dna && dna.appearance ? mover.seconds(clip) : 0;
     for (let frame = 0; frame < BAKED_FRAMES; frame += 1) {
-      skinRows(joints, mover.at({ clip, time: 0, phase: frame / BAKED_FRAMES }), rig.levels.middle, out, (bakedRow(mover, clip) + frame) * texels * 4, rig);
+      skinRows(joints, mover.at({ clip, time: duration * frame / BAKED_FRAMES, phase: frame / BAKED_FRAMES }), rig.levels.middle, out, (bakedRow(mover, clip) + frame) * texels * 4, rig);
     }
   });
   return out;

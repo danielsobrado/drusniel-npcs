@@ -29,12 +29,18 @@ function dress({ npcId, seedSalt, context }: NpcRecipe): NpcWear {
 }
 
 /** What cannot be worn together gives way. */
-export function settle(wear: NpcWear): NpcWear {
+export function settle(wear: NpcWear, locks: Partial<NpcWear> = {}): NpcWear {
   const next: { -readonly [Slot in NpcSlot]: NpcWear[Slot] } = { ...wear };
   // Straps and a cloak ask for the same shoulders as a fur collar does; the collar goes over the cloak, not over a pack.
-  if (next.over === 'mantle' && (next.back === 'backpack' || next.back === 'quiver')) next.over = 'none';
+  if (next.over === 'mantle' && (next.back === 'backpack' || next.back === 'quiver')) {
+    if (locks.over && !locks.back) next.back = 'none';
+    else next.over = 'none';
+  }
   // A shield hides what an apron is for.
-  if (next.over === 'apron' && next.left === 'shield') next.over = 'none';
+  if (next.over === 'apron' && next.left === 'shield') {
+    if (locks.over && !locks.left) next.left = 'none';
+    else next.over = 'none';
+  }
   return next;
 }
 
@@ -149,5 +155,5 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
   if (recipe.revision !== 2) return mergeDna(dna, recipe.overrides);
   const appearance = appearanceOf(recipe, age);
   const result = mergeDna({ ...dna, appearance, face: sculptFace(dna.face, appearance) }, recipe.overrides);
-  return { ...result, wear: settle(result.wear) };
+  return { ...result, wear: settle(result.wear,recipe.overrides.wear) };
 }

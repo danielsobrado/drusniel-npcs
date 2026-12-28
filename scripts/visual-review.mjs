@@ -28,6 +28,13 @@ try {
       const restored = projectOf(subject);
       if (restored.recipe.revision !== subject.project.recipe.revision) throw new Error('Lost revision in ' + key);
     }
+    if (subjects[0].label === 'Revision 1') {
+      const [a,b] = subjects.map(({project})=>project);
+      const comparable = ({recipe,scene,playing,level}) => JSON.stringify([{...recipe,revision:0},scene,playing,level]);
+      if (a.recipe.revision !== 1 || b.recipe.revision !== 2 || comparable(a)!==comparable(b)) {
+        throw new Error('Unmatched comparison in '+key);
+      }
+    }
     jobs.set(key,{subjects,views,pass,lock:true,width:review.width,height:review.height});
   }
   for (const [preset,clip] of Object.entries(review.subjects)) {

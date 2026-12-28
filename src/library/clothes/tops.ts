@@ -1,3 +1,4 @@
+import art from '../../config/appearance.generated.json';
 import type { NpcWear } from '../catalog';
 import type { Figure } from '../body/Figure';
 import { armTube } from '../body/limbs';
@@ -44,10 +45,12 @@ const ROLLED = 0.56;
 
 function sleeves(figure: Figure, { zone, to, ease, wide = 0, mail = 0 }: Sleeve, from = 0.02): void {
   const k = figure.frame.wide;
+  const style = figure.dna.appearance;
+  const cuff = style && !mail ? art.construction[style.culture][3]! : 0;
   for (const side of SIDES) {
     armTube(figure, side, {
       zone, from, to, creases: mail > 0 ? 0.0015 : 0.0042, caps: ['round', 'hem'], detail: mail,
-      lift: (v) => k * (ease + wide * smooth(0.5, 1, v) ** 1.6 + (to === ROLLED ? 0.008 * smooth(to - 0.09, to - 0.04, v) : 0)),
+      lift: (v) => k * (ease + cuff*smooth(to-0.085,to-0.018,v) + wide * smooth(0.5, 1, v) ** 1.6 + (to === ROLLED ? 0.008 * smooth(to - 0.09, to - 0.04, v) : 0)),
       edge: (v) => (v > to - 0.035 ? 1 : 0)
     });
   }
@@ -58,14 +61,15 @@ function pauldron(figure: Figure, side: Side, zone: Zone, off = 0): void {
   const { frame, draft } = figure;
   const joint = jointOf(frame, `${side}Arm`);
   const sign = signOf(side);
+  const overlap = figure.dna.appearance ? art.construction[figure.dna.appearance.culture][0]! : 0;
   for (const [index, drop] of (figure.far ? [0] : [0, 1, 2]).entries()) {
     const r = (0.086 + off - index * 0.005) * frame.wide;
     draft.grid({ zone, cols: figure.count(20, 6), rows: figure.count(7, 3), inside: joint }, (u, v) => {
       const turn = lerp(-1.75, 1.75, u);
       const rise = lerp(index === 0 ? 1.5 : 0.62, -0.12, v);
-      const lip = v > 0.85 ? 0.004 : 0;
+      const lip = v > 0.85 ? 0.004 + overlap*0.25 : 0;
       const out = Math.cos(rise) * (r + lip);
-      return { p: [joint[0] + sign * (Math.cos(turn) * out - 0.012 + drop * 0.013), joint[1] + Math.sin(rise) * r * 0.8 + 0.012 - drop * 0.036 * frame.wide, joint[2] + Math.sin(turn) * out], w: [[`${side}Shoulder`, 0.45], [`${side}Arm`, 0.55]], shade: v > 0.85 ? 0.9 : 1, edge: v > 0.85 ? 1 : 0 };
+      return { p: [joint[0] + sign * (Math.cos(turn) * out - 0.012 + drop * 0.013), joint[1] + Math.sin(rise) * r * 0.8 + 0.012 - drop * (0.036-overlap) * frame.wide, joint[2] + Math.sin(turn) * out], w: [[`${side}Shoulder`, 0.45], [`${side}Arm`, 0.55]], shade: v > 0.85 ? 0.9 : 1, edge: v > 0.85 ? 1 : 0 };
     });
   }
 }

@@ -1,3 +1,4 @@
+import art from '../../config/appearance.generated.json';
 import type { HairRoom } from '../body/hair';
 import type { Figure } from '../body/Figure';
 import type { Zone } from '../body/MeshDraft';
@@ -37,7 +38,9 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
     const round = (u * 2 - 1) * Math.PI;
     const row = Math.round(v * last);
     const t = Math.max(0, (row - 1) / (last - 1));
-    const away = lerp(opening(Math.abs(round))[0]!, Math.PI, t);
+    const style = figure.dna.appearance;
+    const tilt = style ? art.construction[style.culture][2]! * Math.sin(round) / head.frame.headHeight : 0;
+    const away = lerp(opening(Math.abs(round))[0]!+tilt, Math.PI, t);
     const direction: Vec3 = [Math.sin(round) * Math.sin(away), Math.cos(round) * Math.sin(away), Math.cos(away)];
     const p = head.cast(direction);
     const fold = figure.far ? 0 : 0.008 * Math.sin(away * 9 + Math.sin(round * 2 + seed) * 1.4) * smooth(0, 0.3, t);

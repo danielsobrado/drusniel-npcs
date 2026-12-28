@@ -14,6 +14,9 @@ export interface Appearance {
   readonly spacing: number;
   readonly bias: number;
   readonly repair: number;
+  readonly carriage: number;
+  readonly elbow: number;
+  readonly cadence: number;
 }
 
 export function appearanceOf({ npcId, seedSalt, context }: NpcRecipe, age: number): Appearance {
@@ -23,6 +26,8 @@ export function appearanceOf({ npcId, seedSalt, context }: NpcRecipe, age: numbe
     revision: 2, culture: context.culture, climate: context.climate, age: clamp(age),
     finish: clamp(context.wealth * 0.65 + 0.2 + trait('maintenance') * 0.24),
     factors, spacing: (0.4 * factors[1]! + 0.6 * trait('spacing')) * art.face.spacing,
+    carriage: trait('carriage')*art.motion.carriage, elbow: trait('elbow')*art.motion.restElbow,
+    cadence: 1 + trait('cadence')*art.motion.cadence,
     bias: trait('load'), repair: trait('repair')
   };
 }

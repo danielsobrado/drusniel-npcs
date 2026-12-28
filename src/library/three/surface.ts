@@ -76,7 +76,8 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const cell = fract(half).sub(0.5) as Any;
   const leaf = inv(soft, soft.negate(), abs(cell.x.add(cell.y.mul(0.35))).sub(max(float(0.075).sub(cell.y.mul(cell.y).mul(0.55)), -0.2)));
   const figured = stripe.mul(chosen(1)).add(check.mul(chosen(2))).add(diamond.mul(chosen(3))).add(leaf.mul(chosen(4)).mul(0.9));
-  const pattern = figured.mul(is('main')).mul(inv(0.7, 0.35, pixel.div(period)));
+  const mean = chosen(1).mul(0.322).add(chosen(2).mul(0.34)).add(chosen(3).mul(0.23)).add(chosen(4).mul(0.067));
+  const pattern = mix(mean,figured,seen(period)).mul(is('main'));
 
   const trimmed = smoothstep(0.42, 0.58, edge).mul(dyed);
   const stitch = mix(1, step(0.5, fract(at.x.div(0.016))).mul(0.24).add(0.8), seen(0.016).mul(trimmed));
@@ -89,7 +90,8 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
   const flesh = mix(mottled.mul(mix(vec3(1), vec3(0.62, 0.48, 0.42), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
   const strand = strands.b;
-  const locks = base.mul(smoothstep(0.24, 0.78, strand).mul(0.95).add(0.5));
+  const root = kindOf(SURFACE.hair).mul(float(1).sub(smoothstep(0,0.65,detail.z)));
+  const locks = base.mul(mix(0.975,smoothstep(0.24,0.78,strand).mul(0.95).add(0.5),seen(0.012))).mul(float(1).sub(root.mul(0.18)));
 
   // Cloth fades where it is worn, at its edges first.
   const frayed = smoothstep(0.62, 0.86, wear.mul(0.72).add(middle.r.mul(0.42)).add(edge.mul(0.12)));
@@ -147,12 +149,12 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const lines = abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2);
   const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00026);
   const relief = pick(
-    [skin, vec3(creased.mul(ageLines.mul(2).add(1)).add(fine.a.mul(0.00022)).add(cut.mul(0.0009)))],
+    [skin, vec3(creased.mul(ageLines.mul(2).add(1)).add(fine.a.mul(0.00022).mul(seen(0.003))).add(cut.mul(0.0009)))],
     [hair, vec3(strand.mul(mix(0.0036,0.0011,kindOf(SURFACE.hair))).mul(seen(0.04)))],
-    [cloth, vec3(weave.mul(0.00032).mul(seen(threads)).add(fine.r.mul(0.0012)).add(trimmed.mul(0.0012)))],
+    [cloth, vec3(weave.mul(0.00032).mul(seen(threads)).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],
-    [wood, vec3(strand.mul(0.002))],
+    [wood, vec3(strand.mul(0.002).mul(seen(0.018)))],
     [straw, vec3(braid.mul(0.0022).mul(seen(0.03)))],
     [fur, vec3(coat.fur.height)], [scales, vec3(coat.scale.height)], [membrane, vec3(coat.membrane.height)], [horn, vec3(coat.horn.height)]
   ).x;

@@ -115,7 +115,9 @@ function tied(figure: Figure, style: HairStyle, room: HairRoom): void {
     const root = head.world(along(back, [0, 0.1, -1], 0.01));
     const shape = style === 'braid' ? PLAIT : TAIL;
     knot(along(back, [0, 0, -1], 0.012), 0.075);
+    if (figure.dna.appearance) draft.role = 'tied';
     lock(figure, fall(figure, root, [0, style === 'braid' ? -0.4 : 0.25, -1], shape, figure.dna.seed), shape, [0, 0, -1]);
+    draft.role = 'hair';
   } else if (style === 'bun') knot(along(back, [0, 0.4, -1], 0.07), 0.155);
   else if (style === 'mohawk') {
     const random = figure.random('crest');

@@ -25,6 +25,11 @@ const STEPS = 14;
 /** Keeps a point outside head, trunk and shoulders. */
 function keepOff(figure: Figure, p: Vec3, lift: number): Vec3 {
   const { head, torso, frame } = figure;
+  for (const {centre,radius} of figure.earBounds) {
+    const delta = sub(p,centre);
+    const gap = length(delta);
+    if (gap < radius+lift) p = along(centre,gap > 1e-8 ? normalize(delta) : [0,0,-1],radius+lift);
+  }
   const near = head.distance(p);
   if (near < lift) return along(p, head.normal(head.local(p)), lift - near);
   const share = torso.share(p[1]);

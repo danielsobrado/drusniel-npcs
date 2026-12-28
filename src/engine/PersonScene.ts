@@ -160,6 +160,7 @@ export class PersonScene {
     if (!this.visible || !this.npc || !this.playing) return false;
     this.anvil.visible = this.stress === 'none' && this.playing.clip === 'hammer';
     if (this.stress !== 'none') {
+      this.npc.play({clip:'idle'});
       this.npc.hold('idle', 0);
       strain(this.npc, this.stress);
       return false;

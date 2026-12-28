@@ -1,3 +1,6 @@
+import art from '../../config/appearance.generated.json';
+import { braidShift, followThrough } from '../motion/secondary';
+import { normalPatch } from './faceNormals';
 import * as THREE from 'three/webgpu';
 import { NPC_MOODS, closureShift, moodShift, type FaceShift, type NpcMood } from '../body/faceField';
 import type { NpcDna } from '../NpcDna';
@@ -7,18 +10,33 @@ import type { NpcMesh } from '../NpcMesh';
 export class FaceLayer {
   /** How far each face is made now, from 0 to 1. */
   public readonly weights = new Map<NpcMood, number>();
-  private readonly shifts = new Map<NpcMood | 'blink', FaceShift>();
+  private readonly shifts = new Map<NpcMood | 'blink' | 'tied', FaceShift>();
   private blink = 0;
+  private patch?: ReturnType<typeof normalPatch>;
+  private patchSize = 0;
 
-  public close(value: number): void {
-    if (!this.dna.appearance || this.mesh.level !== 'near' || this.blink === value) return;
-    if (!this.shifts.has('blink')) this.shifts.set('blink', closureShift(this.dna, this.mesh));
-    this.blink = value;
-    this.pull();
+  private swing = 0;
+  public apply(changed: boolean, value: number, clip: string, phase: number): void {
+    if (this.dna.appearance && this.mesh.level === 'near') {
+      if (this.blink !== value) {
+        if (!this.shifts.has('blink')) this.shifts.set('blink', closureShift(this.dna,this.mesh));
+        this.blink = value;
+        changed = true;
+      }
+      if (this.shifts.has('tied')) {
+        const swing = followThrough(clip,phase,art.motion.braidDamping);
+        changed ||= swing !== this.swing;
+        this.swing = swing;
+      }
+    }
+    if (changed) this.pull();
   }
+
   private lists: { readonly position: THREE.BufferAttribute; readonly normal: THREE.BufferAttribute } | null = null;
 
-  public constructor(private readonly dna: NpcDna, private readonly mesh: NpcMesh, private readonly geometry: THREE.BufferGeometry) {}
+  public constructor(private readonly dna: NpcDna, private readonly mesh: NpcMesh, private readonly geometry: THREE.BufferGeometry) {
+    if (mesh.level === 'near' && mesh.charts.some(chart => chart.role === 'tied')) this.shifts.set('tied',braidShift(mesh));
+  }
 
   /** Goes toward a face by up to `step`. Returns whether anything changed. */
   public toward(mood: NpcMood, strength: number, step: number, round = 0, wide = 0): boolean {
@@ -35,7 +53,6 @@ export class FaceLayer {
     }
     const sum = (this.weights.get('round') ?? 0) + (this.weights.get('wide') ?? 0);
     if (sum > 1) for (const key of ['round', 'wide'] as const) this.weights.set(key, this.weights.get(key)! / sum);
-    if (changed) this.pull();
     return changed;
   }
 
@@ -48,7 +65,7 @@ export class FaceLayer {
     for (const mood of this.weights.keys()) if (!this.shifts.has(mood)) this.shifts.set(mood, moodShift(this.dna, mesh, mood));
     const { position, normal } = this.lists;
     let [first, last] = [Infinity, -1];
-    const each = (visit: (vertex: number, i: number, shift: FaceShift, share: number) => void): void => this.shifts.forEach((shift, mood) => shift.vertices.forEach((vertex, i) => visit(vertex, i, shift, mood === 'blink' ? this.blink : this.weights.get(mood) ?? 0)));
+    const each = (visit: (vertex: number, i: number, shift: FaceShift, share: number) => void): void => this.shifts.forEach((shift, mood) => shift.vertices.forEach((vertex, i) => visit(vertex, i, shift, mood === 'tied' ? this.swing : mood === 'blink' ? this.blink : this.weights.get(mood) ?? 0)));
     each((vertex) => {
       for (let k = vertex * 3; k < vertex * 3 + 3; k += 1) {
         position.array[k] = mesh.position[k]!;
@@ -61,10 +78,17 @@ export class FaceLayer {
       if (share === 0) return;
       for (let k = 0; k < 3; k += 1) {
         position.array[vertex * 3 + k]! += shift.position[i * 3 + k]! * share;
-        normal.array[vertex * 3 + k]! += shift.normal[i * 3 + k]! * share;
+        if (!this.dna.appearance) normal.array[vertex * 3 + k]! += shift.normal[i * 3 + k]! * share;
       }
     });
     if (last < 0) return;
+    if (this.dna.appearance) {
+      if (!this.patch || this.patchSize !== this.shifts.size) {
+        this.patch = normalPatch(mesh,this.shifts.values());
+        this.patchSize = this.shifts.size;
+      }
+      [first,last] = this.patch(position.array, normal.array as Float32Array, !this.weights.size && !this.blink && !this.swing);
+    }
     for (const list of [position, normal]) {
       list.clearUpdateRanges();
       list.addUpdateRange(first * 3, (last - first + 1) * 3);

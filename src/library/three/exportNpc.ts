@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { buildMesh, isCreature, isCreatureRecipe, resolveBeing, serializeBeing, type BeingClip, type BeingRecipeInput } from '../Being';
+import { braidShift } from '../motion/secondary';
+import { restOffsets } from '../rig/Frame';
+import { skeletonOf, buildMesh, isCreature, isCreatureRecipe, resolveBeing, serializeBeing, type BeingClip, type BeingRecipeInput } from '../Being';
 import { NPC_MOODS, MOOD_BONES, closureShift, moodShift } from '../body/faceField';
 import type { NpcDna } from '../NpcDna';
 import type { NpcMesh } from '../NpcMesh';
@@ -43,6 +45,11 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
   };
   const surface = picture(baked.surface, THREE.NoColorSpace);
   const material = new THREE.MeshStandardMaterial({ name: 'npc', map: picture(baked.color, THREE.SRGBColorSpace), roughnessMap: surface, metalnessMap: surface, normalMap: picture(baked.normal, THREE.NoColorSpace), roughness: 1, metalness: 1 });
+  if (baked.emissive) {
+    material.emissive.set(0xffffff);
+    material.emissiveIntensity = 2.6;
+    material.emissiveMap = picture(baked.emissive, THREE.SRGBColorSpace);
+  }
   const npc = stage(dna, mesh);
   const root = new THREE.Group();
   root.name = isCreatureRecipe(recipe) ? recipe.creatureId : recipe.npcId;
@@ -50,6 +57,8 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
   try {
     const rest = new Float32Array(npc.bones.length * 4).map((_, i) => (i % 4 === 3 ? 1 : 0));
     npc.bones.forEach((bone, i) => bone.quaternion.fromArray(rest, i * 4));
+    const { joints, rig } = skeletonOf(dna);
+    npc.bones[rig.hips]!.position.fromArray(restOffsets(joints,rig),rig.hips*3);
     npc.mesh.material = material;
     npc.mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(baked.uv, 2));
     npc.mesh.geometry.deleteAttribute('traits');
@@ -58,21 +67,22 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
     npc.mesh.name = 'body';
     npc.mesh.userData = {};
     root.add(npc.mesh);
-    return (await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: false, animations: createNpcClips(dna, clips) })) as ArrayBuffer;
+    return (await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: false, animations: createNpcClips(dna, clips, npc.mesh.morphTargetDictionary) })) as ArrayBuffer;
   } finally {
     npc.dispose();
-    for (const texture of [material.map, material.roughnessMap, material.normalMap]) texture?.dispose();
+    for (const texture of [material.map, material.roughnessMap, material.normalMap, material.emissiveMap]) texture?.dispose();
     material.dispose();
   }
 }
 
 /** Expressions as morph targets, by name, all at nothing. What the jaw and lids do of them stays with the bones. */
 function addMoods(body: THREE.SkinnedMesh, dna: NpcDna, mesh: NpcMesh): void {
-  const names: (typeof NPC_MOODS[number] | 'blink')[] = NPC_MOODS.filter((mood) => mood !== 'calm');
+  const names: (typeof NPC_MOODS[number] | 'blink' | 'tied')[] = NPC_MOODS.filter((mood) => mood !== 'calm');
   if (dna.appearance && mesh.level === 'near') names.push('blink');
+  if (mesh.level === 'near' && mesh.charts.some(c=>c.role === 'tied')) names.push('tied');
   const targets = { position: [] as THREE.BufferAttribute[], normal: [] as THREE.BufferAttribute[] };
   for (const name of names) {
-    const shift = name === 'blink' ? closureShift(dna, mesh) : moodShift(dna, mesh, name);
+    const shift = name === 'tied' ? braidShift(mesh) : name === 'blink' ? closureShift(dna, mesh) : moodShift(dna, mesh, name);
     for (const key of ['position', 'normal'] as const) {
       const list = new Float32Array(mesh.position.length);
       shift.vertices.forEach((vertex, i) => list.set(shift[key].subarray(i * 3, i * 3 + 3), vertex * 3));

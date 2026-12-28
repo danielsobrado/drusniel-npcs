@@ -1,6 +1,6 @@
 import type { Figure } from '../body/Figure';
 import { tube, type Weights, type Zone } from '../body/MeshDraft';
-import { add, along, clamp, cross, mix3, normalize, scale, smooth, type Vec3 } from '../vec';
+import { add, along, clamp, cross, mix3, normalize, scale, type Vec3 } from '../vec';
 import type { Cover } from './Cover';
 
 export interface LumpOptions {
@@ -60,15 +60,15 @@ export function strap(figure: Figure, cover: Cover, zone: Zone, places: readonly
   };
   const middle = (v: number, lift: number): Vec3 => {
     const [angle, share] = place(v);
-    return cover.onSurface(cover.y(share), angle, lift + cover.restraint(angle)*smooth(0.96,0.8,share));
+    return cover.onSurface(cover.y(share), angle, lift, true);
   };
   figure.draft.grid({ zone, cols: steps, rows: 3 }, (u, v) => {
     const c = middle(u, 0.009);
     const out = normalize(add(middle(u, 0.05), scale(c, -1)));
     const way = normalize(add(middle(u + 0.02, 0), scale(middle(u - 0.02, 0), -1)));
-    const across = cross(out, way);
+    const across = figure.dna.appearance ? normalize(cross(out,way)) : cross(out,way);
     const row = Math.round(v * 3);
     const [angle, share] = place(u);
-    return { p: along(along(c, across, wide * [-0.5, -0.5, 0.5, 0.5][row]!), out, row === 0 || row === 3 ? -0.012 : 0), w: cover.weights(cover.y(share), angle), shade: 0.95 };
+    return { p: along(along(c, across, wide * [-0.5, -0.5, 0.5, 0.5][row]!), out, row === 0 || row === 3 ? (figure.dna.appearance ? -0.006 : -0.012) : 0), w: cover.weights(cover.y(share), angle), shade: 0.95 };
   });
 }

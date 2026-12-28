@@ -35,7 +35,7 @@ export interface GridOptions {
 }
 
 /** A rectangle of surface in metres: what an exported texture is laid out from. */
-export type Role = 'face' | 'lip' | 'mouth' | 'teeth' | 'tusk' | 'eye' | 'lid' | 'brow' | 'beard' | 'hair' | 'headwear' | 'hood' | 'body' | 'garment' | 'hand' | 'tool' | 'shield' | 'patch' | 'repair';
+export type Role = 'face' | 'lip' | 'mouth' | 'teeth' | 'tusk' | 'eye' | 'lid' | 'brow' | 'beard' | 'hair' | 'tied' | 'headwear' | 'hood' | 'body' | 'garment' | 'hand' | 'tool' | 'shield' | 'patch' | 'repair';
 
 export interface Chart {
   readonly role?: Role;

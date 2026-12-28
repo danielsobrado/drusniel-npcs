@@ -186,6 +186,10 @@ function ears(figure: Figure): void {
     };
     // Half width in the plane of the ear, from the lobe to the tip.
     const width = profile([[0, 0.018], [0.2, 0.05], [0.5, 0.066 + long * 0.02], [0.78, 0.05 - long * 0.012], [1, 0.022 - long * 0.018]]);
+    if (dna.appearance) for (let i=0;i<=8;i++) {
+      const t = i/8;
+      figure.earBounds.push({centre:head.world(path(t)),radius:width(t)[0]!*nick(t)*h});
+    }
     tube(draft, {
       zone: 'skin', cols: figure.count(14, 6), rows: figure.count(14, 4), facing: normalize([0.45 * sign * (1 - earSpread), 0, 1]), caps: ['round', 'round'],
       swell: (angle, v) => {

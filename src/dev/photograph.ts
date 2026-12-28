@@ -157,6 +157,7 @@ export async function photograph(app: App, { subjects, views, width, height, col
   const tiles: { readonly bitmap: ImageBitmap; readonly label: string }[] = [];
   const notes: string[] = [];
   const manifest: unknown[] = [];
+  const clocks = new Map<string,number>();
   const shared: Partial<Record<Side, CameraView>> = { ...cameras };
   for (const [i, subject] of subjects.entries()) {
     const initial = projectOf(subject);
@@ -169,12 +170,18 @@ export async function photograph(app: App, { subjects, views, width, height, col
     try {
       for (const side of views) {
         const image = await stage.portrait(() => {
-          const camera = shared[side] ?? viewOf(app, side);
-          if (lock) shared[side] = camera;
           const still = project.mode === 'person' && project.subject === 'person' && project.playing.still && npc;
-          const time = still ? project.playing.moment * still.motion.seconds(project.playing.clip) : undefined;
+          const { clip,moment } = project.playing;
+          const key = clip + '/' + moment;
+          const time = still ? clocks.get(key) ?? moment*still.motion.seconds(clip) : undefined;
+          if (lock && still && time !== undefined && project.check.stress === 'none') {
+            clocks.set(key,time);
+            still.hold(clip,moment,time);
+          }
+          const camera = shared[side] ?? viewOf(app,side);
+          if (lock) shared[side] = camera;
           manifest.push({ name, project, pass, side, camera, width, height, pixelRatio:2,
-            pose: still && time !== undefined ? { time, phase:project.playing.moment,
+            pose: project.check.stress !== 'none' ? { stress:project.check.stress } : still && time !== undefined ? { time, phase:project.playing.moment,
               weights:Object.fromEntries(still.expressionWeights), closure:still.motion.closure(time,still.expressionWeights) } : undefined,
             fov:stage.camera.fov, exposure:stage.renderer.toneMappingExposure,
             backend:'isWebGPUBackend' in stage.renderer.backend ? 'WebGPU' : 'WebGL', browser:navigator.userAgent });

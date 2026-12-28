@@ -113,6 +113,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   /** Moves on by so many seconds. */
   public update(seconds: number): void {
     const { clip, speed, phase } = this.act;
+    if (seconds > 0.25 || seconds < 0) for (const spring of this.springs) spring.reset();
     this.time += seconds;
     if (phase !== undefined) this.phase = phase;
     else if (goes(clip)) this.phase += seconds * rateOf(this.motion as unknown as Mover, clip, speed);
@@ -122,11 +123,11 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   }
 
   /** Stands at one moment of a clip, for pictures: the same share gives the same pose. */
-  public hold(clip: Clip, share: number): void {
+  public hold(clip: Clip, share: number, clock?: number): void {
     this.act = { ...this.act, clip, speed: undefined, gaze: undefined, phase: undefined };
     this.from = null;
     this.phase = share;
-    this.time = share * this.motion.seconds(clip);
+    this.time = clock ?? share * this.motion.seconds(clip);
     for (const spring of this.springs) spring.reset();
     this.pose = this.poseAt(this.time, share);
     this.apply(this.pose);

@@ -48,19 +48,20 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
   }
 
   public override update(seconds: number): void {
+    if (seconds > 0.25 || seconds < 0) this.act.ground?.contacts?.reset();
     const gaze = this.act.gaze;
     if (gaze && (!this.lastGaze || Math.hypot(gaze[0]-this.lastGaze[0],gaze[1]-this.lastGaze[1]) > 0.45)) this.attentionAge = 0;
     this.lastGaze = gaze;
     this.attentionAge += seconds;
-    this.step = seconds / FACE;
+    this.step = Math.max(0,seconds / FACE);
     super.update(seconds);
   }
 
-  public override hold(clip: NpcClip, share: number): void {
+  public override hold(clip: NpcClip, share: number, clock?: number): void {
     this.act.ground?.contacts?.reset();
     this.attentionAge = 1;
     this.step = 1;
-    super.hold(clip, share);
+    super.hold(clip, share, clock);
   }
 
   public get expressionWeights(): ReadonlyMap<NpcMood,number> {
@@ -69,20 +70,20 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
 
   private step = 1;
 
-  private express(time: number): number | undefined {
+  private express(time: number, phase: number): number | undefined {
     const { name = 'calm', strength = 1 } = this.act.mood ?? {};
     const cue = this.act.speech?.find(c => time >= c.start && time < c.end);
     const talk = this.being.appearance && (this.act.speaking ?? this.act.clip === 'talk');
     const cycle = talk ? Math.sin(time * 10) : 0;
-    this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : Math.max(0,-cycle)*0.42);
-    this.face.close(this.motion.closure(time, this.face.weights));
+    const changed = this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : Math.max(0,-cycle)*0.42);
+    this.face.apply(changed,this.motion.closure(time,this.face.weights),this.act.clip,phase);
     return cue && OPENING[cue.shape];
   }
 
   protected override poseAt(time: number, phase: number | undefined): NpcPose {
     const { clip, speed, gaze, speaking } = this.act;
     // The first pose is asked for before there is a face.
-    const aperture = this.face ? this.express(time) : undefined;
+    const aperture = this.face ? this.express(time,phase ?? time/this.motion.seconds(clip)) : undefined;
     return this.motion.at({ aperture, ground: this.act.ground, attentionAge: this.attentionAge, clip, time, speed, gaze, speaking, phase, moods: (this.face as FaceLayer | undefined)?.weights });
   }
 }

@@ -40,6 +40,19 @@ I built the 63 near trade fixtures from [fixtures.ts](../tests/fixtures.ts) usin
 
 For `dna.wear.head === 'helmet'`, build headwear and held gear separately on fresh near figures to get vertex counts H and G. In the [assembled mesh](../src/library/NpcMesh.ts) of V vertices the helmet occupies `[V-G-H, V-G)`. Verify its zones against the standalone headwear. Call `moodShift(dna, mesh, 'surprised')` on the **assembled** mesh, filter its sparse vertex IDs to that interval and take the maximum length of the corresponding position deltas × 1,000. Replace this order-dependent diagnostic with tagged ranges in the permanent tests.
 
+## Implementation review · 28 December 2026
+
+Reviewed the four implementation commits through `9ff63c2` against V0–V5. The [review follow-up](procedural-npc-visual-qa.md#review-follow-up--28-december-2026) lists checks to run on the next visual build. Keep the delivery boxes open until evidence is attached.
+
+| Area | Corrections and additions | Remaining evidence |
+| --- | --- | --- |
+| V0 | Matched recipe preflight, shared pose clocks, explicit stress metadata and inverse sky ramps | Matched native captures |
+| V1 | Upper and lower lid convergence, folded lining and local triangle normals | Eyeball clearance and facial recognition |
+| V2 | Ear clearance, grouped root shading, filtered patterns and separate glow export | Backlight trial, swatches and glTF viewer comparison |
+| V3 | Panel depth sampling, split vents, culture-specific construction and lock conflict feedback | Post-skin measurements for stress poses and lore review |
+| V4 | Independent timing and carriage, thumb fitting, stance pivot handoff, braid and carried load response | Contact traces, extreme proportions and continuous encounter |
+| V5 | Time-aware crowd and export sampling, corrective tracks, bind translation and unsupported prayer pose fallback | Device profiles, packed parity, blind review and rollback |
+
 ## Delivery sequence
 
 Each row is a separately reviewable change. Keep the current generator selectable until the new version passes. Record the commit and evidence beside each completed item.

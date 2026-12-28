@@ -1,7 +1,7 @@
 import art from '../../config/appearance.generated.json';
 import type { NpcDna } from '../NpcDna';
-import { along, clamp, dot, length, normalize, scale, sub, type Vec3 } from '../vec';
-import { ARM_AXIS, PALM_AXIS, jointOf, type Frame, type Side } from './Frame';
+import { add, along, axisAngle, clamp, cross, dot, length, multiply, normalize, rotate, scale, sub, type Vec3 } from '../vec';
+import { ARM_AXIS, PALM_AXIS, signOf, jointOf, type Frame, type Side } from './Frame';
 import { HAMMER, gripPoint, heldSpace, toolScale } from './hold';
 
 export type Grip = readonly (readonly [number, number])[];
@@ -28,7 +28,7 @@ export function fitGrip(frame: Frame, dna: NpcDna, side: Side): Grip | undefined
   const thickness = (1-0.12*dna.body.feminine)*(dna.wear.hands === 'gloves' ? 1.12 : 1);
   const shaftRadius = radius*toolScale(frame,dna.body.hands)/frame.handLength;
   const move = (p: Vec3, a: number, l: number) => along(along(p,forward,l*Math.cos(a)),inward,l*Math.sin(a));
-  return ['Index','Middle','Ring','Pinky'].map(name => {
+  const fingers = ['Index','Middle','Ring','Pinky'].map(name => {
     const first = jointOf(frame,side+'Hand'+name+'1');
     const start = project(scale(sub(first,centre),1/frame.handLength));
     const link = length(sub(jointOf(frame,side+'Hand'+name+'2'),first))/frame.handLength;
@@ -49,4 +49,25 @@ export function fitGrip(frame: Frame, dna: NpcDna, side: Side): Grip | undefined
     }
     return bends;
   });
+  const axis = normalize(cross(ARM_AXIS[side],PALM_AXIS[side]));
+  const across = normalize(add(ARM_AXIS[side],scale(axis,0.6)));
+  const thumb = jointOf(frame,side+'HandThumb1');
+  const next = jointOf(frame,side+'HandThumb2');
+  const origin = project(scale(sub(thumb,centre),1/frame.handLength));
+  const proximal = scale(sub(next,thumb),1/frame.handLength);
+  const distal = add(add(scale(ARM_AXIS[side],0.2),[0,0,0.1]),scale(PALM_AXIS[side],0.03));
+  const radiusAtPad = shaftRadius + thickness*0.056;
+  let best = Infinity;
+  let opposition: [number,number] = [0.7,0.33];
+  for (let i=0;i<=samples;i++) for (let j=0;j<=samples;j++) {
+    const a=0.25+i/samples, b=0.8*j/samples;
+    const turn = -signOf(side)*a;
+    const first = multiply(axisAngle(across,turn),axisAngle(axis,b));
+    const middle = add(origin,project(rotate(first,proximal)));
+    const tip = add(middle,project(rotate(multiply(first,axisAngle(across,turn*0.8)),distal)));
+    const penetration = Math.min(0,gap(origin,middle,radiusAtPad),gap(middle,tip,radiusAtPad));
+    const loss = 16*penetration**2 + (length(tip)-radiusAtPad)**2;
+    if (loss < best) { best = loss; opposition = [a,b]; }
+  }
+  return [...fingers,opposition];
 }

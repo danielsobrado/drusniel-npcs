@@ -57,7 +57,8 @@ export function openMouth({ head, draft, frame }: Figure, cols: number, rows: nu
   draft.role = 'mouth';
   draft.grid({ zone: 'dark', cols: width, rows: 6, inside: frame.headCentre }, (u,v) => {
     const p = mix3(lip(u,false,1).p, lip(u,true,1).p, v);
-    return { p: [p[0], p[1], p[2] - 0.103 * frame.headHeight * Math.sin(Math.PI*u) * Math.sin(Math.PI*v)], w: lip(u,v >= 0.5,1).w, shade: 0.46 };
+    const depth = frame.headHeight*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+    return { p:[p[0],p[1]+(v-0.5)*depth*0.12,p[2]-depth*0.103], w:lip(u,v>=0.5,1).w, shade:0.46 };
   });
   draft.role = 'teeth';
   for (const top of [false, true]) {

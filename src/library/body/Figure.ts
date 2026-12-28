@@ -1,3 +1,4 @@
+import type { Vec3 } from '../vec';
 import type { NpcDna } from '../NpcDna';
 import { seedStream, type RandomStream } from '../random';
 import { resolveHeadLandmarks } from './landmarks';
@@ -14,6 +15,7 @@ export class Figure {
   public readonly frame: Frame;
   public readonly torso: Torso;
   public readonly head: HeadShape;
+  public readonly earBounds: { centre: Vec3; radius: number }[] = [];
   public readonly draft = new MeshDraft();
   public readonly fineness: number;
 

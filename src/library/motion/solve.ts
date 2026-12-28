@@ -146,6 +146,7 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
   if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2])), holdTurn(side));
   else if (at.grasp === 'swing') hand = multiply(lowerTurn, multiply(conjugate(armTurn(side, Z, Y)), holdTurn(side)));
   else if (at.grasp === 'flat') hand = multiply(chest, flatHand(side));
+  if (at.swing) hand = multiply(axisAngle(X,at.swing),hand);
   if (at.strike) {
     const angle = Math.atan2(HAMMER.axis[2], -HAMMER.axis[1]);
     hand = nlerp(hand,multiply(axisAngle(X,angle),holdTurn(side)),at.strike);
@@ -172,8 +173,8 @@ function fingers(world: Map<string, Quat>, side: Side, hand: Quat, curl: number,
     world.set(`${side}Hand${name}2`, multiply(first, axisAngle(axis, grip?.[i]?.[1] ?? own * 1.7)));
   });
   const across = normalize(add(ARM_AXIS[side], scale(axis, 0.6)));
-  const inward = signOf(side) * lerp(0.1, 0.75, curl);
-  const thumb = multiply(hand, multiply(axisAngle(across, -inward), axisAngle(axis, curl * 0.35)));
+  const inward = signOf(side) * (grip?.[4]?.[0] ?? lerp(0.1,0.75,curl));
+  const thumb = multiply(hand, multiply(axisAngle(across, -inward), axisAngle(axis, grip?.[4]?.[1] ?? curl * 0.35)));
   world.set(`${side}HandThumb1`, thumb);
   world.set(`${side}HandThumb2`, multiply(thumb, axisAngle(across, -inward * 0.8)));
 }

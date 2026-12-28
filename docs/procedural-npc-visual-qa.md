@@ -98,3 +98,13 @@ Use the 12 holdout IDs for separate matched video pairs. Remove labels and rando
 | Pending | V0–V5 | Attach raw measurements and review counts | Pending | Awaiting final QA |
 
 Keep revision 1 as default while any gate remains open. On regression restore the previous saved recipe or select revision 1, rebuild all levels and refresh cached picture strips. Check the saved ID, equipment, action and camera again. For a shared-path regression compare the pre-implementation build. Record the affected commit and fix before changing defaults.
+
+## Review follow-up · 28 December 2026
+
+Use the same commit for both rows. A locked capture now reuses elapsed seconds for matching clip and phase even when the characters have different tempos. For stress poses read the stress name instead of expecting a clip time.
+
+- Check both eyelid margins. The lower margin now rises and both converge on the projected closure arc. Scrub talk on a braided subject, switch to a stress pose and return. Look for lingering expression, stale normals, a moving hair root or jitter at the ear.
+- In the wardrobe try a locked apron and shield together, then remove the shield. The Lab should explain the hidden layer and restore it from the saved recipe. Inspect both halves of the tabard vent, belt, buckle and pouch under twist and stride. Check the sleeve, cape, hood and plate profiles across realms.
+- Watch the heel to ball transition, thumb opposition, a carrying hand with a lantern, an idle listener, and the recovery after hammer impact. Foot pins require a ground sampler. The secondary swing is phase-driven and the grip uses shaft proxies.
+- Check a detailed near GLB with moods enabled. Inspect the weights channel for blink, round, wide and tied hair when present. Ensure the bind pose has no extra hip translation. Inspect the emissive texture on a lantern in darkness. Compare mouth lining and lower lid highlights during a slow turn. Test the packed file separately.
+- Measure CPU overhead from active facial normal updates, the increase in animation keys and the extra texture on emissive exports. Record any clipping with the recipe and frame. The support sampler works in the rest pose and does not guarantee clearance after extreme bends.

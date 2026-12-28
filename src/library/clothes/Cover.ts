@@ -96,21 +96,26 @@ export class Cover {
     return [side, y, ring.c[2] + forward];
   }
 
-  public onSurface(y: number, angle: number, lift: number): Vec3 {
-    if (!this.figure.dna.appearance) return this.at(y,angle,lift);
-    const point = this.at(y,angle);
-    const tangent = sub(this.at(y,angle+0.02),this.at(y,angle-0.02));
-    const rise = sub(this.at(y+0.003,angle),this.at(y-0.003,angle));
-    const normal = normalize(cross(tangent,rise));
-    return along(point,normal,lift);
+  private readonly panels: ((y: number, angle: number) => number)[] = [];
+
+  public addPanel(depth: (y: number, angle: number) => number): void {
+    this.panels.push(depth);
   }
 
-  public restraint(angle: number): number {
-    const { wear, appearance } = this.figure.dna;
-    if (!appearance) return 0;
-    const front = Math.cos(angle);
-    const panel = wear.over === 'tabard' ? Math.abs(front) : wear.over === 'apron' ? front : 0;
-    return smooth(0.5,0.72,panel)*0.014*this.figure.frame.wide;
+  public support(y: number, angle: number) {
+    const point = this.at(y,angle);
+    const tangent = normalize(sub(this.at(y,angle+0.02),this.at(y,angle-0.02)));
+    const rise = sub(this.at(y+0.003,angle),this.at(y-0.003,angle));
+    const normal = normalize(cross(tangent,rise));
+    const thickness = this.panels.reduce((outer,depth) => Math.max(outer,depth(y,angle)),0);
+    return { point, tangent, normal, thickness, weights:this.weights(y,angle) };
+  }
+
+  public onSurface(y: number, angle: number, lift: number, layered = false): Vec3 {
+    if (!this.figure.dna.appearance) return this.at(y,angle,lift);
+    const {point,normal,thickness} = this.support(y,angle);
+    const distance = layered ? thickness + Math.max(lift,art.cloth.clearance) : lift;
+    return along(point,normal,distance);
   }
 
   public weights(y: number, angle: number): Weights {
@@ -176,10 +181,14 @@ export function band(figure: Figure, cover: Cover, zone: Zone, middle: number, t
     const across = figure.far ? v : [0, 0, 0.5, 1, 1][row]!;
     const y = middle + (across - 0.5) * tall;
     // Flat along its height: it is as far out as the cover is anywhere under it.
+    if (figure.dna.appearance) {
+      const gap = inner ? 0 : lift;
+      return { p:cover.onSurface(y,angle,gap,true), w:cover.weights(y,angle), shade:inner ? 0.4 : 0.95, edge };
+    }
     const out = Math.max(...[0, 0.5, 1].map((k) => Math.hypot(...flat(cover.at(middle + (k - 0.5) * tall, angle)))));
     const p = cover.at(y, angle);
     const now = Math.hypot(...flat(p)) || 1;
-    const k = (out + cover.restraint(angle) + (inner ? -0.004 : lift)) / now;
+    const k = (out + (inner ? -0.004 : lift)) / now;
     return { p: [p[0] * k, y, p[2] * k], w: cover.weights(middle, angle), shade: inner ? 0.4 : 0.95, edge };
   });
 }

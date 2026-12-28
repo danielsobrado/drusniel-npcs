@@ -43,7 +43,10 @@ it.each(['depth-warden','matron','border-pikeman','smith'])('%s has rigid eyes a
     expect(j).toBeGreaterThanOrEqual(0);
     const p = add(xyz(mesh.position,a!.start+i),xyz(shift.position,j));
     const q = add(pivot,rotate(axisAngle([1,0,0],art.face.lidArc),sub(p,pivot)));
-    expect(length(sub(q,xyz(mesh.position,b!.start+b!.count-1-b!.columns!+i)))).toBeLessThan(0.0002);
+    const lowerId = b!.start+b!.count-1-b!.columns!+i;
+    const k = shift.vertices.indexOf(lowerId);
+    expect(k).toBeGreaterThanOrEqual(0);
+    expect(length(sub(q,add(xyz(mesh.position,lowerId),xyz(shift.position,k))))).toBeLessThan(0.0002);
   }
 });
 
@@ -99,8 +102,8 @@ it('fits each digit independently to the carried handle', async () => {
   const dna = resolveNpc(fixture('smith'));
   const { frame } = resolveHeadLandmarks(dna);
   const fitted = fitGrip(frame,dna,'Right')!;
-  expect(fitted).toHaveLength(4);
-  expect(new Set(fitted.map(pair => pair.join())).size).toBeGreaterThan(1);
+  expect(fitted).toHaveLength(5);
+  expect(new Set(fitted.slice(0,4).map(pair => pair.join())).size).toBeGreaterThan(1);
   expect(fitGrip(frame,dna,'Left')).toBeUndefined();
 });
 
@@ -117,4 +120,50 @@ it('projects identical clothing wear at the same rest point across detail levels
   expect(Math.max(...samples[0]!)).toBeGreaterThan(0);
   expect(samples[0]).toEqual(samples[1]);
   expect(samples[0]).toEqual(samples[2]);
+});
+
+it('respects explicit clothing choices and preserves both locks when incompatible', () => {
+  const recipe = fixture('border-pikeman');
+  const locked = normalizeNpcRecipe({...recipe, overrides:{wear:{over:'apron'}}});
+  expect(resolveNpc(locked).wear).toMatchObject({over:'apron',left:'none'});
+  const both = normalizeNpcRecipe({...recipe, overrides:{wear:{over:'apron',left:'shield'}}});
+  expect(resolveNpc(both).wear).toMatchObject({over:'none',left:'shield'});
+  expect(parseNpcRecipe(serializeNpcRecipe(both)).overrides).toEqual(both.overrides);
+});
+
+it('samples live corrective weights in the exported talk loop', async () => {
+  const {createNpcClips} = await import('../src/library/three/animation');
+  const {NpcMotion} = await import('../src/library');
+  const dna = resolveNpc(fixture('smith'));
+  const motion = new NpcMotion(dna);
+  const clip = createNpcClips(dna,['talk'],{blink:0,round:1,wide:2})[0]!;
+  const track = clip.tracks.find(t=>t.name==='body.morphTargetInfluences')!;
+  expect(track.getValueSize()).toBe(3);
+  expect(track.values.slice(0,3)).toEqual(track.values.slice(-3));
+  expect(Math.max(...track.values)).toBeGreaterThan(0.35);
+  track.times.forEach((time,i) => {
+    expect(track.values[i*3]).toBeCloseTo(motion.closure(i===track.times.length-1 ? 0 : time,undefined),4);
+  });
+});
+
+it('replays a speaking braid without moving the root, corrupting normals or mutating cached data', async () => {
+  const { NpcObject } = await import('../src/library/three/NpcObject');
+  const dna = resolveNpc(normalizeNpcRecipe({...fixture('smith'),overrides:{hair:{style:'braid'},wear:{head:'none'}}}));
+  const mesh = buildNpcMesh(dna);
+  const rest = mesh.position.slice();
+  const tied = mesh.charts.find(c=>c.role==='tied')!;
+  const body = new NpcObject(dna,mesh);
+  try {
+    const sample = (p:number) => {
+      body.hold('talk',p);
+      return Float32Array.from(body.mesh.geometry.getAttribute('position').array);
+    };
+    const first = sample(0.15);
+    const second = sample(0.62);
+    expect(first[tied.start*3]).toBe(rest[tied.start*3]);
+    expect(first[(tied.start+tied.count-1)*3]).not.toBe(second[(tied.start+tied.count-1)*3]);
+    expect(sample(0.15)).toEqual(first);
+    expect(mesh.position).toEqual(rest);
+    expect(body.mesh.geometry.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
+  } finally { body.dispose(); }
 });

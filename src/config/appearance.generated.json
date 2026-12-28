@@ -32,6 +32,7 @@
       ]
     },
     "spread": 0.29,
+    "lowerLidShare": 0.18,
     "lidArc": 0.86,
     "irisRays": 32,
     "rootGrey": 0.48
@@ -101,14 +102,80 @@
       0.094
     ]
   },
+  "construction": {
+    "lumeshire": [
+      0.004,
+      0,
+      0,
+      0.003
+    ],
+    "stonehold": [
+      0.012,
+      -0.055,
+      0,
+      0.007
+    ],
+    "frostgard": [
+      0.008,
+      0.06,
+      0.008,
+      0.012
+    ],
+    "umbrakor": [
+      0.003,
+      0.075,
+      0.007,
+      0.002
+    ],
+    "grukmar": [
+      0.008,
+      -0.025,
+      0.005,
+      0.004
+    ],
+    "elenoria": [
+      0.003,
+      0.015,
+      0.014,
+      0.002
+    ],
+    "zuraldi": [
+      0.006,
+      0.045,
+      0.009,
+      0.009
+    ],
+    "contia": [
+      0.005,
+      0.018,
+      0.003,
+      0.005
+    ],
+    "wyrmreach": [
+      0.004,
+      -0.085,
+      0.006,
+      0.006
+    ]
+  },
   "cloth": {
     "ridgeWidth": 0.022,
     "clearance": 0.003,
+    "vent": 0.115,
     "hemBias": 0.022,
     "patchWidth": 0.078,
     "folds": 9
   },
   "motion": {
+    "restElbow": 0.065,
+    "carriage": 0.046,
+    "cadence": 0.065,
+    "glance": 0.14,
+    "braidSwing": 0.13,
+    "braidDamping": 0.58,
+    "toolSwing": 0.18,
+    "toolDamping": 0.78,
+    "samplesPerSecond": 30,
     "headDelay": 0.08,
     "shoulderDelay": 0.18,
     "impact": 0.48,

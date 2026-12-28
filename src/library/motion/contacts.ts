@@ -13,7 +13,7 @@ export interface Footing {
   readonly contacts?: FootContacts;
 }
 
-interface Pin { x: number; z: number; phase: number; clip: NpcClip }
+interface Pin { toe: boolean; x: number; z: number; phase: number; clip: NpcClip }
 
 /** Per-actor contact history. Leave it out for deterministic random access. */
 export class FootContacts {
@@ -22,7 +22,7 @@ export class FootContacts {
   public pin(side: Side, current: Pin, planted: boolean): Pin {
     const old = this.pins.get(side);
     if (!planted) this.pins.delete(side);
-    else if (!old || old.clip !== current.clip || current.phase < old.phase || current.phase-old.phase > 0.25 ||
+    else if (!old || old.toe !== current.toe || old.clip !== current.clip || current.phase < old.phase || current.phase-old.phase > 0.25 ||
       Math.hypot(current.x-old.x,current.z-old.z) > art.motion.stepLimit) this.pins.set(side, current);
     else old.phase = current.phase;
     return this.pins.get(side) ?? current;
@@ -44,9 +44,10 @@ export function grounded(stance: Stance, frame: Frame, clip: NpcClip, phase: num
     const weight = limit === 1 ? 1 : smooth(0,0.06,t)*smooth(limit,limit-0.09,t);
     const pivot = foot.pitch > 0 ? BALL : HEEL;
     const offset = pivot.z*length;
-    const x = sign*(frame.hipX + foot.at[0]*length);
-    const z = foot.at[2]*length + offset*Math.cos(foot.pitch) + pivot.y*length*Math.sin(foot.pitch);
-    const now = { x: origin[0]+x*c+z*s, z: origin[2]+z*c-x*s, phase: t, clip };
+    const forward = offset*Math.cos(foot.pitch) + pivot.y*length*Math.sin(foot.pitch);
+    const x = sign*(frame.hipX + foot.at[0]*length + forward*Math.sin(foot.out));
+    const z = foot.at[2]*length + forward*Math.cos(foot.out);
+    const now = { toe: pivot === BALL, x: origin[0]+x*c+z*s, z: origin[2]+z*c-x*s, phase: t, clip };
     const pin = contacts?.pin(side,now,plant) ?? now;
     const hit = sample(pin.x,pin.z);
     if (!hit || !Number.isFinite(hit.height) || !hit.normal.every(Number.isFinite) || hit.normal[1] < 0.5 || Math.abs(hit.height-origin[1]) > art.motion.stepLimit) {
@@ -57,8 +58,8 @@ export function grounded(stance: Stance, frame: Frame, clip: NpcClip, phase: num
     const [nx,ny,nz] = hit.normal;
     const pitch = Math.atan2(nx*s+nz*c,ny)*weight;
     const roll = -Math.atan2(nx*c-nz*s,ny)*weight;
-    const rise = (hit.height-origin[1] + offset*pitch)/length;
-    pelvis = Math.min(pelvis,rise);
+    const rise = (hit.height-origin[1] + offset*pitch - forward*Math.sin(foot.out)*sign*roll)/length;
+    if (plant) pelvis = Math.min(pelvis,rise);
     const at: Vec3 = [foot.at[0]+sign*(dx*c-dz*s), foot.at[1]+rise, foot.at[2]+dz*c+dx*s];
     return { ...foot, at, pitch: foot.pitch + pitch, roll };
   });

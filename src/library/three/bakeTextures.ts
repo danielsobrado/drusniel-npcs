@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, varying, dFdx, dFdy, float, normalize, uniform, vec3, vec4 } from 'three/tsl';
 import type { BeingDna } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
+import { ZONE } from '../body/MeshDraft';
 import { packAtlas } from './atlas';
 import { createNpcGeometry } from './geometry';
 import { npcLooks } from './material';
@@ -15,6 +16,7 @@ export interface BakedLook {
   readonly color: HTMLCanvasElement;
   /** Roughness in green, metal in blue, as glTF wants them. */
   readonly surface: HTMLCanvasElement;
+  readonly emissive?: HTMLCanvasElement;
   readonly normal: HTMLCanvasElement;
   /** Two numbers to a vertex: where it is on the pictures. */
   readonly uv: Float32Array;
@@ -55,12 +57,17 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
   const slopeScale = (varying(attribute('npcDensity', 'float')) as Any).negate();
   const row = npcLooks().take(dna);
   const surface = npcSurface(npcLooks().texture, uniform(row));
-  const encode = (value: Any): Any => value.max(0).pow(1 / 2.2);
+  const encode = (value: Any): Any => {
+    const linear = value.max(0);
+    return linear.mul(12.92).min(linear.max(0.0031308).pow(1 / 2.4).mul(1.055).sub(0.055));
+  };
+  const glow = mesh.charts.some(chart => mesh.traits[chart.start*4] === ZONE.glow);
   const slope = vec3((dFdx(surface.height) as Any).mul(slopeScale), (dFdy(surface.height) as Any).mul(slopeScale), float(1));
   const passes: readonly Any[] = [
-    vec4(encode(surface.color.add(surface.emissive.mul(0.4))), 1),
+    vec4(encode(surface.color), 1),
     vec4(1, surface.roughness, surface.metalness, 1),
-    vec4((normalize(slope) as Any).mul(0.5).add(0.5), 1)
+    vec4((normalize(slope) as Any).mul(0.5).add(0.5), 1),
+    ...(glow ? [vec4(encode(surface.emissive.div(2.6)), 1)] : [])
   ];
   const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const target = new THREE.RenderTarget(size, size, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, colorSpace: THREE.NoColorSpace });
@@ -85,7 +92,7 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
         });
         const raw = await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size) as unknown as Uint8Array;
         signal?.throwIfAborted();
-        canvases.push(canvasOf(await finish({ raw, size, empty: index === 2 ? [128, 128, 255] : [90, 80, 70] }, signal), size));
+        canvases.push(canvasOf(await finish({ raw, size, empty: index === 3 ? [0,0,0] : index === 2 ? [128, 128, 255] : [90, 80, 70] }, signal), size));
       } finally {
         material.dispose();
       }
@@ -96,5 +103,5 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
     geometry.dispose();
   }
   const [color, rough, normal] = canvases as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
-  return { color, surface: rough, normal, uv };
+  return { color, surface: rough, normal, uv, ...(canvases[3] ? {emissive:canvases[3]} : {}) };
 }

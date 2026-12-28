@@ -42,6 +42,8 @@ const tradesOf = (culture: string): Option[] => PROFESSION_IDS.filter((id) => !P
 
 function personGroups({ recipe }: Project): ControlGroup[] {
   const [adult, old] = RACES[recipe.race].years;
+  const outer = recipe.overrides.wear?.over;
+  const conflict = recipe.revision === 2 && outer && dnaOf({recipe}).wear.over !== outer;
   const who: Control[] = [
     toggle('detailed', 'Detailed generator', project => project.recipe.revision === 2, (project, enabled) => withRecipe(project, { revision: enabled ? 2 : 1 })),
     { type: 'number', id: 'salt', label: 'Variation', words: 'seed', range: { min: 0, max: 9999, step: 1 }, read: ({ recipe: { seedSalt } }) => seedSalt, write: (project, seedSalt) => withRecipe(project, { seedSalt }) },
@@ -74,7 +76,7 @@ function personGroups({ recipe }: Project): ControlGroup[] {
     { id: 'hair', tab: 'face', label: 'Hair', controls: [pick('hair', 'style', 'Hair', named(NPC_HAIR), 'chips'), pick('hair', 'beard', 'Beard', named(NPC_BEARDS), 'chips'), slider('hair', 'volume', 'Fullness'), slider('hair', 'brows', 'Eyebrows')] },
     { id: 'skin', tab: 'face', label: 'Skin', controls: [slider('skin', 'wrinkles', 'Wrinkles', 'age'), slider('skin', 'freckles', 'Freckles'), slider('skin', 'scars', 'Scar')] },
     { id: 'marks', tab: 'face', label: 'One side only', note: 'Nobody is the same on both sides.', controls: [slider('marks', 'uneven', 'Crooked face', 'asymmetry uneven'), pick('marks', 'eye', 'Eyes', named(NPC_EYES)), pick('marks', 'ear', 'Ears', named(NPC_EARS)), pick('marks', 'tusk', 'Tusks', named(NPC_TUSKS)), pick('marks', 'shoulder', 'Shoulder piece', named(NPC_SHOULDERS))] },
-    { id: 'wear', tab: 'clothes', label: 'Worn and carried', controls: NPC_SLOTS.map((slot) => pick('wear', slot, SLOT_LABELS[slot], named(NPC_PIECES[slot]))) },
+    { id: 'wear', tab: 'clothes', label: 'Worn and carried', note: conflict ? ('The ' + outer + ' conflicts with another locked item. It stays saved and hidden until the conflict is cleared.') : undefined, controls: NPC_SLOTS.map((slot) => pick('wear', slot, SLOT_LABELS[slot], named(NPC_PIECES[slot]))) },
     { id: 'cloth', tab: 'clothes', label: 'Cloth', controls: [pick('cloth', 'pattern', 'Pattern', named(NPC_PATTERNS), 'chips'), slider('cloth', 'patternSize', 'Pattern size'), slider('cloth', 'wear', 'Wear', 'old frayed'), slider('cloth', 'dirt', 'Mud', 'dirt')] },
     { id: 'dyes', tab: 'colour', label: 'Dyes', controls: [color('main', 'Main'), color('second', 'Second'), color('trim', 'Trimmings'), color('leather', 'Leather'), color('metal', 'Metal')] },
     { id: 'person-colours', tab: 'colour', label: 'Skin and hair', controls: [color('skin', 'Skin'), color('hair', 'Hair'), color('iris', 'Eyes')] }

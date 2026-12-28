@@ -35,10 +35,10 @@ export class Sky {
     const ridge = (row: number, tall: number, base: number) =>
       texture(noise, vec2(round, float(row))).level(float(0)).r.sub(0.3)
         .add(texture(noise, vec2(round.mul(5), float(row).add(0.2))).level(float(0)).r.sub(0.5).mul(0.22)).mul(tall).add(base);
-    const land = (crest: ReturnType<typeof ridge>) => smoothstep(crest.add(0.002), crest.sub(0.002), direction.y);
+    const land = (crest: ReturnType<typeof ridge>) => float(1).sub(smoothstep(crest.sub(0.002), crest.add(0.002), direction.y));
     const far = mix(clouded.add(this.sunColor.mul(glow)), mix(this.low, this.top, 0.34).mul(0.86), land(ridge(0.31, 0.11, 0.02)));
     const near = mix(far, mix(this.low, this.top, 0.5).mul(0.66), land(ridge(0.67, 0.07, 0.006)));
-    scene.backgroundNode = mix(near, this.low, smoothstep(0.02, -0.015, direction.y));
+    scene.backgroundNode = mix(near, this.low, float(1).sub(smoothstep(-0.015, 0.02, direction.y)));
     scene.fogNode = fog(mix(this.low, color('#ffffff'), 0.02), densityFogFactor(this.density));
   }
 

@@ -6,7 +6,7 @@ import type { Chart } from './MeshDraft';
 import type { NpcMesh } from '../NpcMesh';
 import type { NpcDna } from '../NpcDna';
 import { buildFrame, signOf, type Frame } from '../rig/Frame';
-import { add, dot, normalize, scale, sub, type Vec3 } from '../vec';
+import { add, dot, length, normalize, scale, sub, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
 import { HeadShape, type FaceMarks } from './HeadShape';
 
@@ -164,14 +164,20 @@ export function closureShift(dna: NpcDna, mesh: NpcMesh): FaceShift {
       for (let col = 0; col < width; col++) {
         const first = top.start + col;
         const last = bottom.start + bottom.count - width + col;
-        const target = add(pivot, rotate(inverse, sub(xyz(mesh.position,last), pivot)));
+        const rest = sub(xyz(mesh.position,last),pivot);
+        const topRay = sub(xyz(mesh.position,first),pivot);
+        const closed = scale(normalize(add(scale(rest,1-art.face.lowerLidShare),scale(topRay,art.face.lowerLidShare))),length(rest));
+        const target = add(pivot, rotate(inverse, closed));
         const offset = sub(target, xyz(mesh.position,first));
-        const turn = sub(rotate(inverse, xyz(mesh.normal,last)), xyz(mesh.normal,first));
+        const turn = sub(rotate(inverse, normalize(closed)), xyz(mesh.normal,first));
         for (let row = 0; row < top.count / width - 1; row++) {
           const falloff = (1 - row / (top.count / width - 1)) ** 2;
           vertices.push(first + row * width);
           position.push(...scale(offset, falloff));
           normal.push(...scale(turn, falloff));
+          vertices.push(last - row * width);
+          position.push(...scale(sub(closed,rest),falloff));
+          normal.push(...scale(sub(normalize(closed),xyz(mesh.normal,last)),falloff));
         }
       }
     }
