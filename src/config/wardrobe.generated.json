@@ -227,21 +227,22 @@
         "human": 3
       },
       "dyes": [
-        "#352c40",
-        "#2c3a44",
-        "#4a2038",
-        "#33254c",
-        "#3c3a58",
-        "#2f4650"
+        "#1f3f7a",
+        "#24344f",
+        "#1b2230",
+        "#2b3a63",
+        "#232038",
+        "#28424f"
       ],
+      "harmony": "close",
       "trims": [
-        "#a8a2c0",
-        "#8f7a50",
+        "#a9b0ba",
+        "#8e97a3",
         "#9fb4d8"
       ],
       "patterns": {
-        "plain": 6,
-        "diamond": 3
+        "plain": 9,
+        "diamond": 1
       }
     },
     "contia": {
@@ -1401,6 +1402,7 @@
       "race": "darkElf",
       "wealth": 1,
       "work": "tend",
+      "metal": "#b4bcc6",
       "wear": {
         "top": "robe",
         "feet": "shoes",

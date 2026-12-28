@@ -41,7 +41,7 @@ export function choosePalette({ race, culture, trade, wealth, age }: PaletteSour
   const most = chromaFor(wealth);
   const anchor = toOklch(dyes.pick(trade.dyes ?? culture.dyes));
   const main: Oklch = { l: clamp(dyes.around(anchor.l, 0.05), 0.2, 0.9), c: Math.min(most, anchor.c * dyes.between(0.8, 1.15)), h: anchor.h + dyes.around(0, 7) };
-  const turned = main.h + harmony(wealth, dyes);
+  const turned = main.h + harmony(culture.harmony === 'close' ? 0 : wealth, dyes);
   // The second dye stands apart in lightness as well, so that clothes read from afar.
   const lift = main.l > 0.5 ? -dyes.between(0.14, 0.24) : dyes.between(0.12, 0.24);
   const second: Oklch = { l: clamp(main.l + lift, 0.22, 0.88), c: Math.min(most * 0.8, main.c * 0.75 + 0.012), h: turned };

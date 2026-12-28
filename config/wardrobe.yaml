@@ -82,9 +82,10 @@ cultures:
     climate: mild
     ground: dark
     races: { darkElf: 86, goblin: 7, dwarf: 4, human: 3 }
-    dyes: ['#352c40', '#2c3a44', '#4a2038', '#33254c', '#3c3a58', '#2f4650']
-    trims: ['#a8a2c0', '#8f7a50', '#9fb4d8']
-    patterns: { plain: 6, diamond: 3 }
+    dyes: ['#1f3f7a', '#24344f', '#1b2230', '#2b3a63', '#232038', '#28424f']
+    harmony: close
+    trims: ['#a9b0ba', '#8e97a3', '#9fb4d8']
+    patterns: { plain: 9, diamond: 1 }
   contia:
     label: Contia
     note: Harbour leagues and colleges
@@ -241,7 +242,7 @@ professions:
   totem-mediator: { label: Treaty-post shaman, culture: grukmar, race: goblin, wealth: 0.6, age: 0.85, work: pray, dyes: ['#5a3c4a', '#3f5044'], wear: { top: robe, feet: bare, waist: pouches, over: mantle, head: none, right: crook } }
   # Umbra'kor
   depth-warden: { label: Depth warden, culture: umbrakor, race: darkElf, wealth: 0.7, work: guard, muscle: 0.7, metal: '#5a5c74', wear: { top: plate, legs: trousers, feet: boots, waist: belt, back: cape, hands: gloves, head: helmet, right: spear, left: shield } }
-  house-archon: { label: House archon, culture: umbrakor, race: darkElf, wealth: 1, work: tend, wear: { top: robe, feet: shoes, waist: sash, over: mantle, back: cape, head: circlet, right: cane } }
+  house-archon: { label: House archon, culture: umbrakor, race: darkElf, wealth: 1, work: tend, metal: '#b4bcc6', wear: { top: robe, feet: shoes, waist: sash, over: mantle, back: cape, head: circlet, right: cane } }
   venemora-acolyte: { label: Acolyte of Venemora, culture: umbrakor, race: darkElf, wealth: 0.6, work: pray, trims: ['#9fb4d8'], wear: { top: robe, feet: shoes, waist: sash, over: tabard, head: hood, left: lantern } }
   myciculturist: { label: Fungus steward, culture: umbrakor, race: darkElf, wealth: 0.35, work: tend, wear: { top: tunic, legs: trousers, feet: boots, waist: pouches, over: apron, head: { headscarf: 1, none: 1 }, left: basket } }
   shadow-factor: { label: Exchange factor, culture: umbrakor, race: darkElf, wealth: 0.8, work: tend, wear: { top: tunic, legs: trousers, feet: boots, waist: pouches, back: cape, head: { hood: 1, none: 2 }, hands: gloves } }

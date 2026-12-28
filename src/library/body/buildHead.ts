@@ -1,4 +1,5 @@
 import { add, along, clamp, lerp, mix3, normalize, profile, scale, smooth, type Vec3 } from '../vec';
+import { RACES } from '../catalog';
 import type { Figure } from './Figure';
 import { tube, type Weights } from './MeshDraft';
 import art from '../../config/appearance.generated.json';
@@ -153,6 +154,7 @@ function brows(figure: Figure): void {
   const { eyeX } = head.marks;
   const thick = 0.007 + dna.hair.brows * 0.012;
   const angry = dna.face.brow * 0.028;
+  const shade = RACES[dna.race].browShade ?? 1;
   for (const side of SIDES) {
     const sign = signOf(side);
     tube(draft, { zone: 'hair', cols: 6, rows: figure.count(9, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
@@ -160,7 +162,7 @@ function brows(figure: Figure): void {
       const y = 0.092 - angry * (1 - v) + Math.sin(v * Math.PI * 0.8) * 0.02 - v * v * 0.03;
       const p = head.before(x * sign, y);
       const taper = Math.sin(Math.PI * clamp(v * 0.86 + 0.13)) ** 0.6;
-      return { c: head.world(along(p, head.normal(p), thick * 0.12)), front: thick * taper * head.frame.headHeight, side: thick * 0.6 * taper * head.frame.headHeight, w: HEAD };
+      return { c: head.world(along(p, head.normal(p), thick * 0.12)), front: thick * taper * head.frame.headHeight, side: thick * 0.6 * taper * head.frame.headHeight, w: HEAD, shade };
     });
   }
 }
@@ -184,8 +186,10 @@ function ears(figure: Figure): void {
       const lift = add(low, [0.035 * sign * Math.sin(v * Math.PI * 0.75), 0.19 * v * (1 - long * 0.42) * lerp(whole, 1, 0.5), -0.035 * v]);
       return along(lift, out, reach * v ** 1.35);
     };
+    // An ear that lies back is a broad leaf, one that stands out a narrow blade.
+    const blade = 0.075 * long * (1 - earSpread);
     // Half width in the plane of the ear, from the lobe to the tip.
-    const width = profile([[0, 0.018], [0.2, 0.05], [0.5, 0.066 + long * 0.02], [0.78, 0.05 - long * 0.012], [1, 0.022 - long * 0.018]]);
+    const width = profile([[0, 0.018], [0.2, 0.05 + blade * 0.5], [0.5, 0.066 + long * 0.02 + blade], [0.78, 0.05 - long * 0.012 + blade * 0.4], [1, 0.022 - long * 0.018]]);
     if (dna.appearance) for (let i=0;i<=8;i++) {
       const t = i/8;
       figure.earBounds.push({centre:head.world(path(t)),radius:width(t)[0]!*nick(t)*h});

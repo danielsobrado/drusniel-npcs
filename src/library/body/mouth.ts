@@ -52,7 +52,8 @@ export function openMouth({ head, draft, frame }: Figure, cols: number, rows: nu
   };
   draft.role = 'lip';
   for (const top of [true, false]) {
-    draft.grid({ zone: 'skin', cols: width, rows: 4, inside: frame.headCentre }, (u,v) => lip(u, top, top ? 1-v : v));
+    // Both run upward, so they look out of the face without a point inside: the lower one rolls away from any.
+    draft.grid({ zone: 'skin', cols: width, rows: 4 }, (u,v) => lip(u, top, top ? 1-v : v));
   }
   draft.role = 'mouth';
   draft.grid({ zone: 'dark', cols: width, rows: 6, inside: frame.headCentre }, (u,v) => {

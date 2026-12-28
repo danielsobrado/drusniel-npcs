@@ -7,6 +7,7 @@
 #   stoop, crouch   how bent the back and the knees are
 #   face      the middle of every feature, 0 to 1. `ears` is 0 round, 1 a hand long; `earSpread` 0 close, 1 sideways
 #   skin, hair, iris   ramps: most people come from the middle of a ramp, few from its ends
+#   browShade how light the eyebrows are against the hair, 1 where it is left out
 #   styles, beards     hair to pick from, by weight. `beards` counts for men; women of the race have `beardedWomen`
 races:
   human:
@@ -68,11 +69,12 @@ races:
     muscle: [0.5, 0.18]
     stoop: 0
     crouch: 0
-    face: { width: 0.34, jaw: 0.4, chin: 0.52, cheeks: 0.82, brow: 0.42, nose: 0.46, noseWidth: 0.28, eyes: 0.6, mouth: 0.45, lips: 0.5, ears: 0.72, earSpread: 0.4, tusks: 0 }
-    skin: ['#9a94a8', '#7f7a94', '#6a6884', '#575872', '#454660', '#3a384c']
-    hair: ['#8f8ba3', '#b9bccb', '#d9d9e2', '#ece8de', '#6a6478']
-    iris: ['#c04a4a', '#c878a0', '#a88ad8', '#d8a848', '#9cc8d8']
-    styles: { long: 5, swept: 4, braid: 3, ponytail: 3, cropped: 1, mohawk: 1, bun: 1 }
+    face: { width: 0.42, jaw: 0.56, chin: 0.56, cheeks: 0.86, brow: 0.6, nose: 0.28, noseWidth: 0.3, eyes: 0.34, mouth: 0.46, lips: 0.66, ears: 0.2, earSpread: 0.12, tusks: 0 }
+    skin: ['#8ba0ae', '#6f8a9c', '#587689', '#486579', '#3a5264', '#2f4353']
+    hair: ['#c3ccd6', '#dbe2e9', '#e9eef2', '#f3f5f6', '#ebe7de']
+    iris: ['#241f26', '#352c34', '#463a42', '#4a5a6c', '#7e9db2']
+    browShade: 0.12
+    styles: { long: 7, braid: 4, swept: 2, ponytail: 2, bun: 1 }
     beards: { none: 9, goatee: 1 }
     beardedWomen: 0
   dwarf:

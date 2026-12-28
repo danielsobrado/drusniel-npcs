@@ -53,6 +53,7 @@ export interface FaceShape {
 
 export interface RaceRow {
   readonly label: string;
+  readonly browShade?: number;
   readonly years: readonly [number, number];
   readonly height: readonly [number, number, number];
   readonly head: number;
@@ -83,6 +84,8 @@ export interface CultureRow {
   readonly races: Readonly<Partial<Record<RaceId, number>>>;
   readonly dyes: readonly string[];
   readonly trims: readonly string[];
+  /** `close`: the second dye is always a neighbour of the first, however rich somebody is. */
+  readonly harmony?: string;
   readonly patterns: Readonly<Record<string, number>>;
 }
 

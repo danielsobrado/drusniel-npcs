@@ -84,7 +84,8 @@ export function npcSurface(look: THREE.Texture, row: Any): Surface {
   const base = mix(mix(own.rgb, texel(ZONE.second).rgb, pattern.mul(0.8).mul(float(1).sub(woodFace))), texel(ZONE.trim).rgb, trimmed).mul(stitch);
 
   // Skin: blood, freckles, scars and the unevenness of age.
-  const blood = base.mul(vec3(1.02, 0.6, 0.58));
+  // Under blue skin it runs dark instead of red.
+  const blood = base.mul(mix(vec3(1.02, 0.6, 0.58), vec3(0.5, 0.5, 0.58), smoothstep(1.2, 1.8, base.b.div(max(base.r, 0.001)))));
   const mottled = mix(base, blood, clamp(flush.mul(0.72).add(middle.r.sub(0.5).mul(0.22)), 0, 1)).mul(middle.r.sub(0.5).mul(mix(0.08, 0.24, wrinkles)).add(1));
   const spots = inv(0.24, 0.1, read(9).g).mul(smoothstep(0.42, 0.62, broad.r)).mul(marks.x).mul(0.5);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
