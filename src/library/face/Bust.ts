@@ -4,6 +4,7 @@ import { buildEar } from './ear';
 import { FaceForm } from './FaceForm';
 import { buildHeadNet } from './faceNet';
 import { Net } from './Net';
+import { unevenness } from './uneven';
 
 export type BustPart = 'skin' | 'ear' | 'eye' | 'iris' | 'pupil' | 'tusk' | 'lining';
 
@@ -68,5 +69,7 @@ export function buildBust(anatomy: Anatomy, plain = false): Bust {
     parts.push({ part: 'ear', net: buildEar(form, sign) });
     if (anatomy.tusk[0] > 0) parts.push({ part: 'tusk', net: tusk(form, sign) });
   }
+  const move = unevenness(anatomy);
+  if (move) for (const { part, net: moved } of parts) if (part === 'skin' || part === 'lining' || part === 'tusk') moved.move(move);
   return { form, parts };
 }

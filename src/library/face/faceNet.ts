@@ -4,12 +4,16 @@ import { Net } from './Net';
 
 /** Quads from the line of the nose to the nape. */
 const HALF = 34;
-const ROWS = 56;
+const ROWS = 58;
 /** Rows of the neck, below the first that is cast. */
 const NECK = 8;
+/** The row where the forehead turns into the top of the head. */
+const TOP = 45;
+/** How often points are evened out. */
+const ROUNDS = 14;
 interface Block { readonly c0: number; readonly c1: number; readonly r0: number; readonly r1: number }
 /** Cells of the grid that rings take the place of, on the side of positive x. The mouth reaches as far the other way. */
-const EYE: Block = { c0: 3, c1: 13, r0: 30, r1: 38 };
+const EYE: Block = { c0: 3, c1: 13, r0: 32, r1: 40 };
 const NOSTRIL: Block = { c0: 1, c1: 5, r0: 22, r1: 26 };
 const MOUTH: Block = { c0: -9, c1: 9, r0: 13, r1: 21 };
 
@@ -37,14 +41,14 @@ function guess({ anatomy, globe }: FaceForm): (c: number, r: number) => Ray {
   const base = tip[0] - Math.max(anatomy.nose.ball * 1.1, 0.012 + round * 0.84);
   /** How high a row is, against how far before the middle of the head. */
   const rise = profile([
-    [NECK, -0.54 / 0.38], [11, anatomy.jaw.chin[1] / 0.38], [MOUTH.r0, (my - mouth.lower * 2) / mz], [MOUTH.r1, Math.min(my + mouth.upper * 2.2, base - 0.022) / mz],
-    [NOSTRIL.r0, (base - 0.012) / mz], [NOSTRIL.r1, (tip[0] * 0.85) / 0.38], [EYE.r0, (globe[1] - eye.radius * 1.35) / 0.38], [EYE.r1, (globe[1] + eye.radius * 1.35) / 0.38], [43, 0.165 / 0.38]
+    [NECK, (anatomy.jaw.chin[1] - 0.1) / 0.38], [11, anatomy.jaw.chin[1] / 0.38], [MOUTH.r0, (my - mouth.lower * 2) / mz], [MOUTH.r1, Math.min(my + mouth.upper * 2.2, base - 0.022) / mz],
+    [NOSTRIL.r0, (base - 0.012) / mz], [NOSTRIL.r1, (tip[0] * 0.85) / 0.38], [EYE.r0, (globe[1] - eye.radius * 1.35) / 0.38], [EYE.r1, (globe[1] + eye.radius * 1.35) / 0.38], [TOP, 0.165 / 0.38]
   ]);
-  const lift = (r: number): number => (r <= 43 ? Math.atan(rise(r)[0]!) : lerp(Math.atan(0.165 / 0.38), Math.PI / 2, (r - 43) / (ROWS - 43)));
+  const lift = (r: number): number => (r <= TOP ? Math.atan(rise(r)[0]!) : lerp(Math.atan(0.165 / 0.38), Math.PI / 2, (r - TOP) / (ROWS - TOP)));
   return (c, r) => {
     const [t, l] = [turn(c), lift(r)];
     // Below the eyes the sides are seen level: from the middle of the head, a neck hides the jaw.
-    const level = smooth(13, 20, Math.abs(c)) * smooth(43, 34, r);
+    const level = smooth(13, 20, Math.abs(c)) * smooth(TOP, 36, r);
     return { from: [0, level * Math.tan(l) * 0.38, 0], to: normalize([Math.sin(t), Math.tan(l) * (1 - level), Math.cos(t)]) };
   };
 }
@@ -99,8 +103,14 @@ export function buildHeadNet(form: FaceForm): HeadNet {
     net.pair(here, grid.get(key(-c, r))!);
   }
   const tip = NOSTRIL.r1 + 1;
-  // The tip of the nose has a point of its own, or evening out would cut it off.
-  net.hold(grid.get(key(0, tip))!, form.before(0, form.anatomy.nose.tip[0]));
+  // The tip of the nose has a point of its own and a ring about it, or evening out would cut it off.
+  const { tip: [ty, tz], ball } = form.anatomy.nose;
+  net.hold(grid.get(key(0, tip))!, form.before(0, ty));
+  for (const c of [-1, 0, 1]) for (const r of [-1, 0, 1]) {
+    if (c === 0 && r === 0) continue;
+    const [side, up] = normalize([c, r, 0]);
+    net.hold(grid.get(key(c, tip + r))!, form.settle([side * ball * 0.68, ty + up * ball * 0.62, tz - ball * 0.3]));
+  }
   const id = (c: number, r: number): number => (r === ROWS ? top : grid.get(key(c, r))!);
   for (let r = 0; r < ROWS; r += 1) for (let c = -HALF + 1; c <= HALF; c += 1) {
     if (within(c, r, 1)) continue;
@@ -162,7 +172,12 @@ export function buildHeadNet(form: FaceForm): HeadNet {
   opening(NOSTRIL, false, loops, inside);
   opening(MOUTH, true, mouthLoops(form), []);
 
-  net.relax(14, settle);
+  // The slope of the skin costs four looks at the form and hardly changes from one round to the next.
+  const slopes: Vec3[] = [];
+  net.relax(ROUNDS, (p, i, round) => {
+    if (round % 3 === 0 || round === ROUNDS - 1) slopes[i] = form.normal(p);
+    return form.slide(p, slopes[i]!);
+  });
   net.close();
   const skin = net.triangles.length;
   lining.forEach((line) => line());

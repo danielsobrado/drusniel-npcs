@@ -17,8 +17,10 @@ export interface Anatomy {
   readonly tusk: Pair;
   /** -1 gaunt to 1 heavy, and 0 smooth to 1 old. Races have none; people do. */
   readonly soft: { readonly fat: number; readonly sag: number };
+  /** How far the soft parts of one side lie from their mirror image, in heads. */
+  readonly uneven: { readonly mouth: number; readonly nose: number; readonly brow: number; readonly jaw: number };
 }
 
 export type AnatomyId = keyof typeof rows;
 export const ANATOMY_IDS = Object.keys(rows) as readonly AnatomyId[];
-export const ANATOMIES = Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, { ...row, soft: { fat: 0, sag: 0 } }])) as unknown as Readonly<Record<AnatomyId, Anatomy>>;
+export const ANATOMIES = Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, { ...row, soft: { fat: 0, sag: 0 }, uneven: { mouth: 0, nose: 0, brow: 0, jaw: 0 } }])) as unknown as Readonly<Record<AnatomyId, Anatomy>>;

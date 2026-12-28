@@ -86,6 +86,25 @@ describe('people in clay', () => {
   });
 });
 
+describe('two sides of a face', () => {
+  const skin = (id?: string) => buildBust(anatomyOf('orc', id === undefined ? {} : { id })).parts[0]!.net.points;
+  const apart = (points: readonly (readonly number[])[], on: (p: readonly number[]) => boolean): number => {
+    const right = points.filter((p) => p[0]! > 0.01 && on(p));
+    const left = points.filter((p) => p[0]! < -0.01);
+    return Math.max(...right.map(([x, y, z]) => Math.min(...left.map((q) => Math.hypot(q[0]! + x!, q[1]! - y!, q[2]! - z!)))));
+  };
+  const face = (p: readonly number[]): boolean => p[2]! > 0.25 && p[1]! < 0.12 && p[1]! > -0.4;
+
+  it('match in the middle of a race and differ a little in a person', () => {
+    expect(apart(skin(), face)).toBeLessThan(1e-9);
+    const person = apart(skin('p0'), face);
+    expect(person).toBeGreaterThan(0.001);
+    expect(person).toBeLessThan(0.03);
+    // The skull stays even.
+    expect(apart(skin('p0'), (p) => p[2]! < 0)).toBeLessThan(1e-9);
+  });
+});
+
 describe('races in clay', () => {
   it('keep to the shapes the plan sets for them', () => {
     const [human, elf, orc, goblin] = (['human', 'darkElf', 'orc', 'goblin'] as const).map(measure) as [ReturnType<typeof measure>, ReturnType<typeof measure>, ReturnType<typeof measure>, ReturnType<typeof measure>];

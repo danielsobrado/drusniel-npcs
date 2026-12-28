@@ -37,6 +37,11 @@ export class FaceForm {
     return [(a + b + c + d) / 4, normalize([a - b - c + d, c - a - b + d, b - a - c + d])];
   }
 
+  /** As `settle`, once, along a slope that is known. */
+  public slide(p: Vec3, slope: Vec3): Vec3 {
+    return along(p, slope, -Math.max(-0.06, Math.min(0.06, this.field(p))) * 0.95);
+  }
+
   public normal(p: Vec3): Vec3 {
     return this.probe(p)[1];
   }

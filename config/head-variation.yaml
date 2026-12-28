@@ -7,8 +7,8 @@
 #   people   traits drawn for everybody. Each moves all its measures together, by these shares of them, for somebody
 #            who is well off the middle; about one in twenty is farther.
 woman:
-  times: { skull.size.0: 0.975, skull.size.2: 0.975, brow.thick: 0.7, cheek.thick: 0.95, eye.open: 1.16, eye.radius: 1.03, nose.bridge: 0.82, nose.ball: 0.84, nose.wing.0: 0.88, nose.wing.1: 0.88, mouth.half: 0.92, mouth.upper: 1.18, mouth.lower: 1.1, mouth.muzzle: 0.95, jaw.corner.0: 0.82, jaw.thick: 0.82, jaw.chin.0: 0.6, jaw.big: 0.86, neck.0: 0.8, neck.1: 0.86, neck.2: 0, ear.size.0: 0.93, tusk.0: 0.7, tusk.1: 0.8 }
-  plus: { brow.z: -0.014, brow.y: 0.008, brow.drop: -0.005, nose.tip.0: 0.01, nose.tip.1: -0.008, nose.hump: -0.004, jaw.chin.1: 0.014, jaw.chin.2: -0.006, jaw.corner.1: 0.012, skull.flat: -0.012 }
+  times: { skull.size.0: 0.975, skull.size.2: 0.975, brow.thick: 0.7, cheek.thick: 0.95, eye.open: 1.2, eye.radius: 1.06, eye.long: 1.05, nose.bridge: 0.82, nose.ball: 0.84, nose.wing.0: 0.88, nose.wing.1: 0.88, mouth.half: 0.92, mouth.upper: 1.18, mouth.lower: 1.1, mouth.muzzle: 0.95, jaw.corner.0: 0.82, jaw.thick: 0.82, jaw.chin.0: 0.6, jaw.big: 0.86, neck.0: 0.8, neck.1: 0.86, neck.2: 0, ear.size.0: 0.93, tusk.0: 0.7, tusk.1: 0.8 }
+  plus: { brow.z: -0.014, brow.y: 0.008, brow.drop: -0.005, nose.tip.0: 0.022, nose.tip.1: -0.008, nose.hump: -0.004, mouth.at.0: 0.021, jaw.chin.1: 0.042, jaw.chin.2: -0.004, jaw.corner.1: 0.03, cheek.at.1: 0.008, skull.flat: -0.012 }
 old:
   times: { eye.open: 0.8, mouth.upper: 0.66, mouth.lower: 0.76, nose.ball: 1.1, nose.wing.1: 1.1, ear.size.0: 1.12, ear.size.1: 1.06, neck.0: 0.95, tusk.1: 1.1 }
   plus: { nose.tip.0: -0.014, brow.y: -0.006, mouth.at.1: -0.006, eye.tilt: -0.006, cheek.hollow: 0.25 }
@@ -36,3 +36,5 @@ people:
 spread: 1.35
 # Traits that go either way whatever the race has, in heads.
 either: { nose.hump: 0.009, eye.tilt: 0.006, brow.drop: 0.006, skull.flat: 0.014, mouth.bite: 0.004 }
+# How far the soft parts of one side lie from their mirror image, in heads. Bones and eyes stay even.
+uneven: { mouth: 0.005, nose: 0.006, brow: 0.005, jaw: 0.005 }

@@ -105,15 +105,15 @@ A preview, in its second round on 28 December. No town, recipe or export uses it
 
 - **The fixed layout works.** [`faceNet.ts`](../src/library/face/faceNet.ts) has rings round eyes, nostrils and mouth, the same for everybody. One side is found and the other mirrors it. It follows the orc's underbite, so patches are not needed.
 - **A race is a row** in [`anatomy.yaml`](../config/anatomy.yaml): skull, cheekbone, brow, eye, nose, mouth, jaw, neck, ear and tusk, in heads.
-- **A person is a race moved by rules** in [`head-variation.yaml`](../config/head-variation.yaml): what a woman, years and weight change, and sixteen traits of one's own that each move several measures together. Every trait has its own stream from the id, so a trait added later changes nobody. Years change skin and cartilage, never the bones.
-- **Cost.** About 13,000 triangles for a bald head with ears and eyes, and 0.15 to 0.4 s to build, the longest for old faces. Mirroring did not make it fast enough for a crowd: it belongs in the worker, with results kept.
+- **A person is a race moved by rules** in [`head-variation.yaml`](../config/head-variation.yaml): what a woman, years and weight change, and sixteen traits of one's own that each move several measures together. Every trait has its own stream from the id, so a trait added later changes nobody. Years change skin and cartilage, never the bones. The soft parts of the two sides differ by a few thousandths of a head, and the bones and eyes do not ([`uneven.ts`](../src/library/face/uneven.ts)).
+- **Cost.** About 13,300 triangles for a bald head with ears and eyes, and about 0.05 to 0.15 s to build, less than half of what the second round first took: the form is one row of numbers, and the slope of the skin is not asked for in every round. For crowds it still belongs in the worker. As an id always gives the same head, results can be kept on disk after the first visit, or made ahead for named people.
 - [`face.test.ts`](../tests/face.test.ts) checks that the skin is whole and not inside out, that fewer than 1% of cells fold in the middle of a race and 0.8% in 36 different people, that a person stays the same, and that ears, mouth, bite and nose keep to the ranges of the orc and goblin plan. The orc's bite now reaches the 0.035 that plan starts from.
 
 The rough line of the jaw in the first round's pictures was mostly the viewer's: each picture wore the shadows of the one before.
 
 Still open before it can replace today's face, as revision 3:
 
-1. Shapes: women read as women mostly by jaw, lips and brow, and are still long in the face; cheeks swell between cheekbone and jaw in thin and old people; the tip of a goblin's nose is angular; everybody is symmetrical.
+1. Shapes: wrinkles on the forehead are finer than the layout can carry and need a normal map; heads are bald, which makes every face look longer than it will with hair.
 2. The few folded cells left, at the nostril and the corner of the mouth.
 3. An inside to the mouth: gums, teeth, and tusks that grow from the jaw. Then lids and lips that move.
 4. Middle and far heads from the same layout.

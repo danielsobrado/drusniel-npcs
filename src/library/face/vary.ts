@@ -16,7 +16,7 @@ export interface HeadTraits {
 
 type Measures = Readonly<Record<string, number>>;
 interface Change { readonly times: Measures; readonly plus: Measures }
-const { woman, old, heavy, people, either, spread } = rows as unknown as { woman: Change; old: Change; heavy: Change; people: Record<string, Measures>; either: Measures; spread: number };
+const { woman, old, heavy, people, either, spread, uneven } = rows as unknown as { woman: Change; old: Change; heavy: Change; people: Record<string, Measures>; either: Measures; spread: number; uneven: Measures };
 
 /** One head of a race: the middle of it, moved by sex, age and weight, and by what is this person's own. */
 export function anatomyOf(race: AnatomyId, { woman: female = 0, age = 0, weight = 0, id }: Partial<HeadTraits> = {}): Anatomy {
@@ -40,6 +40,7 @@ export function anatomyOf(race: AnatomyId, { woman: female = 0, age = 0, weight 
       for (const [path, share] of Object.entries(measures)) change(path, (value) => value * (1 + share * far));
     }
     for (const [path, more] of Object.entries(either)) change(path, (value) => value + more * draw(path));
+    for (const [part, most] of Object.entries(uneven)) change(`uneven.${part}`, () => most * draw(`uneven.${part}`));
   }
   apply(woman, female);
   apply(old, age);

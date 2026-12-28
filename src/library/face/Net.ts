@@ -53,18 +53,23 @@ export class Net {
   }
 
   /** Evens out the spacing: points slide along the skin toward the middle of their neighbours. */
-  public relax(rounds: number, settle: (p: Vec3) => Vec3): void {
+  public relax(rounds: number, settle: (p: Vec3, id: number, round: number) => Vec3): void {
     for (let round = 0; round < rounds; round += 1) {
       const next = this.points.map((p, i) => {
         const near = this.links[i]!;
         if (this.held[i] || near.size === 0 || (this.twins[i] ?? i) !== i) return p;
         let sum: Vec3 = [0, 0, 0];
         for (const j of near) sum = add(sum, this.points[j]!);
-        return settle(add(scale(p, 0.4), scale(sum, 0.6 / near.size)));
+        return settle(add(scale(p, 0.4), scale(sum, 0.6 / near.size)), i, round);
       });
       next.forEach((p, i) => { this.points[i] = p; });
       this.twins.forEach((a, b) => { if (a !== undefined) this.points[b] = this.reflected(a, a === b); });
     }
+  }
+
+  /** Every point somewhere else. */
+  public move(to: (p: Vec3) => Vec3): void {
+    this.points.forEach((p, i) => { this.points[i] = to(p); });
   }
 
   /** The same points with some of the triangles. */
