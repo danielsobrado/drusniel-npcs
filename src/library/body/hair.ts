@@ -41,9 +41,7 @@ const STYLES: Readonly<Record<HairStyle, Style | null>> = {
  * Leaves out what a surface of hair has where none grows. It only hides under the skin there: a sharp nose comes through it,
  * and a jaw that opens leaves it behind. `grown` has the hair of every vertex from `start` on.
  */
-function shear({ draft, head }: Figure, start: number, from: number, grown: readonly number[]): void {
-  // Heads of the first two revisions keep every triangle they had.
-  if (!head.form) return;
+function shear({ draft }: Figure, start: number, from: number, grown: readonly number[]): void {
   let write = from;
   for (let i = from; i < draft.index.length; i += 3) {
     const face = [draft.index[i]!, draft.index[i + 1]!, draft.index[i + 2]!];
@@ -162,7 +160,9 @@ function jawBeard(figure: Figure, thick: number, goatee = false): void {
   draft.grid({ zone: 'hair', cols: figure.count(60, 12), rows: figure.count(26, 6), closed: false }, (u, v) => {
     const direction = headDirection(lerp(0.13, 0.87, u), lerp(0.03, 0.6, v));
     const p = head.cast(direction);
-    const grown = beardMask(p) * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
+    // Above the mouth the moustache is all there is.
+    const lip = p[1] > head.marks.mouthY ? smooth(0.09, 0.13, Math.abs(p[0])) : 1;
+    const grown = beardMask(p) * lip * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
     growth.push(grown);
     const low = smooth(-0.2, -0.44, p[1]);
     const ridge = figure.far ? 0 : thick * 0.16 * Math.sin(Math.atan2(p[0], p[2]) * 26 + Math.sin(p[1] * 16 + seed));
