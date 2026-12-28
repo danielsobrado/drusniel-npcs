@@ -1,0 +1,235 @@
+import { add, lerp, mix3, normalize, profile, scale, smooth, sub, type Vec3 } from '../vec';
+import type { FaceForm } from './FaceForm';
+import { Net } from './Net';
+
+/** Quads from the line of the nose to the nape. */
+const HALF = 34;
+const ROWS = 56;
+/** Rows of the neck, below the first that is cast. */
+const NECK = 8;
+interface Block { readonly c0: number; readonly c1: number; readonly r0: number; readonly r1: number }
+/** Cells of the grid that rings take the place of, on the side of positive x. The mouth reaches as far the other way. */
+const EYE: Block = { c0: 3, c1: 13, r0: 30, r1: 38 };
+const NOSTRIL: Block = { c0: 1, c1: 5, r0: 22, r1: 26 };
+const MOUTH: Block = { c0: -9, c1: 9, r0: 13, r1: 21 };
+
+export interface HeadNet {
+  readonly net: Net;
+  /** Triangles that lie on the skin; the ones after them line the openings. */
+  readonly skin: number;
+}
+
+interface Ray { readonly from: Vec3; readonly to: Vec3 }
+
+/** The first guess of where a column and a row lie: eyes, nostrils and mouth have theirs. */
+function guess({ anatomy, globe }: FaceForm): (c: number, r: number) => Ray {
+  const { nose: { wing: [wing, round], tip }, mouth, eye } = anatomy;
+  const inner = globe[0] - eye.long;
+  const outer = globe[0] + eye.long;
+  const x = profile([[0, 0], [1, wing * 0.2], [3, Math.max(inner * 0.72, wing * 0.75)], [5, wing + round * 1.25], [9, mouth.half * 1.32], [13, outer * 1.13]]);
+  const wide = Math.asin(Math.min(0.95, (outer * 1.13) / 0.35));
+  const turn = (c: number): number => {
+    const a = Math.abs(c);
+    return Math.sign(c) * (a <= 13 ? Math.asin(Math.min(0.95, x(a)[0]! / 0.35)) : lerp(wide, Math.PI, ((a - 13) / (HALF - 13)) ** 0.92));
+  };
+  const [my] = mouth.at;
+  const base = tip[0] - anatomy.nose.ball * 0.9;
+  const rise = profile([
+    [NECK, -0.54], [11, anatomy.jaw.chin[1]], [MOUTH.r0, my - mouth.lower * 2], [MOUTH.r1, Math.min(my + mouth.upper * 2.2, base - 0.022)],
+    [NOSTRIL.r0, base - 0.012], [NOSTRIL.r1, tip[0] * 0.85], [EYE.r0, globe[1] - eye.radius * 1.35], [EYE.r1, globe[1] + eye.radius * 1.35], [43, 0.165]
+  ]);
+  const lift = (r: number): number => (r <= 43 ? Math.atan(rise(r)[0]! / 0.38) : lerp(Math.atan(0.165 / 0.38), Math.PI / 2, (r - 43) / (ROWS - 43)));
+  return (c, r) => {
+    const [t, l] = [turn(c), lift(r)];
+    // Below the eyes the sides are seen level: from the middle of the head, a neck hides the jaw.
+    const level = smooth(13, 20, Math.abs(c)) * smooth(43, 34, r);
+    return { from: [0, level * Math.tan(l) * 0.38, 0], to: normalize([Math.sin(t), Math.tan(l) * (1 - level), Math.cos(t)]) };
+  };
+}
+
+/** Corners of a block's rim, from the middle of its far side over the top, back under it: counter-clockwise from before for positive x. */
+function rim({ c0, c1, r0, r1 }: Block): (readonly [number, number])[] {
+  const middle = (r0 + r1) / 2;
+  const path: [number, number][] = [];
+  for (let r = middle; r < r1; r += 1) path.push([c1, r]);
+  for (let c = c1; c > c0; c -= 1) path.push([c, r1]);
+  for (let r = r1; r > r0; r -= 1) path.push([c0, r]);
+  for (let c = c0; c < c1; c += 1) path.push([c, r0]);
+  for (let r = r0; r < middle; r += 1) path.push([c1, r]);
+  return path;
+}
+
+interface Loop {
+  /** Free rings between the ring before and this one. */
+  readonly between: number;
+  /** `turn` runs from 0 to 1 round the opening, `at` is where the ring before has this point. */
+  readonly at: (turn: number, before: Vec3) => Vec3;
+  /** Where the ring stays put. Everywhere, unless said. */
+  readonly held?: (turn: number) => boolean;
+}
+
+export function buildHeadNet(form: FaceForm): HeadNet {
+  const net = new Net();
+  const settle = (p: Vec3): Vec3 => form.settle(p, 1);
+  const direction = guess(form);
+  const look = (c: number, r: number): Vec3 => { const { from, to } = direction(c, r); return form.cast(to, from); };
+  const grid = new Map<number, number>();
+  const wrap = (c: number): number => (c > HALF ? c - 2 * HALF : c <= -HALF ? c + 2 * HALF : c);
+  const key = (c: number, r: number): number => r * 1000 + wrap(c) + 500;
+  const blocks: Block[] = [MOUTH, ...[EYE, NOSTRIL].flatMap((block) => [block, { ...block, c0: -block.c1, c1: -block.c0 }])];
+  const within = (c: number, r: number, edge: number): boolean => blocks.some(({ c0, c1, r0, r1 }) => c > c0 - edge && c < c1 && r > r0 - edge && r < r1);
+  const [neckWide, neckDeep] = form.anatomy.neck;
+  const jawline = new Map<number, Vec3>();
+  for (let c = -HALF + 1; c <= HALF; c += 1) jawline.set(c, look(c, NECK));
+  const top = net.point(form.cast([0, 1, 0]));
+  for (let r = 0; r < ROWS; r += 1) for (let c = -HALF + 1; c <= HALF; c += 1) {
+    if (within(c, r, 0)) continue;
+    const turn = Math.atan2(direction(c, NECK).to[0], direction(c, NECK).to[2]);
+    const low: Vec3 = [Math.sin(turn) * neckWide, -0.86, Math.cos(turn) * neckDeep - 0.115];
+    const p = r >= NECK ? look(c, r) : form.settle(mix3(low, jawline.get(c)!, r / NECK), 5);
+    grid.set(key(c, r), net.point(r === 0 ? [p[0], -0.86, p[2]] : p, r === 0));
+  }
+  const tip = NOSTRIL.r1 + 1;
+  // The tip of the nose has a point of its own, or evening out would cut it off.
+  net.hold(grid.get(key(0, tip))!, form.before(0, form.anatomy.nose.tip[0]));
+  const id = (c: number, r: number): number => (r === ROWS ? top : grid.get(key(c, r))!);
+  for (let r = 0; r < ROWS; r += 1) for (let c = -HALF + 1; c <= HALF; c += 1) {
+    if (within(c, r, 1)) continue;
+    if (r === ROWS - 1) {
+      net.triangle(id(c, r), id(c + 1, r), top);
+      net.link(id(c, r), id(c + 1, r));
+      net.link(id(c, r), top);
+    } else net.quad(id(c, r), id(c + 1, r), id(c + 1, r + 1), id(c, r + 1));
+  }
+
+  const lining: (() => void)[] = [];
+  /** Rings from the rim of a block to its opening, and `inside` rings that line it and are not on the skin. */
+  const opening = (block: Block, sign: 1 | -1, loops: readonly Loop[], inside: readonly ((turn: number, before: Vec3) => Vec3)[]): void => {
+    const path = rim(block);
+    const count = path.length;
+    let ring = path.map(([c, r]) => id(c * sign, r));
+    const stitch = (next: number[]): void => ring.forEach((a, i) => {
+      const [b, d, e] = [ring[(i + 1) % count]!, next[i]!, next[(i + 1) % count]!];
+      if (sign > 0) net.quad(a, b, e, d);
+      else net.quad(b, a, d, e);
+    });
+    const mirrored = ([x, y, z]: Vec3): Vec3 => [x * sign, y, z];
+    for (const { between, at, held = () => true } of loops) {
+      const from = ring.map((i) => net.points[i]!);
+      const goal = from.map((p, i) => mirrored(at(i / count, mirrored(p))));
+      for (let step = 1; step <= between + 1; step += 1) {
+        const last = step === between + 1;
+        const next = goal.map((g, i) => net.point(last ? g : settle(mix3(from[i]!, g, step / (between + 1))), last && held(i / count)));
+        stitch(next);
+        ring = next;
+      }
+    }
+    const seam = ring;
+    // Lined only once the skin lies still.
+    lining.push(() => {
+      ring = seam;
+      for (const at of inside) {
+        const next = ring.map((i, k) => net.point(mirrored(at(k / count, mirrored(net.points[i]!))), true));
+        stitch(next);
+        ring = next;
+      }
+    });
+  };
+
+  for (const sign of [1, -1] as const) {
+    opening(EYE, sign, eyeLoops(form), eyeLining(form));
+    const { loops, inside } = nostril(form);
+    opening(NOSTRIL, sign, loops, inside);
+  }
+  opening(MOUTH, 1, mouthLoops(form), []);
+
+  net.relax(14, settle);
+  net.close();
+  const skin = net.triangles.length;
+  lining.forEach((line) => line());
+  net.close();
+  return { net, skin };
+}
+
+/** The slit between the lids. 0 is its outer corner; it runs over the top to the inner one and back below. */
+function lidEdge({ anatomy: { eye: { radius: r, long, open, tilt } }, globe }: FaceForm): (turn: number, out: number) => Vec3 {
+  return (turn, out) => {
+    const upper = turn <= 0.5;
+    const s = Math.cos(turn * Math.PI * 2);
+    // The upper lid is highest toward the nose, the lower lowest away from it.
+    const skew = upper ? s + 0.2 * (1 - s * s) : s - 0.24 * (1 - s * s);
+    const arc = Math.max(0, 1 - Math.abs(skew) ** 2.1) ** 0.85;
+    const y = (upper ? open * 0.94 : -open) * arc + tilt * s;
+    const x = long * s;
+    const depth = Math.sqrt(Math.max(0.05, 1 - (x / (r * 1.38)) ** 2 - (y / (r * 1.16)) ** 2));
+    return add(globe, [x, y, r * 1.13 * depth * out]);
+  };
+}
+
+function eyeLoops(form: FaceForm): Loop[] {
+  const edge = lidEdge(form);
+  return [{ between: 5, at: (turn) => edge(turn, 1.004) }];
+}
+
+/** The lids are as thick as they stand off the ball, and go on behind what can be seen. */
+function eyeLining(form: FaceForm): ((turn: number, before: Vec3) => Vec3)[] {
+  const { globe, anatomy: { eye: { radius: r } } } = form;
+  const onto = (p: Vec3, reach: number): Vec3 => add(globe, scale(normalize(sub(p, globe)), r * reach));
+  return [
+    (_, p) => mix3(p, onto(p, 1.01), 0.75),
+    (_, p) => { const q = onto(p, 1); return [globe[0] + (q[0] - globe[0]) * 1.12, globe[1] + (q[1] - globe[1]) * 1.3, q[2] - r * 0.3]; }
+  ];
+}
+
+function nostril(form: FaceForm): { loops: Loop[]; inside: ((turn: number, before: Vec3) => Vec3)[] } {
+  const { nose: { tip: [ty, tz], ball, wing: [wx, wr] }, mouth: { at: [, lip] } } = form.anatomy;
+  /** The underside of the nose, met from below. */
+  const under = (x: number, z: number): Vec3 => {
+    let y = ty - ball * 2.4;
+    for (let i = 0; i < 40 && y < ty; i += 1) {
+      const d = form.field([x, y, z]);
+      if (d < 0.0004) break;
+      y += d * 0.8;
+    }
+    return [x, y, z];
+  };
+  const middle = under(wx * 0.62, lerp(lip, tz - ball * 0.6, 0.42));
+  // Long from the tip back to the wing, and wider there.
+  const oval = (turn: number): Vec3 => {
+    const a = turn * Math.PI * 2;
+    const [side, ahead] = [Math.cos(a) * wr * 0.42, Math.sin(a)];
+    return under(middle[0] + side * (1 - ahead * 0.2) - ahead * wr * 0.22, middle[2] + ahead * wr * 0.52);
+  };
+  const deep: Vec3 = add(middle, [-0.004, 0.026, -0.004]);
+  return {
+    loops: [{ between: 1, at: oval }],
+    inside: [(_, p) => add(mix3(p, middle, 0.14), [0, 0.009, 0]), (_, p) => mix3(p, deep, 0.6), () => deep]
+  };
+}
+
+function mouthLoops(form: FaceForm): Loop[] {
+  const { upper, lower, bite } = form.anatomy.mouth;
+  const place = (turn: number): { s: number; top: boolean } => {
+    const even = 1 - 4 * Math.min(turn, 1 - turn);
+    // Not so crowded at the corners as a circle would be.
+    return { s: lerp(Math.cos(turn * Math.PI * 2), even, 0.55), top: turn <= 0.5 };
+  };
+  const lips = (turn: number, share: number): Vec3 => {
+    const { s, top } = place(turn);
+    const a = Math.abs(s);
+    const slit = form.slit(a);
+    const bow = 1 + 0.1 * Math.exp(-(((a - 0.2) / 0.13) ** 2)) - 0.14 * Math.exp(-((a / 0.09) ** 2));
+    const full = top ? upper * bow * (1 - a ** 2.4) ** 0.8 + 0.003 : -lower * (1 - a ** 2.2) ** 0.7 - 0.003;
+    const y = slit[1] + full * share;
+    return form.settle(form.before(s * form.anatomy.mouth.half * (1 + 0.07 * a ** 6), y), 1);
+  };
+  return [
+    { between: 3, at: (turn) => lips(turn, 1.08), held: (turn) => Math.abs(place(turn).s) < 0.8 },
+    { between: 2, at: (turn) => {
+      const { s } = place(turn);
+      const [, y, z] = form.slit(Math.abs(s));
+      const skin = form.before(s * form.anatomy.mouth.half, y);
+      return [skin[0], y, Math.min(skin[2] - Math.min(0.007, upper * 0.22) * (1 - Math.abs(s) ** 4), z + bite + 0.02)];
+    } }
+  ];
+}
