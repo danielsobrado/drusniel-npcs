@@ -1,33 +1,27 @@
-import { add, lerp, normalize, scale, type Vec3 } from '../vec';
+import { lerp, type Vec3 } from '../vec';
 import type { Anatomy } from './Anatomy';
 import { buildEar } from './ear';
 import { FaceForm } from './FaceForm';
 import { buildHeadNet } from './faceNet';
 import { Net } from './Net';
+import { mover, type FaceMoves } from './moves';
+import { sweep } from './sweep';
+import { buildTeeth } from './teeth';
 import { unevenness } from './uneven';
+import { yieldTo } from './yield';
 
-export type BustPart = 'skin' | 'ear' | 'eye' | 'iris' | 'pupil' | 'tusk' | 'lining';
+export type BustPart = 'skin' | 'ear' | 'eye' | 'iris' | 'pupil' | 'tusk' | 'lining' | 'tooth' | 'gum' | 'tongue';
 
 export interface Bust {
   readonly form: FaceForm;
-  readonly parts: readonly { readonly part: BustPart; readonly net: Net }[];
+  readonly parts: readonly Piece[];
 }
 
-/** Rings along an axis. */
-function sweep(count: number, rings: readonly ((turn: number) => Vec3)[], turned: boolean): Net {
-  const net = new Net();
-  let last: number[] = [];
-  for (const ring of rings) {
-    const next = Array.from({ length: count }, (_, i) => net.point(ring((i / count) * Math.PI * 2)));
-    if (last.length) next.forEach((a, i) => {
-      const j = (i + 1) % count;
-      if (turned) net.quad(last[j]!, last[i]!, a, next[j]!);
-      else net.quad(last[i]!, last[j]!, next[j]!, a);
-    });
-    last = next;
-  }
-  net.close();
-  return net;
+export interface Piece {
+  readonly part: BustPart;
+  readonly net: Net;
+  /** How much of each point goes with the jaw, or of all of them. */
+  readonly jaw: readonly number[] | number;
 }
 
 /** A band of the eyeball between two angles from where it looks. */
@@ -40,36 +34,50 @@ function ball({ anatomy: { eye: { radius: r } }, globe }: FaceForm, sign: number
   }), true);
 }
 
-function tusk(form: FaceForm, sign: number): Net {
-  const [long, thick] = form.anatomy.tusk;
-  const root = form.slit(0.64);
-  const { bite } = form.anatomy.mouth;
-  const path = (v: number): Vec3 => add([root[0], root[1] - 0.022, root[2] - 0.004 + bite * 0.55], [0.2 * long * v, long * v, long * (0.34 * Math.sin(v * 2.2))]);
-  return sweep(12, [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.88, 0.96, 1].map((v) => {
-    const c = path(v);
-    const axis = normalize([0.2, 1, 0.34 * 2.2 * Math.cos(v * 2.2)]);
-    const side: Vec3 = [1, -axis[0], 0];
-    const ahead: Vec3 = [0, -axis[2], axis[1]];
-    const r = thick * Math.sqrt(1 - v * 0.999) * (1 - 0.3 * v);
-    return (turn: number): Vec3 => {
-      const p = add(c, add(scale(side, Math.cos(turn) * r), scale(ahead, -Math.sin(turn) * r)));
-      return [p[0] * sign, p[1], p[2]];
-    };
-  }), sign > 0);
+/** What the soft parts move, and what is only carried. */
+const SOFT: ReadonlySet<BustPart> = new Set(['skin', 'lining']);
+
+export interface BustOptions {
+  /** Without what gives a race away at once: ears and tusks. */
+  readonly plain?: boolean;
+  /** Without teeth, gums and tongue: whoever is a few steps away shows none of them, only the dark of the mouth. */
+  readonly far?: boolean;
 }
 
-/** A bald head on its neck. `plain` leaves out what gives a race away at once: ears and tusks. */
-export function buildBust(anatomy: Anatomy, plain = false): Bust {
+/** A bald head on its neck, as `poseBust` wants it: its lips do not yet know of its tusks. */
+export function buildBust(anatomy: Anatomy, { plain = false, far = false }: BustOptions = {}): Bust {
   const form = new FaceForm(anatomy);
-  const { net, skin } = buildHeadNet(form);
-  const parts: { part: BustPart; net: Net }[] = [{ part: 'skin', net: net.slice(0, skin) }, { part: 'lining', net: net.slice(skin) }];
-  for (const sign of [1, -1] as const) {
-    parts.push({ part: 'pupil', net: ball(form, sign, 0, 0.2, 1) }, { part: 'iris', net: ball(form, sign, 0.2, 0.5, 3) }, { part: 'eye', net: ball(form, sign, 0.5, 1.7, 8) });
-    if (plain) continue;
-    parts.push({ part: 'ear', net: buildEar(form, sign) });
-    if (anatomy.tusk[0] > 0) parts.push({ part: 'tusk', net: tusk(form, sign) });
+  const { net, skin, jaw } = buildHeadNet(form);
+  const parts: Piece[] = [{ part: 'skin', net: net.slice(0, skin), jaw }, { part: 'lining', net: net.slice(skin), jaw }];
+  if (!far || (!plain && anatomy.tusk[0] > 0)) {
+    const { upper, lower, tusks } = buildTeeth(form);
+    if (!far) parts.push(
+      { part: 'tooth', net: upper.teeth, jaw: 0 }, { part: 'gum', net: upper.gum, jaw: 0 },
+      { part: 'tooth', net: lower.teeth, jaw: 1 }, { part: 'gum', net: lower.gum, jaw: 1 }, { part: 'tongue', net: lower.tongue, jaw: 1 }
+    );
+    if (!plain && tusks.triangles.length > 0) parts.push({ part: 'tusk', net: tusks, jaw: 1 });
   }
-  const move = unevenness(anatomy);
-  if (move) for (const { part, net: moved } of parts) if (part === 'skin' || part === 'lining' || part === 'tusk') moved.move(move);
+  for (const sign of [1, -1] as const) {
+    parts.push(...([['pupil', 0, 0.2, 1], ['iris', 0.2, 0.5, 3], ['eye', 0.5, 1.7, 8]] as const).map(([part, from, to, rows]) => ({ part, net: ball(form, sign, from, to, rows), jaw: 0 })));
+    if (!plain) parts.push({ part: 'ear', net: buildEar(form, sign), jaw: 0 });
+  }
+  const uneven = unevenness(anatomy);
+  if (uneven) for (const { part, net: moved } of parts) if (SOFT.has(part) || part === 'tusk') moved.move(uneven);
   return { form, parts };
+}
+
+/** The same head with its jaw and lips in a pose. The head it was made from stays as it is. */
+export function poseBust({ form, parts }: Bust, moves: FaceMoves = {}): Bust {
+  const move = mover(form.anatomy, moves);
+  const posed = parts.map(({ part, net, jaw }): Piece => {
+    const copy = net.slice(0);
+    copy.move((p, i) => move(p, typeof jaw === 'number' ? jaw : jaw[i]!, SOFT.has(part)));
+    return { part, net: copy, jaw };
+  });
+  const tusks = posed.find(({ part }) => part === 'tusk');
+  if (tusks) {
+    const aside = yieldTo(tusks.net);
+    for (const { part, net } of posed) if (part === 'skin') net.move(aside);
+  }
+  return { form, parts: posed };
 }

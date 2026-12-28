@@ -1,5 +1,7 @@
 import { add, lerp, mix3, normalize, profile, scale, smooth, sub, type Vec3 } from '../vec';
+import { Arch } from './Arch';
 import type { FaceForm } from './FaceForm';
+import { lipJaw, skinJaw, type LipPlace } from './moves';
 import { Net } from './Net';
 
 /** Quads from the line of the nose to the nape. */
@@ -21,6 +23,8 @@ export interface HeadNet {
   readonly net: Net;
   /** Triangles that lie on the skin; the ones after them line the openings. */
   readonly skin: number;
+  /** How much of each point goes with the jaw, 0 to 1. */
+  readonly jaw: readonly number[];
 }
 
 interface Ray { readonly from: Vec3; readonly to: Vec3 }
@@ -122,11 +126,15 @@ export function buildHeadNet(form: FaceForm): HeadNet {
   }
 
   const lining: (() => void)[] = [];
+  /** Points of the lips' seam and behind it, which lie in one place while the mouth is closed. */
+  const follows = new Map<number, number>();
+  /** Points of the lips: which one's, and how far toward the corner. */
+  const places = new Map<number, LipPlace>();
   /**
    * Rings from the rim of a block to its opening, and `inside` rings that line it and are not on the skin. An opening of
    * one side is made on both; one in the middle is its own mirror image.
    */
-  const opening = (block: Block, middle: boolean, loops: readonly Loop[], inside: readonly ((turn: number, before: Vec3) => Vec3)[]): void => {
+  const opening = (block: Block, middle: boolean, loops: readonly Loop[], inside: readonly ((turn: number, before: Vec3) => Vec3)[], lips?: (turn: number) => LipPlace): void => {
     const path = rim(block);
     const count = path.length;
     /** What lies across from a point: on the other ring, or farther round the same. */
@@ -150,19 +158,28 @@ export function buildHeadNet(form: FaceForm): HeadNet {
       next.forEach((here, i) => { if (leads(i)) net.pair(here, twin[across(i)]!); });
       stitch(next, twin);
     };
+    /** Which lip a point belongs to is known by its place in the ring, not by its height: a bite lifts the lower one. */
+    const seams = (): void => { if (lips) ring.forEach((point, i) => { const { s, top } = lips(i / count); follows.set(point, lipJaw(Math.abs(s), top)); }); };
+    const sides = (): void => { if (lips) ring.forEach((point, i) => places.set(point, lips(i / count))); };
     for (const { between, at, find = settle, held = () => true } of loops) {
       const from = ring.map((i) => net.points[i]!);
       const goal = from.map((p, i) => at(i / count, p));
-      for (let step = 1; step <= between; step += 1) lay((i) => find(mix3(from[i]!, goal[i]!, step / (between + 1))), () => false);
+      for (let step = 1; step <= between; step += 1) {
+        lay((i) => find(mix3(from[i]!, goal[i]!, step / (between + 1))), () => false);
+        sides();
+      }
       lay((i) => goal[i]!, (i) => held(i / count));
+      sides();
     }
     const seam = [ring, other] as const;
+    seams();
     // Lined only once the skin lies still.
     lining.push(() => {
       [ring, other] = seam;
       for (const at of inside) {
         const before = ring.map((i) => net.points[i]!);
         lay((i) => at(i / count, before[i]!), () => true);
+        seams();
       }
     });
   };
@@ -170,7 +187,7 @@ export function buildHeadNet(form: FaceForm): HeadNet {
   opening(EYE, false, eyeLoops(form), eyeLining(form));
   const { loops, inside } = nostril(form);
   opening(NOSTRIL, false, loops, inside);
-  opening(MOUTH, true, mouthLoops(form), []);
+  opening(MOUTH, true, mouthLoops(form), mouthLining(form), lipPlace);
 
   // The slope of the skin costs four looks at the form and hardly changes from one round to the next.
   const slopes: Vec3[] = [];
@@ -182,7 +199,7 @@ export function buildHeadNet(form: FaceForm): HeadNet {
   const skin = net.triangles.length;
   lining.forEach((line) => line());
   net.close();
-  return { net, skin };
+  return { net, skin, jaw: net.points.map((p, i) => follows.get(i) ?? skinJaw(form.anatomy, p, places.get(i))) };
 }
 
 /** The slit between the lids. 0 is its outer corner; it runs over the top to the inner one and back below. */
@@ -244,17 +261,44 @@ function nostril(form: FaceForm): { loops: Loop[]; inside: ((turn: number, befor
   };
 }
 
+/** Where a turn round the mouth is: from one corner (1) over the upper lip to the other (-1), and back under it. */
+function lipPlace(turn: number): LipPlace {
+  const even = 1 - 4 * Math.min(turn, 1 - turn);
+  // Not so crowded at the corners as a circle would be.
+  return { s: lerp(Math.cos(turn * Math.PI * 2), even, 0.55), top: turn <= 0.5 };
+}
+
+/** The wet side of the lips, the pocket before the gums, the roof and the floor, and the throat. */
+function mouthLining(form: FaceForm): ((turn: number, before: Vec3) => Vec3)[] {
+  const arches = [new Arch(form, true), new Arch(form, false)] as const;
+  const [my] = form.anatomy.mouth.at;
+  const wall = (turn: number, off: number, up: number): Vec3 => {
+    const { s, top } = lipPlace(turn);
+    const [x, z] = arches[top ? 1 : 0].wall(s, off);
+    return [x, my + (top ? up : -up) * (1 - 0.6 * Math.abs(s) ** 6), z];
+  };
+  const rolled = (turn: number, p: Vec3, back: number, up: number): Vec3 => {
+    const { s, top } = lipPlace(turn);
+    return [p[0], p[1] + (top ? up : -up) * (1 - s ** 4), p[2] - back];
+  };
+  return [
+    (turn, p) => rolled(turn, p, 0.008, 0.002),
+    (turn, p) => rolled(turn, p, 0.007, 0.012),
+    (turn, p) => mix3(p, wall(turn, 0.021, 0.075), 0.5),
+    (turn) => wall(turn, 0.022, 0.092),
+    (turn) => wall(turn, -0.012, 0.1),
+    (turn) => { const [x, y, z] = wall(turn, -0.04, 0.085); return [x * 0.8, y, lerp(z, 0.1, 0.45)]; },
+    (turn) => { const [x, y] = wall(turn, -0.05, 0.05); return [x * 0.5, y, 0.07]; },
+    () => [0, my, 0.03]
+  ];
+}
+
 function mouthLoops(form: FaceForm): Loop[] {
   const { upper, lower, bite, half } = form.anatomy.mouth;
   // Under a bite the lips meet on the upper one, behind the ledge of the lower.
   const over = smooth(0, 0.03, bite);
-  const place = (turn: number): { s: number; top: boolean } => {
-    const even = 1 - 4 * Math.min(turn, 1 - turn);
-    // Not so crowded at the corners as a circle would be.
-    return { s: lerp(Math.cos(turn * Math.PI * 2), even, 0.55), top: turn <= 0.5 };
-  };
   const lips = (turn: number, share: number): Vec3 => {
-    const { s, top } = place(turn);
+    const { s, top } = lipPlace(turn);
     const a = Math.abs(s);
     const slit = form.slit(a);
     const bow = 1 + 0.1 * Math.exp(-(((a - 0.2) / 0.13) ** 2)) - 0.14 * Math.exp(-((a / 0.09) ** 2));
@@ -263,9 +307,9 @@ function mouthLoops(form: FaceForm): Loop[] {
     return form.settle(form.before(s * form.anatomy.mouth.half * (1 + 0.1 * a ** 6), y), 1);
   };
   return [
-    { between: 3, at: (turn) => lips(turn, 1.08), held: (turn) => Math.abs(place(turn).s) < 0.8 },
+    { between: 3, at: (turn) => lips(turn, 1.08), held: (turn) => Math.abs(lipPlace(turn).s) < 0.8 },
     { between: 3, find: ([x, y]) => form.before(x, y), at: (turn) => {
-      const { s } = place(turn);
+      const { s } = lipPlace(turn);
       const [, y, z] = form.slit(Math.abs(s));
       const crease = Math.min(0.007, upper * 0.2) * (1 - s * s);
       const skin = form.before(s * half, y + over * upper * 0.25);

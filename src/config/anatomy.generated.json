@@ -97,7 +97,12 @@
     "tusk": [
       0,
       0
-    ]
+    ],
+    "teeth": {
+      "size": 1,
+      "sharp": 0,
+      "crooked": 0.15
+    }
   },
   "elf": {
     "skull": {
@@ -197,7 +202,12 @@
     "tusk": [
       0,
       0
-    ]
+    ],
+    "teeth": {
+      "size": 0.95,
+      "sharp": 0.1,
+      "crooked": 0.05
+    }
   },
   "darkElf": {
     "skull": {
@@ -297,7 +307,12 @@
     "tusk": [
       0,
       0
-    ]
+    ],
+    "teeth": {
+      "size": 0.97,
+      "sharp": 0.2,
+      "crooked": 0.05
+    }
   },
   "dwarf": {
     "skull": {
@@ -397,7 +412,12 @@
     "tusk": [
       0,
       0
-    ]
+    ],
+    "teeth": {
+      "size": 1.08,
+      "sharp": 0,
+      "crooked": 0.35
+    }
   },
   "goblin": {
     "skull": {
@@ -497,7 +517,12 @@
     "tusk": [
       0,
       0
-    ]
+    ],
+    "teeth": {
+      "size": 1,
+      "sharp": 0.85,
+      "crooked": 0.9
+    }
   },
   "orc": {
     "skull": {
@@ -597,6 +622,11 @@
     "tusk": [
       0.12,
       0.022
-    ]
+    ],
+    "teeth": {
+      "size": 1.2,
+      "sharp": 0.4,
+      "crooked": 0.6
+    }
   }
 }

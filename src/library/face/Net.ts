@@ -68,8 +68,8 @@ export class Net {
   }
 
   /** Every point somewhere else. */
-  public move(to: (p: Vec3) => Vec3): void {
-    this.points.forEach((p, i) => { this.points[i] = to(p); });
+  public move(to: (p: Vec3, id: number) => Vec3): void {
+    this.points.forEach((p, i) => { this.points[i] = to(p, i); });
   }
 
   /** The same points with some of the triangles. */
@@ -103,6 +103,16 @@ export class Net {
       for (const k of [a, b, c]) sums[k] = add(sums[k]!, n);
     }
     return sums.map(normalize);
+  }
+
+  /** What a closed net holds. Below nothing, it is inside out. */
+  public volume(): number {
+    let sum = 0;
+    for (let i = 0; i < this.triangles.length; i += 3) {
+      const [a, b, c] = [this.points[this.triangles[i]!]!, this.points[this.triangles[i + 1]!]!, this.points[this.triangles[i + 2]!]!];
+      sum += dot(a, cross(b, c)) / 6;
+    }
+    return sum;
   }
 
   /** The steepest turn between a triangle and the skin's own normal, as a cosine: below nothing, a cell is folded over. */

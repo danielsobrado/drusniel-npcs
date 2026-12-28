@@ -11,6 +11,7 @@
 #   neck    half its width and depth, and how far the voice box stands out
 #   ear     height and width without the point, length of the point, its lean back, how far it stands off
 #   tusk    length and thickness; 0 for none
+#   teeth   how long against a human's, from blunt (0) to pointed (1), from even (0) to crooked (1)
 human:
   skull: { size: [0.312, 0.35, 0.415], at: [0.15, -0.055], flat: 0 }
   cheek: { at: [0.18, -0.085, 0.24], thick: 0.046, hollow: 0.05 }
@@ -22,6 +23,7 @@ human:
   neck: [0.205, 0.225, 0.016]
   ear: { size: [0.25, 0.145], point: 0, lean: 0.25, flare: 0.42 }
   tusk: [0, 0]
+  teeth: { size: 1, sharp: 0, crooked: 0.15 }
 elf:
   skull: { size: [0.292, 0.352, 0.405], at: [0.147, -0.055], flat: 0 }
   cheek: { at: [0.182, -0.07, 0.238], thick: 0.043, hollow: 0.1 }
@@ -33,6 +35,7 @@ elf:
   neck: [0.178, 0.198, 0.01]
   ear: { size: [0.25, 0.14], point: 0.2, lean: 0.5, flare: 0.42 }
   tusk: [0, 0]
+  teeth: { size: 0.95, sharp: 0.1, crooked: 0.05 }
 darkElf:
   skull: { size: [0.296, 0.355, 0.41], at: [0.145, -0.055], flat: 0.01 }
   cheek: { at: [0.186, -0.07, 0.238], thick: 0.045, hollow: 0.3 }
@@ -44,6 +47,7 @@ darkElf:
   neck: [0.18, 0.2, 0.012]
   ear: { size: [0.25, 0.14], point: 0.105, lean: 0.35, flare: 0.36 }
   tusk: [0, 0]
+  teeth: { size: 0.97, sharp: 0.2, crooked: 0.05 }
 dwarf:
   skull: { size: [0.325, 0.325, 0.41], at: [0.148, -0.055], flat: 0.02 }
   cheek: { at: [0.202, -0.085, 0.25], thick: 0.056, hollow: 0 }
@@ -55,6 +59,7 @@ dwarf:
   neck: [0.27, 0.265, 0.008]
   ear: { size: [0.27, 0.165], point: 0, lean: 0.25, flare: 0.5 }
   tusk: [0, 0]
+  teeth: { size: 1.08, sharp: 0, crooked: 0.35 }
 goblin:
   skull: { size: [0.335, 0.335, 0.43], at: [0.17, -0.1], flat: 0.05 }
   cheek: { at: [0.2, -0.06, 0.235], thick: 0.052, hollow: 0.55 }
@@ -66,6 +71,7 @@ goblin:
   neck: [0.152, 0.175, 0.014]
   ear: { size: [0.27, 0.19], point: 0.3, lean: 0.9, flare: 0.85 }
   tusk: [0, 0]
+  teeth: { size: 1.0, sharp: 0.85, crooked: 0.9 }
 orc:
   skull: { size: [0.308, 0.315, 0.395], at: [0.145, -0.06], flat: 0.1 }
   cheek: { at: [0.208, -0.08, 0.245], thick: 0.06, hollow: 0 }
@@ -77,3 +83,4 @@ orc:
   neck: [0.285, 0.28, 0.01]
   ear: { size: [0.2, 0.13], point: 0.1, lean: 0.9, flare: 0.5 }
   tusk: [0.12, 0.022]
+  teeth: { size: 1.2, sharp: 0.4, crooked: 0.6 }

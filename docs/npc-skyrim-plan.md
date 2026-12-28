@@ -101,12 +101,17 @@ A preview, in its second round on 28 December. No town, recipe or export uses it
 
 ![Human, elf, dark elf, dwarf, orc and goblin in clay](images/clay-heads.jpg)
 
-[Without ears and tusks](images/clay-heads-plain.jpg) · [Women, age and weight](images/clay-people.jpg) · [Six people of each race](images/clay-crowd.jpg). Take them again with `npm run clay`; `scripts/clay.mjs` says how to choose sheets, people, views, close-ups and wire.
+[Without ears and tusks](images/clay-heads-plain.jpg) · [Women, age and weight](images/clay-people.jpg) · [Six people of each race](images/clay-crowd.jpg) · [Mouths](images/clay-mouths.jpg) · [Talk](images/clay-talk.jpg). Take them again with `npm run clay`; `scripts/clay.mjs` says how to choose sheets, people, views, close-ups and wire.
 
 - **The fixed layout works.** [`faceNet.ts`](../src/library/face/faceNet.ts) has rings round eyes, nostrils and mouth, the same for everybody. One side is found and the other mirrors it. It follows the orc's underbite, so patches are not needed.
 - **A race is a row** in [`anatomy.yaml`](../config/anatomy.yaml): skull, cheekbone, brow, eye, nose, mouth, jaw, neck, ear and tusk, in heads.
 - **A person is a race moved by rules** in [`head-variation.yaml`](../config/head-variation.yaml): what a woman, years and weight change, and sixteen traits of one's own that each move several measures together. Every trait has its own stream from the id, so a trait added later changes nobody. Years change skin and cartilage, never the bones. The soft parts of the two sides differ by a few thousandths of a head, and the bones and eyes do not ([`uneven.ts`](../src/library/face/uneven.ts)).
-- **Cost.** About 13,300 triangles for a bald head with ears and eyes, and about 0.05 to 0.15 s to build, less than half of what the second round first took: the form is one row of numbers, and the slope of the skin is not asked for in every round. For crowds it still belongs in the worker. As an id always gives the same head, results can be kept on disk after the first visit, or made ahead for named people.
+- **The mouth has an inside.** [`Arch.ts`](../src/library/face/Arch.ts) fits a dental arch under the skin of each face; [`teeth.ts`](../src/library/face/teeth.ts) puts 14 teeth to a jaw on it, with gums and a tongue. An orc's lower arch stands before the upper one, and its tusks take the place of the lower canines and grow from their sockets. `teeth` in `anatomy.yaml` says how long, pointed and crooked they are.
+- **Jaw and lips move.** Every point knows how much of it goes with the jaw, as a bone would need it; [`moves.ts`](../src/library/face/moves.ts) adds `smile`, `round`, `wide` and `snarl`, the first three named as today's moods. [`faceMouth.test.ts`](../tests/faceMouth.test.ts) tries seven poses on four people of each race, and three and a half seconds of talk on one: no tooth or gum may stand before the skin, closed lips stay closed, and nothing moves about the eyes.
+- **Lips give way to tusks.** [`yield.ts`](../src/library/face/yield.ts) presses the skin aside where a tusk passes, in every pose, as the lips slide along it. In the game this needs a correction to each shape, as bones alone do not do it.
+- **Talk.** [`speech.ts`](../src/library/face/speech.ts) says how the mouth of somebody stands at any moment: vowels that run into each other, lips that close between them, and breaths. An id always says the same.
+- **A few steps away** `buildBust(anatomy, { far: true })` leaves out teeth, gums and tongue, but keeps tusks: about 14,000 triangles in place of 20,700. The skin itself is not yet simpler.
+- **Cost.** About 20,700 triangles for a bald head with ears, eyes and teeth, and about 0.05 to 0.15 s to build, less than half of what the second round first took: the form is one row of numbers, and the slope of the skin is not asked for in every round. For crowds it still belongs in the worker. As an id always gives the same head, results can be kept on disk after the first visit, or made ahead for named people.
 - [`face.test.ts`](../tests/face.test.ts) checks that the skin is whole and not inside out, that fewer than 1% of cells fold in the middle of a race and 0.8% in 36 different people, that a person stays the same, and that ears, mouth, bite and nose keep to the ranges of the orc and goblin plan. The orc's bite now reaches the 0.035 that plan starts from.
 
 The rough line of the jaw in the first round's pictures was mostly the viewer's: each picture wore the shadows of the one before.
@@ -115,7 +120,7 @@ Still open before it can replace today's face, as revision 3:
 
 1. Shapes: wrinkles on the forehead are finer than the layout can carry and need a normal map; heads are bald, which makes every face look longer than it will with hair.
 2. The few folded cells left, at the nostril and the corner of the mouth.
-3. An inside to the mouth: gums, teeth, and tusks that grow from the jaw. Then lids and lips that move.
+3. Lids that close, and brows for sad, angry, surprised and pained. Then moves and talk tied to the motion of a person: they are only tried in clay so far.
 4. Middle and far heads from the same layout.
 5. Hair, beards, hats and collars fitted to the new form, and the neck joined to the body.
 

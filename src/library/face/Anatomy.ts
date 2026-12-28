@@ -15,6 +15,7 @@ export interface Anatomy {
   readonly neck: Triple;
   readonly ear: { readonly size: Pair; readonly point: number; readonly lean: number; readonly flare: number };
   readonly tusk: Pair;
+  readonly teeth: { readonly size: number; readonly sharp: number; readonly crooked: number };
   /** -1 gaunt to 1 heavy, and 0 smooth to 1 old. Races have none; people do. */
   readonly soft: { readonly fat: number; readonly sag: number };
   /** How far the soft parts of one side lie from their mirror image, in heads. */
