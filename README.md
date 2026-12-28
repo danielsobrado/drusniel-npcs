@@ -4,6 +4,8 @@
 
 **Anatomical heads** are available under Person → Who → Anatomical head or with `revision: 3`. This is a procedural preview for all six races. Switch it off for revision 2. See the [implementation and visual review checklist](docs/orc-goblin-art-direction.md#revision-3-review).
 
+The [UV and texture baking plan](docs/procedural-uv-and-texture-baking-plan.md) tracks measured skin UV overlaps, shared crowd materials, GLB export and the performance checks for rollout.
+
 Medieval townsfolk of six races, and the animals and monsters round them, made entirely in code: body, face, hair, clothes, tools and movement. A library for
 Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it.
 
