@@ -1,3 +1,4 @@
+import { panelWear } from './wear';
 import art from '../../config/appearance.generated.json';
 import type { NpcMesh } from '../NpcMesh';
 import { gripPoint } from '../rig/hold';
@@ -9,7 +10,9 @@ export const SURFACE = { skin: 1, iris: 2, hair: 3, cloth: 4, wood: 5, metal: 6,
 const bell = (x: number) => Math.exp(-x*x);
 
 /** Material class plus three masks in rest space. No camera or light is baked in. */
-export function detailOf({ frame, dna, head }: Figure, mesh: NpcMesh): Uint8Array {
+export function detailOf(figure: Figure, mesh: NpcMesh): Uint8Array {
+  const { frame, dna, head } = figure;
+  const stain = panelWear(figure);
   const { age, finish, culture } = dna.appearance!;
   const masks = new Uint8Array(mesh.traits.length);
   const grips = [gripPoint(frame, 'Left'), gripPoint(frame, 'Right')];
@@ -48,7 +51,7 @@ export function detailOf({ frame, dna, head }: Figure, mesh: NpcMesh): Uint8Arra
         const high = y/frame.height;
         const soot = dna.manner.work === 'hammer' ? bell((high-0.53)/0.13) * smooth(-0.02,-0.16,x/frame.wide) : 0;
         const salt = culture === 'wyrmreach' ? smooth(0.44,0.08,high) : 0;
-        a = 1-(1-soot)*(1-(1-finish)*edge*0.42);
+        a = 1-(1-stain(x,y,z))*(1-soot)*(1-(1-finish)*edge*0.42);
         b = salt;
         c = repeat / 0.2;
       }

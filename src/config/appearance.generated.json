@@ -129,5 +129,11 @@
     "portrait": 1.65,
     "hands": 1.2,
     "minor": 0.78
+  },
+  "wear": {
+    "count": 6,
+    "radius": 0.051,
+    "stretch": 1.8,
+    "strength": 0.48
   }
 }

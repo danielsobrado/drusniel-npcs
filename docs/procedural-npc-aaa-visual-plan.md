@@ -1,5 +1,7 @@
 # Procedural NPCs with AAA visual quality
 
+**Detailed procedural NPCs** are available under Person → Who → Detailed generator or with `revision: 2`. Revision 1 remains the default pending [final visual QA](procedural-npc-visual-qa.md). The V0–V5 checkboxes track acceptance evidence.
+
 **Proposed implementation plan · 27 December 2026**
 
 Reviewed [main at 52f79da](https://github.com/danielsobrado/drusniel-npcs/tree/52f79da1154b3371e34fc9c1baaf1b413855cc58). This is the visual implementation companion to the [quality roadmap](npc-quality-roadmap.md), especially P1.1–P1.4 and P2.1. Use that document for the wider editor, performance and release work. The measurements below are CPU geometry checks. All visual improvements and acceptance targets are pending.

@@ -72,8 +72,9 @@ export class Sky {
       else mixed.lerpColors(low, ground, Math.min(1, -up / 0.08)).multiplyScalar(0.55);
       for (let column = 0; column < width; column += 1) {
         const angle = ((column + 0.5)/width-0.5)*Math.PI*2;
+        const doorway = this.time === 'doorway' ? 3.2*Math.exp(-(((angle-1.3)/0.28)**8)-((up-0.18)/0.65)**8) : 0;
         const panel = this.time === 'studio' ? 2.8 * Math.exp(-(((angle-0.92)/0.38)**4) - ((up-0.42)/0.32)**4) : 0;
-        data.set([mixed.r+panel, mixed.g+panel, mixed.b+panel, 1], (row * width + column) * 4);
+        data.set([mixed.r+panel+doorway*0.74, mixed.g+panel+doorway*0.87, mixed.b+panel+doorway, 1], (row * width + column) * 4);
       }
     }
     const next = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);

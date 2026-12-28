@@ -101,6 +101,19 @@ times:
     exposure: 1
     dusk: 0
     fog: 0.05
+  doorway:
+    label: Doorway
+    sun: 19
+    turn: 74
+    sunColor: '#ffce99'
+    sunPower: 2.7
+    skyTop: '#40567b'
+    skyLow: '#93a5c4'
+    ground: '#59402f'
+    fill: 1.15
+    exposure: 1
+    dusk: 0
+    fog: 0.02
 grounds:
   cobble: { label: Cobbles, color: '#7f7b72', second: '#5f5b53' }
   grass: { label: Grass, color: '#61733a', second: '#7f7d48' }

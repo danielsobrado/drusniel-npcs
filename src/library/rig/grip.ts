@@ -25,7 +25,7 @@ export function fitGrip(frame: Frame, dna: NpcDna, side: Side): Grip | undefined
   const shaft = normalize(heldSpace(frame,side).way(['hammer','pick','axe'].includes(tool) ? HAMMER.shaft : [0,1,0]));
   const project = (v: Vec3) => along(v,shaft,-dot(v,shaft));
   const forward = project(ARM_AXIS[side]), inward = project(PALM_AXIS[side]);
-  const thickness = (1-0.12*dna.body.feminine)*(dna.wear.hands === 'gloves' ? 1.14 : 1);
+  const thickness = (1-0.12*dna.body.feminine)*(dna.wear.hands === 'gloves' ? 1.12 : 1);
   const shaftRadius = radius*toolScale(frame,dna.body.hands)/frame.handLength;
   const move = (p: Vec3, a: number, l: number) => along(along(p,forward,l*Math.cos(a)),inward,l*Math.sin(a));
   return ['Index','Middle','Ring','Pinky'].map(name => {

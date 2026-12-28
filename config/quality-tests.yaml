@@ -28,3 +28,31 @@ extremes:
   - { id: smallest, overrides: { body: { height: 0.8, build: -1, muscle: 0, width: 0.7, shoulders: 0.75, legs: 0.75 } } }
   - { id: middling, overrides: { body: { height: 1.55, build: 0, muscle: 0.5, width: 1.15, shoulders: 1.07, legs: 0.95 } } }
   - { id: largest, overrides: { body: { height: 2.3, build: 1, muscle: 1, width: 1.6, shoulders: 1.4, belly: 1, legs: 1.15 } } }
+
+review:
+  width: 512
+  height: 640
+  lens: '85'
+  views: [face, faceSide, threeQuarter, hands]
+  subjects:
+    smith: hammer
+    border-pikeman: guard
+    matron: talk
+    depth-warden: guard
+    salvage-ironsmith: hammer
+    ice-pilot: guard
+    deep-warden: guard
+    grove-warden: guard
+  lights: [studio, overcast, sunset, doorway]
+  passes: [shaded, clay, colour, roughness, normals, silhouette]
+  wardrobe: [smith, fisher, trader, guard]
+  moment: 0.35
+  gates:
+    identity: 39
+    occupation: 36
+    trials: 48
+    preference: 0.75
+    reviewers: 5
+    penetrationMm: 2
+    gapMm: 4
+    transitionPixels: 2

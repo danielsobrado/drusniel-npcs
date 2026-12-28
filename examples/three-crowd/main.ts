@@ -2,7 +2,8 @@ import * as THREE from 'three/webgpu';
 import { townsfolk } from '@drusniel/procedural-npc/presets';
 import { createNpcBuilder, createNpcCrowd } from '@drusniel/procedural-npc/three';
 
-const renderer = new THREE.WebGPURenderer({ antialias: true });
+const params = new URLSearchParams(location.search);
+const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL:params.has('webgl') });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.append(renderer.domElement);
@@ -29,7 +30,8 @@ const builder = createNpcBuilder({
 });
 
 // One of them close by, with fingers, a face and a skeleton of his own.
-const [first, ...others] = townsfolk('Example', 'lumeshire', 9);
+const revision = params.has('detailed') ? 2 as const : 1 as const;
+const [first, ...others] = townsfolk('Example', 'lumeshire', 9).map(recipe => ({ ...recipe, revision }));
 const npc = await builder.build(first!);
 npc.position.set(4.6, 0, 6);
 npc.rotation.y = 0.7;

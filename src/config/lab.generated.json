@@ -144,6 +144,20 @@
       "exposure": 1,
       "dusk": 0,
       "fog": 0.05
+    },
+    "doorway": {
+      "label": "Doorway",
+      "sun": 19,
+      "turn": 74,
+      "sunColor": "#ffce99",
+      "sunPower": 2.7,
+      "skyTop": "#40567b",
+      "skyLow": "#93a5c4",
+      "ground": "#59402f",
+      "fill": 1.15,
+      "exposure": 1,
+      "dusk": 0,
+      "fog": 0.02
     }
   },
   "grounds": {

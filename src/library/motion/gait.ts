@@ -23,8 +23,8 @@ export const WALK: Gait = { stance: 0.61, reach: 0.4, lift: 0.075, heelUp: 0.72,
 export const RUN: Gait = { stance: 0.36, reach: 0.4, lift: 0.24, heelUp: 0.85, toeUp: 0.05, sink: 0.1, bob: 0.045, lean: 0.17, swing: 0.75, bend: 1.45 };
 
 /** Ball and heel of the foot from the ankle, in leg lengths. */
-const BALL = { z: 0.13, y: -0.1 };
-const HEEL = { z: -0.07, y: -0.1 };
+export const BALL = { z: 0.13, y: -0.1 };
+export const HEEL = { z: -0.07, y: -0.1 };
 
 /** Where the ankle is when the foot turns about its ball, heel up, or about its heel, toes up. */
 function rolled(pitch: number): { z: number; y: number } {

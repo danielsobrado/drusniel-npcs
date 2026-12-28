@@ -1,4 +1,4 @@
-export function checkAppearance({ face, cloth, motion, cuts, grip, atlas }, cultures) {
+export function checkAppearance({ face, cloth, motion, cuts, grip, wear, atlas }, cultures) {
   const valid = (ok, field) => {
     if (!ok) throw new Error(`Invalid appearance setting: ${field}`);
   };
@@ -12,10 +12,11 @@ export function checkAppearance({ face, cloth, motion, cuts, grip, atlas }, cult
     valid(row?.length === 4 && row.reduce((sum, n) => sum + Math.abs(n), 0) <= 0.801, key);
   }
   const { correlations, ...dimensions } = face;
-  for (const group of [dimensions, cloth, motion, grip, atlas]) {
+  for (const group of [dimensions, cloth, motion, grip, wear, atlas]) {
     for (const [k,v] of Object.entries(group)) valid(Number.isFinite(v) && v > 0, k);
   }
   for (const value of [face.columns, face.rows]) valid(Number.isInteger(value) && value % 2 === 0 && value >= 40 && value <= 100, 'face grid');
+  valid(Number.isInteger(wear.count) && wear.count <= 16 && wear.strength <= 1, "wear");
   valid(Number.isInteger(grip.samples) && grip.samples <= 24, 'grip samples');
   valid([grip.pole, grip.shield, grip.hammer, grip.pick].every(r => r >= 0.005 && r < 0.04), 'grip radius');
   valid(Number.isInteger(cloth.folds) && cloth.folds <= 24, 'folds');

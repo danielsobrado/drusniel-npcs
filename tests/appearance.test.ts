@@ -103,3 +103,18 @@ it('fits each digit independently to the carried handle', async () => {
   expect(new Set(fitted.map(pair => pair.join())).size).toBeGreaterThan(1);
   expect(fitGrip(frame,dna,'Left')).toBeUndefined();
 });
+
+it('projects identical clothing wear at the same rest point across detail levels', async () => {
+  const { Figure } = await import('../src/library/body/Figure');
+  const { panelWear } = await import('../src/library/body/wear');
+  const dna = resolveNpc(fixture('smith'));
+  const samples = (['near','middle','far'] as const).map(level => {
+    const figure = new Figure(dna,level);
+    const wear = panelWear(figure);
+    expect(wear(0,0.8,-0.1)).toBe(0);
+    return Array.from({length:10},(_,i) => wear(0,figure.frame.height*(0.35+i*0.03),0.18));
+  });
+  expect(Math.max(...samples[0]!)).toBeGreaterThan(0);
+  expect(samples[0]).toEqual(samples[1]);
+  expect(samples[0]).toEqual(samples[2]);
+});

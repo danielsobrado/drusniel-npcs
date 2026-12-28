@@ -1,7 +1,7 @@
 import art from '../../config/appearance.generated.json';
 import { signOf, type Frame, type Side } from '../rig/Frame';
 import { clamp, smooth, type Vec3 } from '../vec';
-import { WALK, RUN } from './gait';
+import { BALL, HEEL, WALK, RUN } from './gait';
 import { both, type Stance } from './Stance';
 import type { NpcClip } from './clips';
 
@@ -42,9 +42,10 @@ export function grounded(stance: Stance, frame: Frame, clip: NpcClip, phase: num
     const t = cycle - Math.floor(cycle);
     const plant = t < limit;
     const weight = limit === 1 ? 1 : smooth(0,0.06,t)*smooth(limit,limit-0.09,t);
-    const offset = (foot.pitch > 0 ? 0.13 : -0.07)*length;
+    const pivot = foot.pitch > 0 ? BALL : HEEL;
+    const offset = pivot.z*length;
     const x = sign*(frame.hipX + foot.at[0]*length);
-    const z = foot.at[2]*length + offset*Math.cos(foot.pitch) - frame.ankle*Math.sin(foot.pitch);
+    const z = foot.at[2]*length + offset*Math.cos(foot.pitch) + pivot.y*length*Math.sin(foot.pitch);
     const now = { x: origin[0]+x*c+z*s, z: origin[2]+z*c-x*s, phase: t, clip };
     const pin = contacts?.pin(side,now,plant) ?? now;
     const hit = sample(pin.x,pin.z);

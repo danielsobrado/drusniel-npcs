@@ -1,5 +1,7 @@
 # Procedural NPC Lab
 
+**Detailed procedural NPCs** are available under Person → Who → Detailed generator or with `revision: 2`. Revision 1 remains the default pending [final visual QA](docs/procedural-npc-visual-qa.md). The V0–V5 checkboxes track acceptance evidence.
+
 Medieval townsfolk of six races, and the animals and monsters round them, made entirely in code: body, face, hair, clothes, tools and movement. A library for
 Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it.
 
