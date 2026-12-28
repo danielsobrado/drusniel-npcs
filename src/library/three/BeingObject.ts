@@ -11,7 +11,8 @@ import type { Rig } from '../rig/Rig';
 import { springsOf } from '../springsOf';
 import type { Quat, Vec3 } from '../vec';
 import { createNpcGeometry } from './geometry';
-import { npcLooks, npcMaterial, portraitMaterial, type MaterialOptions } from './material';
+import { acquirePortrait } from './portraitMaterials';
+import { npcLooks, npcMaterial, type MaterialOptions } from './material';
 
 /** How somebody goes on from one frame to the next. */
 export interface Act<Clip extends string = string> {
@@ -46,7 +47,8 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     return goes(this.act.clip) || ('appearance' in this.being && !!this.being.appearance);
   }
   private time = 0;
-  protected readonly preview?: THREE.Material;
+  private disposed = false;
+  protected readonly preview?: ReturnType<typeof acquirePortrait>;
   private pose: NpcPose | null = null;
   private from: NpcPose | null = null;
   private fade = 0;
@@ -65,13 +67,13 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     });
     this.bones.forEach((bone, i) => this.bones[rig.parents[i]!]?.add(bone));
     this.hipRest = this.bones[rig.hips]!.position.clone();
-    if ('appearance' in being && being.appearance?.revision === 3 && options.materialMode && options.materialMode !== 'procedural') {
-      this.preview = portraitMaterial(options,mesh.level);
+    this.row = npcLooks().take(being);
+    if ('appearance' in being && being.appearance?.revision === 3 && (options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
+      this.preview = acquirePortrait(options,mesh.level);
     }
-    this.mesh = new THREE.SkinnedMesh(createNpcGeometry(mesh), this.preview ?? npcMaterial());
+    this.mesh = new THREE.SkinnedMesh(createNpcGeometry(mesh), this.preview?.material ?? npcMaterial());
     this.mesh.castShadow = castShadow;
     this.mesh.receiveShadow = receiveShadow;
-    this.row = npcLooks().take(being);
     this.mesh.userData.npcRow = this.row;
     this.mesh.add(this.bones[0]!);
     this.add(this.mesh);
@@ -173,7 +175,9 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   }
 
   public dispose(): void {
-    this.preview?.dispose();
+    if (this.disposed) return;
+    this.disposed = true;
+    this.preview?.release();
     this.mesh.geometry.dispose();
     this.mesh.skeleton.dispose();
     npcLooks().release(this.row);

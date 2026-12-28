@@ -4,6 +4,9 @@ import { add, cross, dot, length, normalize, scale, sub, type Vec3 } from '../ve
 export class Net {
   /** Unwrapped coordinates in head heights. A negative V marks a polar centre. */
   public layout: { u: number; v: number; period: number; island: number }[] = [];
+  public collar: (number | undefined)[] = [];
+  /** Alternate chart for triangles entirely on the other side of a shared rim. */
+  public reverse: (readonly [number, number] | undefined)[] = [];
   public readonly points: Vec3[] = [];
   public readonly triangles: number[] = [];
   private readonly held: boolean[] = [];
@@ -13,20 +16,25 @@ export class Net {
 
   /** Cut a surface of revolution along its first column. */
   public band(start: number, columns: number, rows: number, island: number): void {
+    this.ringBand(Array.from({length:rows},(_,r)=>Array.from({length:columns},(_,c)=>start+r*columns+c)),island);
+  }
+
+  public ringBand(rings: number[][], island: number): void {
+    const rows = rings.length, columns = rings[0]!.length;
     let period = 0, depth = 0;
     const distances = [0];
     for (let r=0; r<rows; r++) {
       let loop = 0, step = 0;
       for (let c=0; c<columns; c++) {
-        const i = start+r*columns+c;
-        loop += length(sub(this.points[i]!,this.points[start+r*columns+(c+1)%columns]!));
-        if (r) step += length(sub(this.points[i]!,this.points[i-columns]!));
+        const i = rings[r]![c]!;
+        loop += length(sub(this.points[i]!,this.points[rings[r]![(c+1)%columns]!]!));
+        if (r) step += length(sub(this.points[i]!,this.points[rings[r-1]![c]!]!));
       }
       period = Math.max(period,loop);
       if (r) distances.push(depth += Math.max(1e-5,step/columns));
     }
     for (let r=0;r<rows;r++) for (let c=0;c<columns;c++) {
-      this.layout[start+r*columns+c] = { u:period*c/columns, v:distances[r]!, period, island };
+      this.layout[rings[r]![c]!] = { u:period*c/columns, v:distances[r]!, period, island };
     }
   }
 
@@ -136,6 +144,8 @@ export class Net {
   public slice(from: number, to?: number): Net {
     const part = new Net();
     part.layout = this.layout;
+    part.collar = this.collar;
+    part.reverse = this.reverse;
     part.points.push(...this.points);
     part.triangles.push(...this.triangles.slice(from, to));
     return part;

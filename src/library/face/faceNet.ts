@@ -8,7 +8,9 @@ import { Net } from './Net';
 
 /** Quads from the line of the nose to the nape. */
 const HALF = 34;
+const COLUMN_SCALE = 1/HALF;
 const ROWS = 58;
+const CROWN = ROWS;
 /** Rows of the neck, below the first that is cast. */
 const NECK = 8;
 /** The row where the forehead turns into the top of the head. */
@@ -32,6 +34,7 @@ export interface HeadNet {
   readonly net: Net;
   /** Triangles that lie on the skin; the ones after them line the openings. */
   readonly skin: number;
+  readonly linings: number[][][];
   /** How much of each point goes with the jaw, 0 to 1. */
   readonly jaw: readonly number[];
 }
@@ -131,10 +134,28 @@ function layout(form: FaceForm, level: NpcLevel, column: (c: number) => number, 
     if (c > 0 && c < HALF) grid.set(key(-c, r), net.point(p, held));
     net.pair(here, grid.get(key(-c, r))!);
   }
+  // The anatomical rays can double back around a wide nose. Accumulate unsigned arc lengths.
+  const collar = [0];
+  let previous = 0;
+  for (let c=1; c<=HALF; c++) {
+    const {to} = direction(c,NECK);
+    const angle = Math.atan2(to[0],to[2]);
+    collar.push(collar[c-1]! + Math.max(1e-5,Math.abs(angle-previous)));
+    previous = angle;
+  }
   for (let r = 0; r < ROWS; r++) for (let c = -HALF+1; c <= HALF; c++) {
     const i = grid.get(key(c,r));
-    if (i !== undefined) net.layout[i] = { u: column(c)/34, v: row(r)/34, period: 2, island: 0 };
+    if (i === undefined) continue;
+    const u = column(c)*COLUMN_SCALE;
+    net.layout[i] = { u, v: row(r)*COLUMN_SCALE, period: 2, island: 0 };
+    if (r <= NECK) net.collar[i] = Math.sign(c)*collar[Math.abs(c)]!/collar[HALF]!;
+    if (row(r) >= TOP) {
+      const angle = u*Math.PI;
+      const radius = (CROWN-row(r))*COLUMN_SCALE;
+      net.reverse[i] = [radius*Math.sin(angle),radius*Math.cos(angle)];
+    }
   }
+  net.reverse[top] = [0,0];
   net.layout[top] = { u: 0, v: -1, period: 2, island: 0 };
   const tip = near ? NOSTRIL.r1 + 1 : level === 'middle' ? portrait.middle.rows.indexOf(27) : portrait.far.rows.indexOf(27);
   // The tip of the nose has a point of its own and a ring about it, or evening out would cut it off.
@@ -157,6 +178,7 @@ function layout(form: FaceForm, level: NpcLevel, column: (c: number) => number, 
 
   const lids: LidRings[] = [];
   const lining: (() => void)[] = [];
+  const linings: number[][][] = [];
   /** Points of the lips' seam and behind it, which lie in one place while the mouth is closed. */
   const follows = new Map<number, number>();
   /** Points of the lips: which one's, and how far toward the corner. */
@@ -228,9 +250,14 @@ function layout(form: FaceForm, level: NpcLevel, column: (c: number) => number, 
     lining.push(() => {
       liningRing = true;
       [ring, other] = seam;
+      const front = [ring], twin = [other];
+      linings.push(front);
+      if (!middle) linings.push(twin);
       for (const at of inside) {
         const before = ring.map((i) => net.points[i]!);
         lay((i) => at(i / count, before[i]!), () => true);
+        front.push(ring);
+        if (!middle) twin.push(other);
         seams();
       }
     });
@@ -259,7 +286,7 @@ function layout(form: FaceForm, level: NpcLevel, column: (c: number) => number, 
   const skin = net.triangles.length;
   lining.forEach((line) => line());
   net.close();
-  return { net, skin, lids, jaw: net.points.map((p, i) => follows.get(i) ?? skinJaw(form.anatomy, p, places.get(i))) };
+  return { net, skin, lids, linings, jaw: net.points.map((p, i) => follows.get(i) ?? skinJaw(form.anatomy, p, places.get(i))) };
 }
 
 /** The slit between the lids. 0 is its outer corner; it runs over the top to the inner one and back below. */

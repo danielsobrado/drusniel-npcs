@@ -31,12 +31,19 @@ export interface Piece {
 
 /** A band of the eyeball between two angles from where it looks. */
 function ball({ anatomy: { eye: { radius: r } }, globe }: FaceForm, sign: number, from: number, to: number, rows: number, columns = 28): Net {
-  return sweep(columns, Array.from({ length: rows + 1 }, (_, i) => (turn: number): Vec3 => {
+  const net = sweep(columns, Array.from({ length: rows + 1 }, (_, i) => (turn: number): Vec3 => {
     const a = lerp(from, to, i / rows);
     // The clear front stands out a little.
     const reach = r * (1 + eyes.cornea * Math.max(0, 1 - (a / eyes.corneaArc) ** 2));
     return [globe[0] * sign + Math.sin(a) * Math.cos(turn) * reach, globe[1] + Math.sin(a) * Math.sin(turn) * reach, globe[2] + Math.cos(a) * reach];
   }), true);
+  for (let i=0; i<net.points.length; i++) {
+    const angle = lerp(from,to,Math.floor(i/columns)/rows);
+    const turn = 2*Math.PI*(i%columns)/columns;
+    const distance = 2*r*Math.tan(angle/2);
+    net.layout[i] = {u:distance*Math.cos(turn),v:distance*Math.sin(turn),period:0,island:0};
+  }
+  return net;
 }
 
 /** What the soft parts move, and what is only carried. */
@@ -55,8 +62,11 @@ export interface BustOptions {
 /** A bald head on its neck, as `poseBust` wants it: its lips do not yet know of its tusks. */
 export function buildBust(anatomy: Anatomy, { plain = false, torn = 0, level, form = new FaceForm(anatomy), far = !!level && level !== 'near' }: BustOptions = {}): Bust {
   const sampling = level && portrait[level];
-  const { net, skin, jaw, lids } = buildHeadNet(form, level);
-  const parts: Piece[] = [{ part: 'skin', net: net.slice(0, skin), jaw }, { part: 'lining', net: net.slice(skin), jaw }];
+  const { net, skin, jaw, lids, linings } = buildHeadNet(form, level);
+  const lining = net.slice(skin);
+  lining.layout = [];
+  linings.forEach((rings,i) => lining.ringBand(rings,i));
+  const parts: Piece[] = [{ part: 'skin', net: net.slice(0, skin), jaw }, { part: 'lining', net: lining, jaw }];
   if (far && !plain && anatomy.tusk[0] > 0) parts.push({ part: 'tusk', net: buildTusks(form), jaw: 1 });
   if (!far) {
     const { upper, lower, tusks } = buildTeeth(form, !!level);

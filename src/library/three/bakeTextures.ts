@@ -5,6 +5,7 @@ import type { NpcMesh } from '../NpcMesh';
 import { ZONE } from '../body/MeshDraft';
 import { protectedMip } from '../../config/materials.generated.json';
 import { padded, packAtlas } from './atlas';
+import { missingSamples, recoverSamples } from './coverage';
 import { createNpcGeometry } from './geometry';
 import { npcLooks } from './material';
 import { finishPicture, type RawPicture } from './finishPicture';
@@ -92,6 +93,7 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
   const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const target = new THREE.RenderTarget(size, size, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, colorSpace: THREE.NoColorSpace });
   const canvases: HTMLCanvasElement[] = [];
+  let gaps: ReturnType<typeof missingSamples> | undefined;
   try {
     for (const [index, output] of passes.entries()) {
       signal?.throwIfAborted();
@@ -112,7 +114,23 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
         });
         const raw = await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size) as unknown as Uint8Array;
         signal?.throwIfAborted();
-        canvases.push(canvasOf(await finish({ raw, size, regions, padding:gutter, empty: index === 3 ? [0,0,0] : index === 2 ? [128, 128, 255] : index === 1 ? [255, 160, 0] : [90, 80, 70] }, signal), size));
+        gaps ??= missingSamples(raw,size,uv,mesh.index);
+        let missed = 0;
+        for (const [quarter,ids] of gaps) {
+          const zoom = camera.clone();
+          zoom.setViewOffset(size*2,size*2,(quarter%2)*size,Math.floor(quarter/2)*size,size,size);
+          onTarget(renderer,target,() => {
+            renderer.clear();
+            renderer.render(scene,zoom);
+          });
+          const samples = await renderer.readRenderTargetPixelsAsync(target,0,0,size,size) as unknown as Uint8Array;
+          signal?.throwIfAborted();
+          missed += recoverSamples(raw,samples,size,ids,index);
+        }
+        if (!index && missed) console.warn(`NPC atlas at ${size}px has ${missed} unresolved subpixel locations before padding`);
+        const pixels = await finish({ raw, size, regions, padding:gutter, empty: index === 3 ? [0,0,0] : index === 2 ? [128, 128, 255] : index === 1 ? [255, 160, 0] : [90, 80, 70] }, signal);
+        signal?.throwIfAborted();
+        canvases.push(canvasOf(pixels,size));
       } finally {
         material.dispose();
       }

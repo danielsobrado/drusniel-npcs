@@ -8,7 +8,7 @@ import type { Tiles } from './materialTiles';
 type Any = any;
 
 /** The far graph has no tile samples, normal derivatives or microstructure. */
-export function simpleSurface(material:THREE.MeshPhysicalNodeMaterial, look:THREE.Texture, row:Any, maps?:Tiles, close=false, debug=''){
+export function simpleSurface(material:THREE.MeshPhysicalNodeMaterial, look:THREE.Texture, row:Any, maps?:Tiles, debug=''){
   const traits=varying(attribute('traits','vec4')) as Any;
   const detail=varying(attribute('npcDetail','vec4')) as Any;
   const zone=floor(traits.x.add(0.5)) as Any;
@@ -32,7 +32,7 @@ export function simpleSurface(material:THREE.MeshPhysicalNodeMaterial, look:THRE
   material.emissiveNode=own.rgb.mul(is('glow')).mul(2.6);
   material.diffuseRoughnessNode=cloth.mul(0.8).add(skin.mul(0.25));
   if(maps){
-    const at=(uv() as Any).div(tile.cells*tile.spacing).add(vec2(age.w,age.w.mul(3.1)));
+    const at=(uv() as Any).div(tile.cells*tile.spacing).add(vec2(age.w.mul(7.3),age.w.mul(3.1)));
     const a=texture(maps.surface,at) as Any, b=texture(maps.detail,at) as Any;
     const gain=b.r.sub(0.5).mul(skin).mul(0.26)
       .add(b.b.sub(0.5).mul(hair).mul(0.45)).add(b.a.sub(0.5).mul(cloth).mul(0.25));
@@ -42,7 +42,6 @@ export function simpleSurface(material:THREE.MeshPhysicalNodeMaterial, look:THRE
     const xy=a.rg.mul(2).sub(1).mul(skin);
     const packed=vec3(xy.mul(0.5).add(0.5),float(1).sub(xy.dot(xy)).max(0).sqrt().mul(0.5).add(0.5));
     material.normalNode=normalMap(packed);
-    if(close) material.anisotropyNode=vec2(0,hair.mul(0.32));
     if(debug==='normal') color=packed;
     if(debug==='ao') color=vec3(a.a);
   }

@@ -22,3 +22,37 @@ it('shares mip chains by owner, swaps on completion and cancels abandoned builds
   expect(await abandoned.ready).toBeUndefined();
   expect(materialStats()).toMatchObject({bytes:initial.bytes, active:initial.active, cancellations:initial.cancellations+1});
 });
+
+it('shares a speaker shader, removes stale listeners and keeps owners separate', async () => {
+  const { acquirePortrait } = await import('../src/library/three/portraitMaterials');
+  const owner = {};
+  const before = materialStats();
+  const lease = acquireTiles(owner);
+  let completions = 0;
+  const options = {materialOwner:owner, materialMode:'hybrid' as const, onMaterialReady:()=>{ completions++; }};
+  const one = acquirePortrait(options,'near');
+  const two = acquirePortrait(options,'near');
+  const other = acquirePortrait({...options,materialOwner:{}},'near');
+  expect(one.material).toBe(two.material);
+  expect(other.material).not.toBe(two.material);
+  one.release();
+  one.release();
+  other.release();
+  await lease.ready;
+  lease.release();
+  expect(completions).toBe(1);
+  expect(materialStats().active).toBe(before.active+1);
+  two.release();
+  expect(materialStats().bytes).toBe(before.bytes);
+});
+
+it('restores palette capacity when a crowd reservation fails', async () => {
+  const { LookTable } = await import('../src/library/three/LookTable');
+  const { resolveNpc, normalizeNpcRecipe } = await import('../src/library');
+  const table = new LookTable();
+  const dna = resolveNpc(normalizeNpcRecipe({npcId:'resident'}));
+  const size = table.texture.image.height;
+  expect(()=>table.takeMany(Array(size+1).fill(dna))).toThrow(/at once/);
+  expect(new Set(table.takeMany(Array(size).fill(dna))).size).toBe(size);
+  table.texture.dispose();
+});

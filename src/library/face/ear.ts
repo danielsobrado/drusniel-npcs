@@ -65,8 +65,15 @@ export function buildEar(form: FaceForm, sign: 1 | -1, level?: NpcLevel, torn = 
     });
     last = next;
   }
-  net.band(1,ROUND,rings.length,0);
-  net.layout[middle] = { u:0, v:-1, island:0, period:net.layout[1]!.period };
+  net.layout[middle] = { u:0, v:0, island:0, period:0 };
+  rings.forEach(([radius, back], row) => {
+    for (let i=0; i<ROUND; i++) {
+      const id = 1+row*ROUND+i;
+      const [x,y] = rim((i/ROUND)*2*Math.PI+offset);
+      net.layout[id] = { u:x*radius, v:y*radius, island:0, period:0 };
+      if (back >= 0.5) net.reverse[id] = [-x*radius,y*radius];
+    }
+  });
   net.close();
   return net;
 }

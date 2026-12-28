@@ -16,6 +16,7 @@ type Any = any;
 export interface Surface {
   readonly color: Any;
   readonly occlusion: Any;
+  readonly flow: Any;
   readonly roughness: Any;
   readonly metalness: Any;
   readonly emissive: Any;
@@ -172,6 +173,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const micro = mail.mul(float(1).sub(seen(ring))).mul(0.16);
   const roughness = clamp(own.a.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
   return {
+    flow: vec2(0,hair.mul(tile.hairAnisotropy)),
     color: maps ? color.mul(fine.r.sub(0.5).mul(fleshMask).mul(0.18).add(1)) : color,
     roughness: maps ? clamp((roughness as Any).add(pores.b.sub(0.54).mul(fleshMask)).sub(fine.g.mul(skinOil).mul(0.08)),0.06,1) : roughness,
     height: maps ? relief.add(pores.a.sub(1).mul(tile.relief/tile.cavity).mul(fleshMask)) : relief,

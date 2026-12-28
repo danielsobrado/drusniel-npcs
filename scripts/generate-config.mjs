@@ -21,6 +21,10 @@ for (const name of ['races', 'wardrobe', 'creatures', 'lab', 'activities', 'appe
     if (!['procedural','reduced','hybrid'].includes(data.mode) || !valid(data.tile.resolution)
       || !Number.isInteger(data.protectedMip) || data.protectedMip < 0 || data.protectedMip > 4
       || !Number.isInteger(data.unwrap.iterations) || data.unwrap.iterations < 1 || data.unwrap.iterations > 100
+      || !Number.isInteger(data.unwrap.seamDepth) || data.unwrap.seamDepth < 0 || data.unwrap.seamDepth > 4
+      || !(data.unwrap.faceStretch > 1 && data.unwrap.secondaryStretch >= data.unwrap.faceStretch) || !(data.unwrap.outlierShare > 0 && data.unwrap.outlierShare < 1)
+      || !(data.unwrap.damping > 0 && data.unwrap.damping < 2)
+      || !(data.unwrap.areaFloor > 0 && data.unwrap.areaFloor < 1)
       || !(data.unwrap.minimumAreaRatio > 0 && data.unwrap.minimumAreaRatio < 1) || !(data.unwrap.tolerance > 0)
       || !Number.isInteger(data.tile.cells) || data.tile.cells*2 > data.tile.resolution || data.tile.cavity > 1
       || sizes.some((n,i) => !valid(n) || (i && n >= sizes[i-1]))

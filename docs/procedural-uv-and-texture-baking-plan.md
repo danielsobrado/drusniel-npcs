@@ -1,6 +1,6 @@
 # Procedural NPC UVs, texture baking and runtime materials
 
-**Implementation update · 28 December 2026 · Preview, visual acceptance pending**
+**Implementation update · 28 December 2026 · Code review complete, visual acceptance pending**
 
 The comparison baseline for this pass is [872116e](https://github.com/danielsobrado/drusniel-npcs/tree/872116e). It includes the newer mouth, eyelid, hair and age corrections. Keep that checkout for control A. The historical measurements below predate those corrections.
 
@@ -8,13 +8,41 @@ The comparison baseline for this pass is [872116e](https://github.com/danielsobr
 
 | Phase | Current behaviour | Remaining acceptance work |
 | --- | --- | --- |
-| P0 | Run `npm run build:lib` then `node scripts/check-uv.mjs > probes.jsonl`. Append `--all` before the redirect for all presets. Each line contains a recipe, level, buffer bytes and chart metrics. | The audit uses chart-local units. Measure pixel coverage after packing separately. |
-| P1 | Revision 3 uses source rings, a rear seam, separate polar corners and bounded face relaxation. Seams retain the expression source IDs. All 63 presets at three levels returned zero overlaps, collapses and winding reversals. | **Stretch gate open.** Near skin p95 for `uv-audit-1` was 3.66 orc, 3.97 goblin, 3.89 human and 4.00 dark elf. The target is 2.5. The goblin maximum reached 89.86. Inspect the smallest triangles before moving seams. Freeing the aperture boundaries produced four orc overlaps and was rejected. |
-| P2 | Weighted shelves, half-texel inset, aligned padding, smaller-atlas retry, chart-bounded nearest-source dilation and a tangent-frame height gradient run on export. | TODO measure subpixel loss, add selective supersampling for missing coverage, verify mirrored ridges and viewer mips. The owned normal-aware mip chain applies to shared live tiles. GLB viewers generate their own mips. |
-| P3 | Procedural pore, cavity, roughness, pigment, strand and weave fields. Close hybrid shading retains the full surface and changes fold strength with expressions. Neutral export uses the shared procedural graph. | Check eyelid relief, hair direction, moist rims and material transitions. Cavity uses masks. Ray-based offline AO and cutouts remain conditional experiments. |
-| P4 | One repeating pair per owner. The 256² RGBA8 pair costs 699,048 bytes with mips. No per-person atlas, texture array or persistent store. A cooperative CPU job shares pending requests, stays procedural while pending, downsizes to budget and frees both maps on last release. | TODO profile generation, mip creation and actual GPU uploads. The slice target is a yield hint. A worker and upload staging are still needed if frame budgets fail. Tier sizes in YAML are targets for future unique bakes. |
-| P5 | Portable GLB binds the same linear ORM image for AO and metal/roughness. Tangents use packed UVs. Optional packing protects data channels. | Check independent reload and cancellation. KTX2 is gated on uncompressed parity. |
-| P6 | Both town hosts use the same material modes for revision 3. Existing ancestry, palette, culling and picture policies stay in place. Earlier revisions and creatures use the procedural shader. | Capture both host routes below before changing defaults. |
+| P0 | The CPU audit fails on invalid bounds, cross-chart indices, overlaps, winding reversals and excess portrait p95 stretch. JSONL includes triangle IDs for local stretch above 8. | Review local maxima at the intended screen size. Runtime GPU baselines remain open. |
+| P1 | Revision 3 uses separate scalp, collar, ear and opening charts, radial eye UVs and a guarded stretch solver. A crossing rolls back the pass and pins both segments. Narrow secondary folds can split along a ring or unfold across a shared edge. Source IDs drive expressions on both sides. | Look for discontinuities around the wet lip, ear rim, throat, teeth, inside the nostrils and at the nape under moving light. |
+| P2 | Weighted shelves, aligned gutters, half-texel inset, smaller-mip retry and owner-bounded dilation. Missed triangle centroids trigger a 2×2 pass in affected atlas quadrants before padding. Resolve colour in linear light, renormalize normals and filter squared roughness. | The retry is bounded. Review logged residual misses at each export size. Check mirrored ridges and viewer-generated mipmaps. |
+| P3 | Periodic skin, hair and cloth maps, mask-based cavity, directional hair response and live expression-driven folds. Near and middle use the same seeded tile origin. Neutral export excludes dynamic fold gain. | Inspect highlights, eye moisture, lips and changes across levels. Offline ray AO and hair cutouts remain conditional experiments. |
+| P4 | One repeating pair per owner. The inline worker returns complete mip chains by transfer. Worker failure or timeout falls back to cooperative generation. Pending builds coalesce, cancel on last release and downsize to the upload budget. Speakers share materials per owner, mode, debug view and level. | Measure actual GPU upload and frame cost. The 256² pair uses 699,048 bytes including mips. The current single-set design needs no texture array or persistent store. YAML tier dimensions are targets for future unique bakes. |
+| P5 | Portable GLB binds one linear ORM map for AO and metal/roughness. Tangents use packed UVs. Optional packing protects data channels. Palette reservations roll back on failure. Disposal is idempotent. | Verify independent reload, lossless parity and cancellation. KTX2 stays gated on parity. |
+| P6 | Both town hosts accept the same revision 3 material modes. Existing ancestry, palette, culling and picture policies stay in place. Earlier revisions and creatures use procedural shading. | Record the two town routes below before changing defaults. |
+
+### Review evidence and repeatable checks
+
+From the repository root run these commands after installing dependencies.
+
+```sh
+npm run check:config
+npx tsc --noEmit
+npm run pack:check
+node scripts/check-uv.mjs > probes.jsonl
+node scripts/check-uv.mjs --all > presets.jsonl
+npx vitest run tests/bakeChannels.test.ts tests/materialCache.test.ts tests/uvLayout.test.ts tests/appearance.test.ts tests/portrait.test.ts tests/export.test.ts tests/pack.test.ts tests/crowd.test.ts tests/hairCover.test.ts
+```
+
+The previous implementation at [90e7a64](https://github.com/danielsobrado/drusniel-npcs/tree/90e7a64) is the comparison for this review. The table shows the 95th percentile of directional stretch for the main near facial skin chart of `uv-audit-1`. Lower is better. The new layout separates the collar and scalp from this chart, and measures them independently against the secondary limit.
+
+| Race | Previous | UV version 3 |
+| --- | ---: | ---: |
+| Orc | 3.66 | 2.10 |
+| Goblin | 3.97 | 1.79 |
+| Human | 3.89 | 1.88 |
+| Dark elf | 4.00 | 1.81 |
+
+All 189 revision 3 meshes from 63 presets passed the overlap, winding, ownership and stretch checks. Worst main-face p95 was 2.453 against 2.5. Worst secondary portrait p95 was 3.99914 against 4.0. The limits apply to chart percentiles. Individual triangles can still stretch more. Each mesh kept its previous triangle count. The comparison used matching preset IDs at each level.
+
+The nine focused NPC suites passed 48 tests. Type checking, configuration consistency, the separate package consumer, one Simulator resident test and nine World Builder integration tests passed. Host tests used the local built package. Recheck clean installs with the published pins on the visual QA machines.
+
+The geometry audit uses rest coordinates. It does not measure rendered pixel coverage, shader compilation, texture residency on a GPU or visual quality. The packed worker was exercised with a Node worker adapter. Check native browser startup, blocked-worker fallback and cancellation on the target machines.
 
 ### How to run the final comparison
 
@@ -66,13 +94,13 @@ Update the last column in the implementation commit for each step. Record the te
 
 | Step | Deliverable | Depends on | Status |
 | --- | --- | --- | --- |
-| P0 | Reproducible UV diagnostics and runtime baselines | Current main | [ ] |
-| P1 | Stable face and body islands, preserved animation | P0 | [ ] |
-| P2 | Atlas, padding, colour and normal correctness | P1 | [ ] |
-| P3 | Procedural PBR sources and dynamic layers | P1–P2 | [ ] |
-| P4 | Shared live textures, simplified far material and cache | P3 | [ ] |
-| P5 | GLB parity, optional compression and lifecycle checks | P2–P4 | [ ] |
-| P6 | Both town hosts, visual review and measured rollout | P4–P5 | [ ] |
+| P0 | Reproducible UV diagnostics and runtime baselines | Current main | CPU audit passed, GPU baseline pending |
+| P1 | Stable face and body islands, preserved animation | P0 | Implemented, CPU gates passed |
+| P2 | Atlas, padding, colour and normal correctness | P1 | Implemented, GPU parity pending |
+| P3 | Procedural PBR sources and dynamic layers | P1–P2 | Implemented, visual review pending |
+| P4 | Shared live textures, simplified far material and cache | P3 | Implemented, hardware budget pending |
+| P5 | GLB parity, optional compression and lifecycle checks | P2–P4 | Implemented, viewer parity pending |
+| P6 | Both town hosts, visual review and measured rollout | P4–P5 | Integrated, rollout gated |
 
 ### P0 · Establish controls before changing the mesh
 
@@ -217,9 +245,9 @@ Six distinct 2048² three-map sets cost about 384 MiB. Treat 2048 as a ceiling f
 
 **Release sequence**
 
-- [ ] Deliver P0–P2 behind an opt-in layout. Keep the current generation path for saved projects. Put the layout version into mesh, worker, expression, export and picture cache keys. Keep version 3 identity and pose semantics. If a change requires different geometry or recipe semantics beyond seam duplication, review it as a new generator revision.
-- [ ] Deliver P3–P5 in the Lab. Enable comparisons by explicit mode. Pair the new UV layout and material binding so that reverting one restores compatible coordinates. Verify recolouring and repeated loading before publishing.
-- [ ] Once the package checks pass, pin the same verified NPC commit in both manifests and lockfiles for the trial. Keep host defaults procedural. Expose one optional material mode per host and test in the existing orc and goblin cohort. Keep the race list separate from the material mode.
+- [x] Revision 3 recipes select the anatomical UV path. The layout version is in the builder key. Recipe semantics remain unchanged. The layout ships with the library so use the paired package and lockfile for an exact rollback. Never combine older mesh buffers with new expressions or baked images.
+- [x] Material previews in the Lab are opt-in. The live tile cache belongs to one renderer and one loaded library version. Recreate crowds and repaint pictures on upgrades.
+- [x] Simulator and World Builder use the same library commit. Procedural shading is the default in both. The ancestry switches are independent.
 - [ ] After final visual and performance approval, enable accepted tiers individually. Keep the simplified far variant if it wins without shared maps. Keep procedural shading wherever the hybrid option loses. Expand to other races only after checking their palettes and anatomy.
 - [ ] Roll back through `mode: procedural`, release new texture sets, discard mismatched derived entries and repaint pictures. Keep `anatomy: []` as a separate fallback for head geometry. If the package itself fails, revert both dependency pins and their lockfiles together.
 
@@ -227,7 +255,7 @@ Six distinct 2048² three-map sets cost about 384 MiB. Treat 2048 as a ceiling f
 
 ### Focused checks during implementation
 
-Use the smallest group that covers the files changed. The new tests and audit command below are deliverables, not existing scripts.
+Use the smallest group that covers the files changed. Use these as review targets. The executed subset is recorded above.
 
 | Step | Checks to add | Existing regressions to run |
 | --- | --- | --- |

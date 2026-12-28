@@ -115,7 +115,7 @@ export class NpcCrowd extends THREE.Group {
       rows += count;
       return start;
     });
-    this.rows = [...looks.map(({ dna }) => dna), ...palettes].map((dna) => npcLooks().take(dna));
+    this.rows = npcLooks().takeMany([...looks.map(({ dna }) => dna), ...palettes]);
     const texels = Math.max(...rigs.map(bakedTexels));
     this.bones = motionTexture(looks, rigs, texels, this.offsets, rows);
     this.material = dressMaterial(new THREE.MeshPhysicalNodeMaterial(), (varying((attribute('npcFrames', 'vec4') as Any).w) as Any).add(0.5));
@@ -124,7 +124,7 @@ export class NpcCrowd extends THREE.Group {
     const plain = looks.map(({ far }, i) => sharedBones(far, rigs[i]!));
     const batch = (mesh: NpcMesh,dna:BeingDna): CrowdBatch => {
       let material=this.material;
-      if ('appearance' in dna && dna.appearance?.revision === 3 && options.materialMode && options.materialMode !== 'procedural') {
+      if ('appearance' in dna && dna.appearance?.revision === 3 && (options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
         if(!this.previews.has(mesh.level)){
           const row=(varying((attribute('npcFrames','vec4') as Any).w) as Any).add(0.5);
           const variant=previewMaterial(row,options,false,mesh.level==='far');
@@ -243,7 +243,11 @@ export class NpcCrowd extends THREE.Group {
     };
   }
 
+  private disposed = false;
+
   public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     for (const { middle, far } of this.batches) {
       middle.dispose();
       far.dispose();

@@ -41,6 +41,10 @@ function priority({ role }: Chart): number {
 }
 
 export function packAtlas(charts: readonly Chart[], size: number, weighted = false): Atlas {
+  if (!Number.isSafeInteger(size) || size<=0 || size%2) throw new RangeError('Atlas size must be a positive even integer');
+  if (!charts.length || charts.some(c=>!Number.isFinite(c.width+c.height) || c.width<0 || c.height<0)) {
+    throw new Error('Invalid NPC atlas bounds');
+  }
   let gutter = GUTTER;
   let ordinary = fit(charts, size, gutter);
   while (!ordinary && gutter > 1) {

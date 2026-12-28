@@ -20,8 +20,24 @@ export class LookTable {
   public take(dna: BeingDna): number {
     const row = this.free.pop();
     if (row === undefined) throw new Error(`No more than ${ROWS} people can have looks of their own at once.`);
-    this.write(row, dna);
-    return row;
+    try {
+      this.write(row,dna);
+      return row;
+    } catch (error) {
+      this.release(row);
+      throw error;
+    }
+  }
+
+  public takeMany(looks: readonly BeingDna[]): number[] {
+    const rows: number[] = [];
+    try {
+      for (const dna of looks) rows.push(this.take(dna));
+      return rows;
+    } catch (error) {
+      for (const row of rows) this.release(row);
+      throw error;
+    }
   }
 
   public write(row: number, dna: BeingDna): void {

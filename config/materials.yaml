@@ -1,5 +1,5 @@
 schema: 1
-uvVersion: 2
+uvVersion: 3
 generatorVersion: 1
 mode: procedural
 protectedMip: 2
@@ -13,7 +13,7 @@ cache:
   cpuMiB: 32
   uploadKiBPerFrame: 1024
   mainThreadMsPerFrame: 0.5
-  maxPending: 8
+  workerTimeoutMs: 10000
 tile:
   seed: 31947
   cells: 64
@@ -23,7 +23,14 @@ tile:
   resolution: 256
   cavity: 0.22
   expressionGain: 0.4
+  hairAnisotropy: 0.32
 unwrap:
-  iterations: 24
+  iterations: 48
+  faceStretch: 2.5
+  secondaryStretch: 4
+  seamDepth: 2
+  outlierShare: 0.05
+  areaFloor: 0.000001
+  damping: 1.15
   tolerance: 0.000001
   minimumAreaRatio: 0.05

@@ -1,9 +1,8 @@
-import { relaxUV } from './relaxUV';
+import { developFolds } from './uvSlivers';
+import { unwrapPatch, type Corner } from './uvPatch';
 import type { Net } from '../face/Net';
 import { clamp, cross, length, sub } from '../vec';
 import { ZONE, type MeshDraft, type Role, type Vertex, type Zone } from './MeshDraft';
-
-interface Corner { point: number; u: number; v: number }
 
 /** Duplicate only seam and polar corners. Smoothing and expressions use the unsplit point IDs. */
 export function netCharts(draft: MeshDraft, net: Net, role: Role, zone: Zone, vertex: (i: number) => Vertex, scale: number, piece?: number): void {
@@ -13,8 +12,23 @@ export function netCharts(draft: MeshDraft, net: Net, role: Role, zone: Zone, ve
   for (let t=0;t<triangles.length;t+=3) {
     const a=triangles[t]!, b=triangles[t+1]!, c=triangles[t+2]!;
     if (length(cross(sub(points[b]!,points[a]!),sub(points[c]!,points[a]!))) < 1e-10) continue;
-    const { period, island } = layout[a]!;
-    const corners = [a,b,c].map(point => ({ point, u:layout[point]!.u, v:layout[point]!.v }));
+    if (net.reverse[a] && net.reverse[b] && net.reverse[c]) {
+      if (!groups.has(-1)) groups.set(-1,[]);
+      for (const point of [a,b,c]) {
+        const [u,v] = net.reverse[point]!;
+        groups.get(-1)!.push({point,u,v});
+      }
+      continue;
+    }
+    const collar = net.collar[a] !== undefined && net.collar[b] !== undefined && net.collar[c] !== undefined;
+    const { period } = layout[a]!;
+    const island = collar ? -2 : layout[a]!.island;
+    const corners = [a,b,c].map(point => ({ point, u:collar ? net.collar[point]! : layout[point]!.u, v:layout[point]!.v }));
+    if (!period) {
+      if (!groups.has(island)) groups.set(island,[]);
+      groups.get(island)!.push(...corners);
+      continue;
+    }
     const regular = corners.filter(p => p.v>=0);
     const right = Math.max(...regular.map(p=>p.u));
     for (const p of regular) if (right-p.u > period/2) p.u += period;
@@ -27,38 +41,27 @@ export function netCharts(draft: MeshDraft, net: Net, role: Role, zone: Zone, ve
     if (!groups.has(island)) groups.set(island,[]);
     groups.get(island)!.push(...corners);
   }
-  for (const corners of groups.values()) {
-    const start = draft.vertices, first = draft.index.length;
-    const used = new Map<string, number>();
-    const source: number[] = [];
-    let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
-    for (const {point:i,u,v} of corners) {
-      const key = i+'/'+u;
-      let id = used.get(key);
-      if (id === undefined) {
-        id = draft.vertices;
-        used.set(key,id);
-        source.push(i);
-        const { p,w,shade=1,flush=0,edge=0 } = vertex(i);
+  const vertices = new Map<number,Vertex>();
+  const sample = (point:number) => {
+    if (!vertices.has(point)) vertices.set(point,vertex(point));
+    return vertices.get(point)!;
+  };
+  for (const [group,corners] of [...groups].sort(([a],[b]) => Number(a<0)-Number(b<0))) {
+    const split = group === -2 || role === 'teeth' || role === 'tusk' || role === 'mouth';
+    const patches = unwrapPatch(corners,sample,scale,role !== 'eye',split);
+    for (const patch of patches) for (const {source,uv,index,width,height} of developFolds(patch)) {
+      const start = draft.vertices;
+      for (const point of source) {
+        const { p,w,shade=1,flush=0,edge=0 } = sample(point);
         draft.position.push(...p);
-        draft.normal.push(...normals[i]!);
+        draft.normal.push(...normals[point]!);
         draft.skin(w);
         draft.traits.push(ZONE[zone],clamp(shade),clamp(flush),clamp(edge));
-        const x=u*scale, y=v*scale;
-        left=Math.min(left,x);
-        bottom=Math.min(bottom,y);
-        right=Math.max(right,x);
-        top=Math.max(top,y);
-        draft.uv.push(x,y);
       }
-      draft.index.push(id);
+      for (const value of uv) draft.uv.push(value);
+      for (const id of index) draft.index.push(start+id);
+      draft.charts.push({ start, count:source.length, role, width, height,
+        ...(piece === undefined ? {} : { portrait: { piece, points:source } }) });
     }
-    for (let i=start;i<draft.vertices;i++) {
-      draft.uv[i*2]! -= left;
-      draft.uv[i*2+1]! -= bottom;
-    }
-    if (role === "face") relaxUV(draft,start,first);
-    draft.charts.push({ start, count:used.size, role, width:right-left, height:top-bottom,
-      ...(piece === undefined ? {} : { portrait: { piece, points:source } }) });
   }
 }

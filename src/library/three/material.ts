@@ -19,6 +19,7 @@ export function npcLooks(): LookTable {
 export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unknown, tiles?: Tiles): THREE.MeshPhysicalNodeMaterial {
   const activity = tiles ? uniform(0).onObjectUpdate(({object}: {object: THREE.Object3D | null}) => (object?.userData.npcTension as number | undefined) ?? 0) : undefined;
   const surface = npcSurface(npcLooks().texture, row, tiles, activity);
+  if (tiles) material.anisotropyNode = surface.flow;
   material.colorNode = surface.color;
   material.aoNode = surface.occlusion;
   material.roughnessNode = surface.roughness;
@@ -48,7 +49,7 @@ export interface MaterialOptions {
 
 export function previewMaterial(row:unknown, options:MaterialOptions, close:boolean, far:boolean){
   const material=new THREE.MeshPhysicalNodeMaterial();
-  const apply=(tiles?:Tiles)=>simpleSurface(material,npcLooks().texture,row,tiles,close,options.materialDebug);
+  const apply=(tiles?:Tiles)=>simpleSurface(material,npcLooks().texture,row,tiles,options.materialDebug);
   if(far) apply();
   else if(options.materialMode==='reduced') dressMaterial(material,row);
   else {

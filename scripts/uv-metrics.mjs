@@ -21,7 +21,7 @@ export function intersection(subject, clip) {
 
 export function chartMetrics(mesh,chart,faces) {
   const {width,height,role,start}=chart;
-  const bins=new Map(), failures=[], stretch=[];
+  const bins=new Map(), failures=[], stretch=[], hotspots=[];
   const extent=Math.max(width,height);
   let surface=0, mapped=0, flips=0, orientation=0, minDensity=Infinity;
   for (const face of faces) {
@@ -45,6 +45,7 @@ export function chartMetrics(mesh,chart,faces) {
       trace+=x*x+y*y;
     }
     stretch.push((trace+Math.sqrt(Math.max(0,trace*trace-4*det*det)))/(2*det));
+    if (stretch.at(-1)>8) hotspots.push([face,stretch.at(-1)]);
     minDensity=Math.min(minDensity,Math.sqrt(det));
     surface+=base*rise/2;
     mapped+=Math.abs(signed)*extent**2;
@@ -63,5 +64,5 @@ export function chartMetrics(mesh,chart,faces) {
   }
   stretch.sort((a,b)=>a-b);
   return {role,start,vertices:chart.count,triangles:faces.length,surface,mapped,minDensity,
-    stretch:[0.5,0.95,1].map(q=>stretch[Math.ceil(stretch.length*q)-1]),flips,failures};
+    hotspots,stretch:[0.5,0.95,1].map(q=>stretch[Math.ceil(stretch.length*q)-1]),flips,failures};
 }

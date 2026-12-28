@@ -45,6 +45,22 @@ People stand on y = 0 and face +Z, in metres. `play` takes a clip with `speed` (
 `gaze` (`[turn, up]` in radians), `speaking` and `mood` (`{ name: 'smile', strength: 0.8 }`), and crosses over by itself.
 Cloaks and tails swing after the object as you move it; pass `springs: false` for none. `smith.motion.pace` is their natural walking speed.
 
+## Material modes and ownership
+
+Revision 3 humanoids use anatomical UVs. Pass `materialMode` and `materialOwner` to `createNpc`, builder `build` or `createNpcCrowd`. Use the same stable renderer object for all users on a device. The default `procedural` graph needs no tile worker. `reduced` simplifies far shading. `hybrid` also builds shared detail maps for near and middle levels.
+
+```ts
+const person = createNpc(recipe, {
+  materialMode: 'hybrid',
+  materialOwner: renderer,
+  onMaterialReady: () => invalidate()
+});
+```
+
+For an on-demand renderer, schedule a frame when the maps arrive. Keep rendering with the initial material while they load. Call `person.dispose()` or `crowd.dispose()` when removing the final user. Avoid disposing a shared material directly. `materialStats()` from the Three entry point reports library-wide live leases, worker builds, cooperative fallbacks, cancellations, bytes and peak bytes. These count texture data with mips. Driver allocations and upload times require GPU profiling.
+
+Regenerate meshes, expressions and exported pictures together after an upgrade. To disable the preview recreate the scene with `materialMode: 'procedural'`. For UV rollback restore the previous package pin and lockfile.
+
 ## Creatures
 
 ```ts
