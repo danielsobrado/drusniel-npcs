@@ -125,5 +125,10 @@
     "maximumDistance": 1.95,
     "maximumRise": 0.25,
     "turnSpeed": 4
+  },
+  "marketItem": {
+    "radius": 0.032,
+    "color": 11261753,
+    "roughness": 0.7
   }
 }

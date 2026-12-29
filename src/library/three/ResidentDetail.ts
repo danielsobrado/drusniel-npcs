@@ -1,4 +1,16 @@
-import { Frustum, Matrix4, Sphere, Vector3, type Camera, type Object3D } from 'three/webgpu';
+import { marketItem } from '../../config/activities.generated.json';
+import { boneIndex } from '../rig/bones';
+import {
+  Mesh,
+  IcosahedronGeometry,
+  MeshStandardMaterial,
+  Frustum,
+  Matrix4,
+  Sphere,
+  Vector3,
+  type Camera,
+  type Object3D
+} from 'three/webgpu';
 import { tiers } from '../../config/realism.generated.json';
 import { FootContacts, type GroundSampler } from '../motion/contacts';
 import type { NpcClip } from '../motion/clips';
@@ -23,6 +35,7 @@ interface Entry extends Resident {
   dialogue: boolean;
   contacts: FootContacts;
   current?: NpcObject;
+  parcel?: Mesh<IcosahedronGeometry, MeshStandardMaterial>;
   active?: boolean;
   pending?: AbortController;
   ready?: NpcObject;
@@ -77,6 +90,10 @@ export class ResidentDetail {
   }
 
   private release(entry: Entry): void {
+    entry.parcel?.removeFromParent();
+    entry.parcel?.geometry.dispose();
+    entry.parcel?.material.dispose();
+    delete entry.parcel;
     entry.pending?.abort();
     delete entry.pending;
     entry.ready?.dispose();
@@ -235,5 +252,20 @@ export class ResidentDetail {
       body.play(act);
       body.update(seconds);
     }
+    const side = p.marketHand;
+    if (!side) {
+      if (e.parcel?.parent) e.parcel.removeFromParent();
+      return;
+    }
+    const hand = body.bones[boneIndex(side + 'Hand')];
+    const finger = body.bones[boneIndex(side + 'HandMiddle1')];
+    if (!hand || !finger || e.parcel?.parent === hand) return;
+    e.parcel ??= new Mesh(
+      new IcosahedronGeometry(marketItem.radius, 1),
+      new MeshStandardMaterial({ color: marketItem.color, roughness: marketItem.roughness })
+    );
+    e.parcel.position.copy(finger.position);
+    e.parcel.position.z += marketItem.radius;
+    hand.add(e.parcel);
   }
 }

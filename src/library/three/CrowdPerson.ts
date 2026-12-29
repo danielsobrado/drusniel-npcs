@@ -27,6 +27,7 @@ export class CrowdPerson {
   public speed: number | undefined;
   /** Not drawn by the crowd: somebody with a skeleton of their own stands in. Their clock goes on. */
   public onAdvance: ((seconds:number)=>void) | undefined;
+  public marketHand: 'Left'|'Right'|undefined;
   public partner: CrowdPerson | undefined;
   public hidden = false;
   public phase: number;

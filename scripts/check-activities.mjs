@@ -2,7 +2,11 @@ const required = ['sow','harvest','dig','chop','craft','inspect','buy','sell','s
 const pairs = ['practice','market'];
 const solos = ['farm','field','workshop','wood'];
 
-export function checkActivities({seconds, routines, plaza, contact, street}) {
+export function checkActivities({seconds, routines, plaza, contact, street, marketItem}) {
+  if (!(marketItem?.radius > 0 && marketItem.radius <= 0.1 && Number.isInteger(marketItem.color) &&
+        marketItem.color >= 0 && marketItem.color <= 0xffffff && marketItem.roughness >= 0 && marketItem.roughness <= 1)) {
+    throw new Error('Invalid market item.');
+  }
   if (Object.keys(seconds).length !== required.length || !required.every(id => Number.isFinite(seconds[id]) && seconds[id]>=0.8 && seconds[id]<=20)) {
     throw new Error('Invalid activity names or durations.');
   }
@@ -15,6 +19,7 @@ export function checkActivities({seconds, routines, plaza, contact, street}) {
       throw new Error('Invalid activity sequence for '+id);
     }
   }
+  if (routines.market.filter(([a,b])=>a==='buy' && b==='sell').length!==1) throw new Error('Expected one market exchange.');
   if (Object.keys(routines).length !== pairs.length+solos.length) throw new Error('Unknown activity routine.');
   for (const field of ['stallDistance','practiceSpacing','gardenWidth','gardenDepth','plants','rest','guard']) {
     if (!Number.isFinite(plaza[field]) || plaza[field]<=0) throw new Error('Invalid activity setting '+field);

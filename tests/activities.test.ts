@@ -95,3 +95,27 @@ it('matches only stopped neighbours and releases both on departure',()=>{
   town.set(a,'farm',{left:'none',right:'fork'});
   expect(a.doing).toBe('dig');
 });
+
+it('transfers once per market cycle, restores the displayed owner on seek and clears on release', () => {
+  const buyer=actor(0),seller=actor(1);
+  const routine=new TownRoutine('market',[buyer,seller]);
+  const events:number[]=[];
+  routine.onTransfer=cycle=>events.push(cycle);
+  const {greet,inspect,sell,buy}=settings.seconds;
+  const midpoint=greet+Math.max(inspect,sell)+Math.max(buy,sell)/2;
+  expect(seller.marketHand).toBe('Left');
+  routine.step(midpoint);
+  expect(buyer.marketHand).toBe('Right');
+  expect(seller.marketHand).toBeUndefined();
+  expect(events).toEqual([0]);
+  routine.seekSeconds(0);
+  expect(seller.marketHand).toBe('Left');
+  routine.step(midpoint);
+  expect(events).toEqual([0]);
+  routine.step(32);
+  expect(events).toEqual([0,1]);
+  routine.seekSeconds(100);
+  expect(events).toEqual([0,1]);
+  routine.release();
+  expect([buyer.marketHand,seller.marketHand]).toEqual([undefined,undefined]);
+});
