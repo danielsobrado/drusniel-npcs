@@ -7,10 +7,11 @@ import { checkQuality, checkQualityTests } from './check-quality.mjs';
 
 const root = new URL('../', import.meta.url);
 const check = process.argv.includes('--check');
-const checks = { activities: checkActivities, quality: checkQuality, 'quality-tests': checkQualityTests };
+import { realism, locomotion } from './check-realism.mjs';
+const checks = { realism, locomotion, activities: checkActivities, quality: checkQuality, 'quality-tests': checkQualityTests };
 // What only tests read stays out of the sources, and so out of every bundle.
 const places = { 'quality-tests': 'tests/quality-tests.generated.json' };
-for (const name of ['races', 'wardrobe', 'creatures', 'lab', 'activities', 'appearance', 'quality', 'quality-tests', 'anatomy', 'head-variation', 'face-motion', 'portrait', 'materials']) {
+for (const name of ['races', 'wardrobe', 'creatures', 'lab', 'activities', 'appearance', 'quality', 'quality-tests', 'anatomy', 'head-variation', 'face-motion', 'portrait', 'materials', 'realism', 'locomotion']) {
   const path = places[name] ?? `src/config/${name}.generated.json`;
   const output = new URL(path, root);
   const data = yaml.load(await readFile(new URL(`config/${name}.yaml`, root), 'utf8'));

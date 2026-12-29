@@ -1,3 +1,4 @@
+import { usesAnatomy } from '../NpcRecipe';
 import { speech } from '../face/speech';
 import type { Footing } from '../motion/contacts';
 import type { NpcMood } from '../body/faceField';
@@ -11,6 +12,11 @@ import { FaceLayer } from './FaceLayer';
 import { npcLooks } from './material';
 
 export interface NpcAct extends Act<NpcClip> {
+  readonly illumination?:number;
+  readonly effort?:number;
+  readonly rain?:number;
+  readonly exposure?:number;
+  readonly focusDistance?:number;
   readonly ground?: Footing;
   readonly speech?: readonly SpeechCue[];
   readonly speaking?: boolean | undefined;
@@ -34,6 +40,8 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
   declare public readonly motion: NpcMotion;
   private readonly face: FaceLayer;
   private attentionAge = 0;
+  private velocity=0;
+  private acceleration=0;
   private lastGaze?: readonly [number,number];
 
   public constructor(dna: NpcDna, mesh: NpcMesh, options?: NpcObjectOptions) {
@@ -50,6 +58,11 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
 
   public override update(seconds: number): void {
     if (seconds > 0.25 || seconds < 0) this.act.ground?.contacts?.reset();
+    if(this.motion.locomotion){
+      const speed=this.act.speed??(this.act.clip==='walk'?this.motion.pace:this.act.clip==='run'?this.motion.runPace:0);
+      this.acceleration=seconds>0&&seconds<=.1 ? this.acceleration+((speed-this.velocity)/seconds-this.acceleration)*(1-Math.exp(-seconds/.12)) : 0;
+      this.velocity=speed;
+    }
     const gaze = this.act.gaze;
     if (gaze && (!this.lastGaze || Math.hypot(gaze[0]-this.lastGaze[0],gaze[1]-this.lastGaze[1]) > 0.45)) this.attentionAge = 0;
     this.lastGaze = gaze;
@@ -60,6 +73,7 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
 
   public override hold(clip: NpcClip, share: number, clock?: number): void {
     this.act.ground?.contacts?.reset();
+    this.acceleration=0;
     this.attentionAge = 1;
     this.step = 1;
     super.hold(clip, share, clock);
@@ -75,15 +89,18 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
     const { name = 'calm', strength = 1 } = this.act.mood ?? {};
     const cue = this.act.speech?.find(c => time >= c.start && time < c.end);
     const talk = this.being.appearance && (this.act.speaking ?? this.act.clip === 'talk');
-    const portrait = this.being.appearance?.revision === 3;
+    const portrait = usesAnatomy(this.being.appearance?.revision);
     const voice = portrait && talk && !cue ? speech(this.being.appearance!.identity ?? String(this.being.seed),time) : undefined;
     const cycle = talk ? Math.sin(time * 10) : 0;
     const changed = this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : voice?.round ?? Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : voice?.wide ?? Math.max(0,-cycle)*0.42);
     if (this.preview) {
       const weights = this.face.weights;
+      this.mesh.userData.effort=this.act.effort??(this.act.clip==='run'?1:this.act.clip==='walk'?.35:0);
+      this.mesh.userData.rain=this.act.rain??0;
+      this.mesh.userData.exposure=this.act.exposure??.5;
       this.mesh.userData.npcTension = Math.max(weights.get('angry') ?? 0, weights.get('pained') ?? 0, weights.get('smile') ?? 0);
     }
-    this.face.apply(changed,this.motion.closure(time,portrait ? undefined : this.face.weights),this.act.clip,phase);
+    if (!this.motion.locomotion) this.face.apply(changed,this.motion.closure(time,portrait ? undefined : this.face.weights),this.act.clip,phase);
     return cue ? OPENING[cue.shape] : voice?.open;
   }
 
@@ -91,6 +108,15 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
     const { clip, speed, gaze, speaking } = this.act;
     // The first pose is asked for before there is a face.
     const aperture = this.face ? this.express(time,phase ?? time/this.motion.seconds(clip)) : undefined;
-    return this.motion.at({ aperture, ground: this.act.ground, attentionAge: this.attentionAge, clip, time, speed, gaze, speaking, phase, moods: (this.face as FaceLayer | undefined)?.weights });
+    const pose = this.motion.at({ acceleration:this.acceleration??0, ...(this.act.focusDistance===undefined?{}:{focusDistance:this.act.focusDistance}), aperture, ground: this.act.ground, attentionAge: this.attentionAge, clip, time, speed, gaze, speaking, phase, moods: (this.face as FaceLayer | undefined)?.weights });
+    if (this.face && this.motion.locomotion) {
+      const p=phase??time/this.motion.seconds(clip);
+      const light=this.act.illumination??.5;
+      const pupil=Math.max(.76,Math.min(1.28,1.22-.48*light+.09*(this.face.weights.get('surprised')??0)+.05*(this.face.weights.get('pained')??0)));
+      const air=this.motion.seconds(clip)<2.5?null:this.motion.breathPhase(clip,p);
+      this.face.respond(pose.turns,air,pupil,this.motion.closure(time,undefined,true));
+      this.face.apply(true,this.motion.closure(time,undefined),clip,p);
+    }
+    return pose;
   }
 }

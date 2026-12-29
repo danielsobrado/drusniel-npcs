@@ -3,7 +3,7 @@ export {
   type BeardStyle, type ClimateId, type ClothPattern, type CultureId, type FaceShape, type HairStyle, type NpcSlot, type NpcWear, type RaceId, type WorkId
 } from './catalog';
 export { NPC_EARS, NPC_EYES, NPC_LIMITS, NPC_SHOULDERS, NPC_TUSKS, type NpcDna, type NpcDnaOverrides, type NpcPalette } from './NpcDna';
-export { NPC_SCHEMA_VERSION, normalizeNpcRecipe, parseNpcRecipe, serializeNpcRecipe, type NpcContext, type NpcRecipe, type NpcRecipeInput } from './NpcRecipe';
+export { usesRealism, usesAnatomy, type NpcRevision, NPC_SCHEMA_VERSION, normalizeNpcRecipe, parseNpcRecipe, serializeNpcRecipe, type NpcContext, type NpcRecipe, type NpcRecipeInput } from './NpcRecipe';
 export { resolveNpc } from './resolveNpc';
 export { NPC_MOODS, moodShift, type FaceShift, type NpcMood } from './body/faceField';
 export { buildNpcMesh, type NpcMesh } from './NpcMesh';
@@ -26,3 +26,4 @@ export type { Rig } from './rig/Rig';
 export { seedStream } from './random';
 export { shapeKey } from './shapeKey';
 export { recipeOfResident, type SimulatorResident } from './simulator';
+export { placeBones } from './motion/skin';

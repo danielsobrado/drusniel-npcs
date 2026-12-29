@@ -61,7 +61,7 @@ export interface BustOptions {
 
 /** A bald head on its neck, as `poseBust` wants it: its lips do not yet know of its tusks. */
 export function buildBust(anatomy: Anatomy, { plain = false, torn = 0, level, form = new FaceForm(anatomy), far = !!level && level !== 'near' }: BustOptions = {}): Bust {
-  const sampling = level && portrait[level];
+  const sampling = level==='near' && form.dialogue ? {...portrait.near, eye:28, eyeRows:8, irisRows:3} : level && portrait[level];
   const { net, skin, jaw, lids, linings } = buildHeadNet(form, level);
   const lining = net.slice(skin);
   lining.layout = [];

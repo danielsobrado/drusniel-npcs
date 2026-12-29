@@ -1,4 +1,6 @@
 import { resolveBeing, serializeBeing, type BeingRecipeInput, type DnaOf } from '../Being';
+import realism from '../../config/realism.generated.json';
+import locomotion from '../../config/locomotion.generated.json';
 import type { NpcMesh } from '../NpcMesh';
 import type { NpcParts, NpcReply, NpcRequest } from '../npcMessages';
 import type { NpcLevel } from '../rig/bones';
@@ -22,6 +24,7 @@ export interface NpcBuilderOptions {
 }
 
 export interface BuildOptions {
+  readonly dialogue?: boolean | undefined;
   /** `close` unless told. */
   readonly priority?: BuildPriority | undefined;
   /** Takes the order back. One that no thread has begun is never built. */
@@ -72,8 +75,8 @@ export class NpcBuilder {
   }
 
   /** Somebody with a skeleton of their own. */
-  public async build<Recipe extends BeingRecipeInput>(recipe: Recipe, { level = 'near', priority, signal, ...options }: NpcObjectOptions & BuildOptions & { readonly level?: NpcLevel } = {}): Promise<ObjectOf<Recipe>> {
-    const { dna, mesh } = await this.mesh(recipe, level, { priority, signal });
+  public async build<Recipe extends BeingRecipeInput>(recipe: Recipe, { level = 'near', priority, signal, dialogue, ...options }: NpcObjectOptions & BuildOptions & { readonly level?: NpcLevel } = {}): Promise<ObjectOf<Recipe>> {
+    const { dna, mesh } = await this.mesh(recipe, level, { priority, signal, dialogue });
     return stage(dna, mesh, options) as ObjectOf<Recipe>;
   }
 
@@ -85,9 +88,11 @@ export class NpcBuilder {
 
   private async parts<Recipe extends BeingRecipeInput>(input: Recipe, levels: readonly NpcLevel[], motion: boolean, options: BuildOptions = {}): Promise<{ dna: DnaOf<Recipe>; parts: NpcParts }> {
     const dna = resolveBeing(input) as DnaOf<Recipe>;
-    const key = JSON.stringify([uvVersion, levels, motion, shapeKey(dna)]);
+    const realistic='appearance' in dna && dna.appearance?.revision===4;
+    const dialogue=realistic && !!options.dialogue && levels.length===1 && levels[0]==='near';
+    const key = JSON.stringify([uvVersion, levels, motion, shapeKey(dna), ...(realistic?[realism.version,locomotion.version,dialogue]:[])]);
     options.signal?.throwIfAborted();
-    const parts = this.cache.get(key) ?? await this.order(key, { recipe: serializeBeing(input), levels, motion }, options);
+    const parts = this.cache.get(key) ?? await this.order(key, { recipe: serializeBeing(input), levels, motion, ...(realistic?{buildProfile:key,dialogue}:{}) }, options);
     return { dna, parts };
   }
 
@@ -145,7 +150,10 @@ export class NpcBuilder {
       const { job } = thread;
       thread.job = null;
       if ('error' in data) settle(job, new Error(data.error));
-      else {
+      else if (data.buildProfile !== job.order.buildProfile ||
+        data.meshes.length!==job.order.levels.length || data.meshes.some((m,i)=>m.level!==job.order.levels[i])) {
+        settle(job,new Error('Stale NPC worker profile or detail level.'));
+      } else {
         const parts = { meshes: data.meshes, motion: data.motion };
         this.cache.set(job.key, parts);
         for (const { resolve } of job.waiting) resolve(parts);

@@ -1,4 +1,4 @@
-import { materialPreview } from './materialPreview';
+import { materialPreview, motionPreview } from './materialPreview';
 import * as THREE from 'three/webgpu';
 import type { Playing, Stress } from '../app/Project';
 import { resolveNpc, shapeKey, type NpcLevel, type NpcMesh, type NpcRecipe, type Strain } from '../library/index';
@@ -20,6 +20,14 @@ export function gazeAt(npc: THREE.Object3D, height: number, eye: THREE.Vector3):
 
 /** Has a person do what the project says. Walking happens on the spot, as on a treadmill. */
 export function conduct(npc: NpcObject, playing: Playing, seconds: number, eye: THREE.Vector3): void {
+  if (npc.motion.locomotion && typeof location!=='undefined') {
+    const { gait, rate } = motionPreview(location.search);
+    seconds *= rate;
+    if (gait) {
+      const clip = gait==='slow' || gait==='walk' ? 'walk' : 'run';
+      playing={...playing,clip,speed:npc.motion.locomotion.speeds[gait]/npc.motion.locomotion.speeds[clip]};
+    }
+  }
   if (playing.still) {
     npc.play({ clip: playing.clip, mood: { name: playing.mood, strength: playing.moodStrength } });
     npc.hold(playing.clip, playing.moment);
@@ -52,18 +60,21 @@ export class PersonScene {
   public async show(recipe: NpcRecipe, level: NpcLevel): Promise<boolean> {
     const lock = new URLSearchParams(location.search).get('materialLevel');
     if (lock === 'near' || lock === 'middle' || lock === 'far') level = lock;
+    const dialogue=recipe.revision===4 && new URLSearchParams(location.search).get('detail')==='dialogue';
+    if (dialogue && lock && lock!=='near') throw new Error('Dialogue requires near detail.');
+    if (dialogue) level='near';
     const order = (this.order += 1);
     this.building.abort();
     const { signal } = (this.building = new AbortController());
     const dna = resolveNpc(recipe);
-    const key = `${level} ${shapeKey(dna)}`;
+    const key = `${dialogue} ${level} ${shapeKey(dna)}`;
     if (key === this.key && this.npc) {
       this.npc.repaint(dna);
       this.stage.invalidate();
       return true;
     }
     const started = performance.now();
-    const built = await this.builder.mesh(recipe, level, { priority: 'edit', signal }).catch((error: unknown) => {
+    const built = await this.builder.mesh(recipe, level, { priority: 'edit', signal, dialogue }).catch((error: unknown) => {
       if (signal.aborted) return null;
       throw error;
     });

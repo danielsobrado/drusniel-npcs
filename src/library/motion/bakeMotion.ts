@@ -5,7 +5,7 @@ import { skinRows } from './skin';
 
 /** Moments kept of every clip. What is between two of them is mixed as it is drawn. */
 export const BAKED_FRAMES = 32;
-export const bakedRows = (mover: Mover): number => BAKED_FRAMES * mover.clips.length;
+export const bakedRows = (mover: Mover): number => BAKED_FRAMES * (mover.clips.length + Number(!!mover.locomotion));
 /** Texels to a moment: three for every bone a crowd tells apart. */
 export const bakedTexels = (rig: Rig): number => rig.levels.middle.length * 3;
 
@@ -24,8 +24,17 @@ export function bakeMotion(dna: BeingDna): Float32Array {
   mover.clips.forEach((clip) => {
     const duration = 'appearance' in dna && dna.appearance ? mover.seconds(clip) : 0;
     for (let frame = 0; frame < BAKED_FRAMES; frame += 1) {
-      skinRows(joints, mover.at({ clip, time: duration * frame / BAKED_FRAMES, phase: frame / BAKED_FRAMES }), rig.levels.middle, out, (bakedRow(mover, clip) + frame) * texels * 4, rig);
+      skinRows(joints, mover.at({ periodic:true, clip, time: duration * frame / BAKED_FRAMES, phase: frame / BAKED_FRAMES }), rig.levels.middle, out, (bakedRow(mover, clip) + frame) * texels * 4, rig);
     }
   });
+  if (mover.locomotion) {
+    const speed=mover.locomotion.speeds.sprint;
+    const duration=1/mover.stepRate('run',speed);
+    const start=bakedRows(mover)-BAKED_FRAMES;
+    for (let i=0;i<BAKED_FRAMES;i++) {
+      const phase=i/BAKED_FRAMES;
+      skinRows(joints,mover.at({ periodic:true,clip:'run',speed,phase,time:duration*phase}),rig.levels.middle,out,(start+i)*texels*4,rig);
+    }
+  }
   return out;
 }

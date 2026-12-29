@@ -1,0 +1,47 @@
+version: 1
+gaits:
+  slow: {"cadence": 84.0, "stride": 0.8, "stance": 0.68, "lift": 0.043, "lean": 1.5, "bob": 0.014, "sway": 0.043, "pelvis": 3.0, "chest": 2.0, "arm": 11.0, "elbow": 20.0, "lag": 45, "elbowMs": 55, "wristMs": 95}
+  walk: {"cadence": 112.0, "stride": 1.3714285714, "stance": 0.61, "lift": 0.075, "lean": 3.0, "bob": 0.022, "sway": 0.034, "pelvis": 6.0, "chest": 4.0, "arm": 24.0, "elbow": 24.0, "lag": 155, "elbowMs": 45, "wristMs": 80}
+  run: {"cadence": 165.0, "stride": 2.4, "stance": 0.36, "lift": 0.19, "lean": 10.0, "bob": 0.047, "sway": 0.023, "pelvis": 8.0, "chest": 7.0, "arm": 42.0, "elbow": 82.0, "lag": 165, "elbowMs": 30, "wristMs": 55}
+  sprint: {"cadence": 204.0, "stride": 3.2, "stance": 0.27, "lift": 0.26, "lean": 15.0, "bob": 0.055, "sway": 0.017, "pelvis": 10.0, "chest": 9.0, "arm": 58.0, "elbow": 92.0, "lag": 175, "elbowMs": 22, "wristMs": 42}
+actions:
+  idle: [1.0, 0.034]
+  guard: [3.0, 0.016]
+  talk: [2.0, 0.025]
+  hammer: [14.0, 0.042]
+  tend: [20.0, 0.045]
+  pray: [10.0, 0.008]
+  sow: [12.0, 0.04]
+  harvest: [24.0, 0.06]
+  dig: [22.0, 0.065]
+  chop: [13.0, 0.045]
+  craft: [11.0, 0.026]
+  inspect: [7.0, 0.025]
+  buy: [5.0, 0.026]
+  sell: [5.0, 0.026]
+  strike: [9.0, 0.065]
+  block: [6.0, 0.05]
+  dodge: [3.0, 0.16]
+  greet: [2.0, 0.03]
+recovery:
+  walk: [[0.0, -12.0, 38.0, -18.0], [0.22, 5.0, 61.0, -4.0], [0.5, 24.0, 45.0, 5.0], [0.78, 31.0, 21.0, 4.0], [1.0, 26.0, 9.0, 0.0]]
+  run: [[0.0, -17.0, 50.0, -23.0], [0.22, 10.0, 96.0, -10.0], [0.5, 43.0, 99.0, 3.0], [0.78, 49.0, 53.0, 6.0], [1.0, 34.0, 20.0, 1.0]]
+  sprint: [[0.0, -20.0, 55.0, -28.0], [0.22, 17.0, 120.0, -12.0], [0.5, 65.0, 115.0, 6.0], [0.78, 68.0, 62.0, 8.0], [1.0, 45.0, 24.0, 0.0]]
+limits:
+  elbow: [3, 148]
+  knee: [3, 145]
+  wrist: [-55, 65]
+  deviation: [-28, 18]
+  ankle: [-48, 24]
+  head: [-22, 32]
+  yaw: [-38, 38]
+  roll: [-16, 16]
+checks:
+  hz: 120
+  cycles: 5
+  slide: 0.01
+  p95: 0.005
+  baked: 0.02
+  penetration: 0.003
+  snap: 1440
+  seam: 0.1

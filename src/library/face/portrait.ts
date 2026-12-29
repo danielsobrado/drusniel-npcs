@@ -28,7 +28,9 @@ export function portraitOf(dna: NpcDna, level: NpcLevel = 'near') {
       tusks.points[start+r*TUSK_POINTS+i] = mix3(edge[i]!,centre,t);
     }
   }
-  const result = { raw, rest: poseBust(raw) };
+  const shaped = tusks && form.realistic && level !== 'far'
+    ? { ...raw, parts:[...raw.parts,{ part:'gum' as const, net:collars(tusks, level==='near'), jaw:1 }] } : raw;
+  const result = { raw:shaped, rest:poseBust(shaped) };
   if (level === 'near') cache.set(dna, result);
   return result;
 }
@@ -42,6 +44,25 @@ export function thinTusks(net: Net, level: 'middle' | 'far'): Net {
       const col = Math.round(turn * TUSK_POINTS / (2*Math.PI)) % TUSK_POINTS;
       return net.points[offset + row * TUSK_POINTS + col]!;
     }), offset === 0, out);
+  }
+  return out;
+}
+
+function collars(tusks:Net,near:boolean):Net {
+  const out=new Net();
+  const count=near?TUSK_POINTS:6;
+  for (const offset of [0,tusks.points.length/2]) {
+    const ring=(n:number)=>tusks.points.slice(offset+n*TUSK_POINTS,offset+(n+1)*TUSK_POINTS);
+    const a=ring(3), b=ring(4);
+    const centre=(row:Vec3[])=>scale(row.reduce<Vec3>(add,[0,0,0]),1/TUSK_POINTS);
+    const low=centre(a), high=centre(b);
+    const samples=near ? [[0,1.24],[.3,1.19],[.7,1.09],[1,1.01]] : [[0,1.24],[1,1.01]];
+    sweep(count,samples.map(pair=>turn=>{
+      const t=pair[0]!*0.8;
+      const i=Math.round(turn*TUSK_POINTS/(2*Math.PI))%TUSK_POINTS;
+      const p=mix3(mix3(low,high,t),mix3(a[i]!,b[i]!,t),pair[1]!);
+      return [p[0],p[1]-(t===0?.006:0),p[2]];
+    }),offset===0,out);
   }
   return out;
 }

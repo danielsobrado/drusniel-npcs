@@ -4,6 +4,7 @@ import { add, along, clamp, conjugate, cross, dot, length, multiply, normalize, 
 /** How a row of bones swings after what it hangs on. */
 export interface SpringOptions {
   /** Pull back to where the movement wants it, a second. High is stiff. */
+  readonly frequency?:number;
   readonly stiffness: number;
   /** Speed lost, a second. */
   readonly drag: number;
@@ -59,19 +60,20 @@ export class SpringChain {
       const { at, turn } = placed[bone]!;
       return add(stand.at, rotate(stand.turn, add(at, rotate(turn, this.tips[i]!))));
     });
-    if (!this.now || length(sub(this.now[0]!, targets[0]!)) > JUMP) {
+    const interval=this.options.frequency?1/120:STEP;
+    if (!this.now || (this.options.frequency && (seconds>6*interval || seconds<0)) || length(sub(this.now[0]!, targets[0]!)) > JUMP) {
       this.now = [...targets];
       this.before = [...targets];
       return;
     }
-    const steps = clamp(Math.ceil(seconds / STEP), 0, 6);
-    const dt = steps > 0 ? Math.min(seconds, 6 * STEP) / steps : 0;
+    const steps = clamp(Math.ceil(seconds / interval), 0, 6);
+    const dt = steps > 0 ? Math.min(seconds, 6 * interval) / steps : 0;
     const root = add(stand.at, rotate(stand.turn, placed[this.bones[0]!]!.at));
     for (let step = 0; step < steps; step += 1) {
       let head = root;
       this.now = this.now.map((tip, i) => {
-        const speed = scale(sub(tip, this.before[i]!), Math.exp(-drag * dt));
-        const pull = scale(sub(targets[i]!, tip), 1 - Math.exp(-stiffness * dt * dt * 60));
+        const speed = scale(sub(tip, this.before[i]!),this.options.frequency?1-drag*dt:Math.exp(-drag*dt));
+        const pull = scale(sub(targets[i]!, tip), this.options.frequency?stiffness*dt*dt:1 - Math.exp(-stiffness * dt * dt * 60));
         const free = add(add(tip, speed), pull);
         this.before[i] = tip;
         const next = along(head, normalize(sub(free, head)), length(this.tips[i]!));

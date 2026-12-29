@@ -11,9 +11,15 @@ export class FaceForm {
   public readonly globe: Vec3;
   public field: Field;
 
-  public constructor(public readonly anatomy: Anatomy) {
+  public constructor(public readonly anatomy: Anatomy, public readonly realistic = false, public readonly dialogue = false) {
     this.globe = globeOf(anatomy);
-    const behind = layered(skull(anatomy), [...masses(anatomy), ...sockets(anatomy), ...throat(anatomy)]);
+    const bones = layered(skull(anatomy), [...masses(anatomy), ...sockets(anatomy), ...throat(anatomy)]);
+    const behind: Field = realistic ? p => {
+      const x = (Math.abs(p[0])-0.82*anatomy.skull.size[0])/0.075;
+      const y = (p[1]-anatomy.brow.y-0.045)/0.11;
+      const z = (p[2]-anatomy.cheek.at[2]+0.1)/0.095;
+      return bones(p)+0.009*(1-Math.max(0,anatomy.soft.fat))*Math.exp(-x*x-y*y-z*z);
+    } : bones;
     const young = layered(behind, [...nose(anatomy), ...lids(anatomy), ...mouth(anatomy)]);
     // Nothing of the small parts reaches behind the cheeks.
     this.field = (p) => (p[2] < 0.1 ? behind(p) : young(p));

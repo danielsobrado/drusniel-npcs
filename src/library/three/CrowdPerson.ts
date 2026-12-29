@@ -26,12 +26,17 @@ export class CrowdPerson {
   /** Metres a second while they walk or run. */
   public speed: number | undefined;
   /** Not drawn by the crowd: somebody with a skeleton of their own stands in. Their clock goes on. */
+  public onAdvance: ((seconds:number)=>void) | undefined;
+  public partner: CrowdPerson | undefined;
   public hidden = false;
   public phase: number;
   /** The crowd's own note, so that nobody at the edge of a distance changes to and fro. */
   public tier: CrowdTier | null = null;
   private clip: BeingClip = 'idle';
   private left: { readonly clip: BeingClip; readonly phase: number } | null = null;
+  private sprint = false;
+  private previousSprint = false;
+  private changingSpeed = false;
   private fade = 1;
   private duration?: number;
 
@@ -51,6 +56,9 @@ export class CrowdPerson {
     if (!this.motion.clips.includes(clip)) throw new Error(`This body has no clip "${clip}": ${this.motion.clips.join(', ')}.`);
     this.duration = undefined;
     if (clip === this.clip) return;
+    this.previousSprint=this.sprint;
+    this.sprint=false;
+    this.changingSpeed=false;
     this.left = { clip: this.clip, phase: this.phase };
     this.fade = 0;
     this.clip = clip;
@@ -65,16 +73,38 @@ export class CrowdPerson {
   }
 
   public advance(seconds: number): void {
-    this.phase = (this.phase + seconds * (this.duration ? 1/this.duration : rateOf(this.motion, this.clip, this.speed))) % 1;
-    this.fade = Math.min(1, this.fade + seconds / CROWD_FADE);
+    const profile=this.motion.locomotion;
+    let rate:number;
+    if (profile && !this.duration && (this.clip==='walk'||this.clip==='run')) {
+      const { speeds }=profile;
+      const speed=this.speed??speeds[this.clip];
+      if (!Number.isFinite(speed)||speed<0) throw new RangeError('Invalid crowd speed.');
+      const sprint=this.clip==='run' && speed>speeds.run+(speeds.sprint-speeds.run)*(this.sprint?.42:.58);
+      if (this.fade>=1 && sprint!==this.sprint) {
+        this.left={clip:this.clip,phase:this.phase};
+        this.previousSprint=this.sprint;
+        this.sprint=sprint;
+        this.changingSpeed=true;
+        this.fade=0;
+        const old=profile.baked[this.previousSprint?'sprint':'run'].stance;
+        const next=profile.baked[sprint?'sprint':'run'].stance;
+        const half=this.phase>=.5?.5:0;
+        const t=this.phase-half;
+        this.phase=half+(t<old?t*next/old:next+(t-old)*(.5-next)/(.5-old));
+      }
+      rate=speed/profile.baked[this.sprint?'sprint':this.clip].stride;
+    } else rate=this.duration ? 1/this.duration : rateOf(this.motion,this.clip,this.speed);
+    this.phase=(this.phase+seconds*rate)%1;
+    this.fade = Math.min(1, this.fade + seconds / (this.changingSpeed?.16:CROWD_FADE));
+    this.onAdvance?.(seconds);
   }
 
   /** Two rows of the motion texture and how far it is from one to the other. */
   public frames(out: Float32Array, at: number, base: number): void {
-    const row = (clip: BeingClip, frame: number): number => base + bakedRow(this.motion, clip) + Math.floor(frame) % BAKED_FRAMES;
+    const row = (clip: BeingClip, frame: number, sprint=this.sprint): number => base + (sprint ? this.motion.clips.length*BAKED_FRAMES : bakedRow(this.motion, clip)) + Math.floor(frame) % BAKED_FRAMES;
     const frame = this.phase * BAKED_FRAMES;
     if (this.left && this.fade < 1) {
-      out[at] = row(this.left.clip, this.left.phase * BAKED_FRAMES);
+      out[at] = row(this.left.clip, this.left.phase * BAKED_FRAMES,this.previousSprint);
       out[at + 1] = row(this.clip, frame);
       out[at + 2] = this.fade;
       return;

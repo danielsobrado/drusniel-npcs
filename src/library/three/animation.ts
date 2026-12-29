@@ -1,3 +1,4 @@
+import { usesAnatomy } from '../NpcRecipe';
 import { speech } from '../face/speech';
 import { followThrough } from '../motion/secondary';
 import art from '../../config/appearance.generated.json';
@@ -25,7 +26,7 @@ export function createNpcClips(dna: BeingDna, wanted?: readonly string[], morphs
     const times = Float32Array.from(phases, p => p*seconds);
     // The last pose is the first again, breath and all.
     const clock = phases.map(p => detailed ? (p % 1)*seconds : 0);
-    const poses = phases.map((p,i) => motion.at({ clip, time: clock[i]!, phase: p % 1 }));
+    const poses = phases.map((p,i) => motion.at({ periodic:true, clip, time: clock[i]!, phase: p % 1 }));
     const tracks: THREE.KeyframeTrack[] = rig.names.map((name, bone) => new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, poses.flatMap(({ turns }) => [...turns.subarray(bone * 4, bone * 4 + 4)])));
     tracks.push(new THREE.VectorKeyframeTrack('Hips.position', times, poses.flatMap(({ hip }) => [0, 1, 2].map((k) => rest[k]! + hip[k]!))));
     if (poses[0]?.jawSlide !== undefined) {
@@ -40,7 +41,7 @@ export function createNpcClips(dna: BeingDna, wanted?: readonly string[], morphs
         if (morphs.tied !== undefined) row[morphs.tied] = followThrough(clip,t/seconds,art.motion.braidDamping);
         if (morphs.blink !== undefined) row[morphs.blink] = detailed.closure(t,undefined);
         if (clip === 'talk') {
-          const voice = 'appearance' in dna && dna.appearance?.revision === 3
+          const voice = 'appearance' in dna && usesAnatomy(dna.appearance?.revision)
             ? speech(dna.appearance.identity ?? String(dna.seed),t) : undefined;
           const cycle = Math.sin(t*10);
           if (morphs.round !== undefined) row[morphs.round] = voice?.round ?? Math.max(0,cycle)*0.46;

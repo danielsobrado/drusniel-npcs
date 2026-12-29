@@ -1,6 +1,8 @@
 import type { Figure } from '../body/Figure';
 import { legRadius } from '../body/limbs';
 import { ringPoint, type Ring, type Weights, type Zone } from '../body/MeshDraft';
+import { panelOf } from './envelope';
+import { panelFinish } from './panelFinish';
 import art from '../../config/appearance.generated.json';
 import { foldField } from './tailoring';
 import { along, cross, normalize, sub, lerp, smooth, type Vec3 } from '../vec';
@@ -31,12 +33,19 @@ const WAIST = 0.24;
 
 /** The outermost thing on the trunk. Belts, aprons, straps and cloaks lie on it. */
 export class Cover {
+  private readonly finish?:ReturnType<typeof panelFinish>;
+  private readonly gap:number;
   private readonly drape?: ReturnType<typeof foldField>;
   private readonly leg: (v: number) => number;
   private readonly seed: number;
 
   public constructor(private readonly figure: Figure, public readonly cut: Cut, private readonly belted: boolean) {
     if (figure.dna.appearance && cut.folds > 0) this.drape = foldField(figure, cut, belted);
+    this.gap=0;
+    if (figure.dna.appearance?.revision===4) {
+      this.finish=panelFinish(figure,cut);
+      this.gap=panelOf(figure,cut).clearance;
+    }
     this.leg = legRadius(figure);
     this.seed = figure.dna.seed * 23;
   }
@@ -59,7 +68,8 @@ export class Cover {
     const { torso, frame } = this.figure;
     const share = torso.share(y);
     const pinch = this.belted ? 0.75 * Math.exp(-(((share - WAIST) / 0.09) ** 2)) : 0;
-    const off = this.cut.ease * frame.wide * (1 - pinch) + lift;
+    const ease=this.cut.ease * frame.wide * (1 - pinch);
+    const off = (this.finish?Math.max(this.gap,ease):ease) + lift;
     const body = torso.ring(Math.max(share, 0.02), off);
     const depth = Math.max(0, this.depth(y) + 0.02);
     const wide = 1 + this.cut.flare * depth;
@@ -92,7 +102,9 @@ export class Cover {
   public at(y: number, angle: number, lift = 0): Vec3 {
     const ring = this.ring(y, lift);
     const swell = this.figure.torso.swell(angle, Math.max(0.02, this.figure.torso.share(y)));
-    const [forward, side] = ringPoint(ring, angle, swell + this.fold(y, angle));
+    const fold=this.fold(y,angle);
+    const offset=this.finish?Math.max(.001-this.gap,fold+this.finish(y,angle)):fold;
+    const [forward, side] = ringPoint(ring, angle, swell + offset);
     return [side, y, ring.c[2] + forward];
   }
 
@@ -114,7 +126,7 @@ export class Cover {
   public onSurface(y: number, angle: number, lift: number, layered = false): Vec3 {
     if (!this.figure.dna.appearance) return this.at(y,angle,lift);
     const {point,normal,thickness} = this.support(y,angle);
-    const distance = layered ? thickness + Math.max(lift,art.cloth.clearance) : lift;
+    const distance = layered ? thickness + Math.max(lift,art.cloth.clearance,this.gap) : lift;
     return along(point,normal,distance);
   }
 

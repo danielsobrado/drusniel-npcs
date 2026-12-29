@@ -1,3 +1,4 @@
+import { usesAnatomy } from '../NpcRecipe';
 import * as THREE from 'three/webgpu';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { braidShift } from '../motion/secondary';
@@ -53,7 +54,7 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
   const npc = stage(dna, mesh);
   const root = new THREE.Group();
   root.name = isCreatureRecipe(recipe) ? recipe.creatureId : recipe.npcId;
-  const expressions = moods && !isCreature(dna) && level !== 'far' && (level === 'near' || dna.appearance?.revision !== 3);
+  const expressions = moods && !isCreature(dna) && level !== 'far' && (level === 'near' || !usesAnatomy(dna.appearance?.revision));
   root.userData = { ...(expressions ? { moodBones: MOOD_BONES } : {}), npcRecipe: JSON.parse(serializeBeing(recipe)) as unknown };
   try {
     const rest = new Float32Array(npc.bones.length * 4).map((_, i) => (i % 4 === 3 ? 1 : 0));
@@ -63,6 +64,7 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
     npc.mesh.material = material;
     npc.mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(baked.uv, 2));
     npc.mesh.geometry.computeTangents();
+    npc.mesh.geometry.deleteAttribute('npcTissue');
     npc.mesh.geometry.deleteAttribute('traits');
     npc.mesh.geometry.deleteAttribute('npcDetail');
     if (expressions && !isCreature(dna)) addMoods(npc.mesh, dna, mesh);

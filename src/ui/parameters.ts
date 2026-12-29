@@ -1,3 +1,4 @@
+import { usesAnatomy } from '../library/NpcRecipe';
 import { STRESSES, creatureOf, dnaOf, lookOf, type Stress, type LineupKind, type Project } from '../app/Project';
 import { LAB, type GroundId, type TimeId } from '../config/labConfig';
 import { CLIMATES, CREATURE_CLIPS, CULTURES, CULTURE_IDS, NPC_BEARDS, NPC_CLIPS, NPC_EARS, NPC_EYES, NPC_HAIR, NPC_LIMITS, NPC_MOODS, NPC_PATTERNS, NPC_PIECES, NPC_SHOULDERS, NPC_SLOTS, NPC_TUSKS, PROFESSIONS, PROFESSION_IDS, RACES, RACE_IDS, normalizeNpcRecipe, type CreatureClip, type NpcClip, type NpcDna, type NpcLevel, type NpcMood, type NpcRecipe, type NpcRecipeInput } from '../library/index';
@@ -43,10 +44,11 @@ const tradesOf = (culture: string): Option[] => PROFESSION_IDS.filter((id) => !P
 function personGroups({ recipe }: Project): ControlGroup[] {
   const [adult, old] = RACES[recipe.race].years;
   const outer = recipe.overrides.wear?.over;
-  const conflict = (recipe.revision === 2 || recipe.revision === 3) && outer && dnaOf({recipe}).wear.over !== outer;
+  const conflict = (recipe.revision === 2 || usesAnatomy(recipe.revision)) && outer && dnaOf({recipe}).wear.over !== outer;
   const who: Control[] = [
     toggle('detailed', 'Detailed generator', project => (project.recipe.revision ?? 1) >= 2, (project, enabled) => withRecipe(project, { revision: enabled ? 2 : 1 })),
-    toggle('anatomy', 'Anatomical head', project => project.recipe.revision === 3, (project, enabled) => withRecipe(project, { revision: enabled ? 3 : 2 })),
+    toggle('realism', 'Procedural realism', project => project.recipe.revision === 4, (project, enabled) => withRecipe(project, { revision: enabled ? 4 : 3 })),
+    toggle('anatomy', 'Anatomical head', project => usesAnatomy(project.recipe.revision), (project, enabled) => withRecipe(project, { revision: enabled ? 3 : 2 })),
     { type: 'number', id: 'salt', label: 'Variation', words: 'seed', range: { min: 0, max: 9999, step: 1 }, read: ({ recipe: { seedSalt } }) => seedSalt, write: (project, seedSalt) => withRecipe(project, { seedSalt }) },
     { type: 'chips', id: 'race', label: 'Race', fixed: true, options: RACE_IDS.map((id) => ({ id, label: RACES[id].label })), read: (project) => project.recipe.race, write: (project, race) => {
       // As old for their kind as they were.

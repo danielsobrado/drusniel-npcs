@@ -8,3 +8,4 @@ package-dist/
 *.log
 .history/
 renders/
+artifacts/realism/

@@ -1,3 +1,4 @@
+import { usesAnatomy } from '../NpcRecipe';
 import * as THREE from 'three/webgpu';
 import { moverOf, skeletonOf, type BeingDna } from '../Being';
 import { goes, rateOf, type Mover } from '../motion/Mover';
@@ -68,8 +69,8 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     this.bones.forEach((bone, i) => this.bones[rig.parents[i]!]?.add(bone));
     this.hipRest = this.bones[rig.hips]!.position.clone();
     this.row = npcLooks().take(being);
-    if ('appearance' in being && being.appearance?.revision === 3 && (options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
-      this.preview = acquirePortrait(options,mesh.level);
+    if ('appearance' in being && usesAnatomy(being.appearance?.revision) && (mesh.tissue || options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
+      this.preview = acquirePortrait({...options,tissue:!!mesh.tissue},mesh.level);
     }
     this.mesh = new THREE.SkinnedMesh(createNpcGeometry(mesh), this.preview?.material ?? npcMaterial());
     this.mesh.castShadow = castShadow;

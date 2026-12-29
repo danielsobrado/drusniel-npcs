@@ -18,6 +18,7 @@ export interface FootAt {
 export type Grasp = 'free' | 'carry' | 'swing' | 'flat';
 
 export interface ArmAt {
+  readonly wrist?: number;
   readonly lift?: number;
   readonly toolPitch?: number;
   readonly swing?: number;

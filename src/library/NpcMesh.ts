@@ -1,4 +1,5 @@
 import type { NpcDna } from './NpcDna';
+import { tissueOf } from './body/tissue';
 import { detailOf } from './body/detail';
 import { Figure } from './body/Figure';
 import { buildHead } from './body/buildHead';
@@ -26,6 +27,7 @@ export interface NpcMesh {
   readonly skinIndex: Uint8Array;
   readonly skinWeight: Float32Array;
   /** Zone, light that reaches it, flush of skin or rings of mail, and trimmed edge. */
+  readonly tissue?: Uint8Array;
   readonly detail?: Uint8Array;
   readonly expressions?: Partial<Record<NpcMood | 'blink', FaceShift>>;
   readonly traits: Float32Array;
@@ -73,9 +75,10 @@ export function buildNpcMesh(dna: NpcDna, level: NpcLevel = 'near'): NpcMesh {
   buildHeadwear(figure);
   figure.draft.role = 'tool';
   buildGear(figure);
+  figure.finishGroom?.();
   shapeFace(figure);
   const mesh = finishMesh(figure.draft, HUMANOID, level);
-  return dna.appearance ? { ...mesh, detail: detailOf(figure, mesh) } : mesh;
+  return dna.appearance ? { ...mesh, detail: detailOf(figure, mesh), ...(dna.appearance.revision===4 && level==='near'?{tissue:tissueOf(figure,mesh)}:{}) } : mesh;
 }
 
 /** Joints of somebody's skeleton from their parents, 3 numbers to a bone. */

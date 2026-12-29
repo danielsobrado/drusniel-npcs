@@ -11,7 +11,7 @@ const RINGS: readonly (readonly [out: number, back: number])[] = [
 
 /** One ear as a leaf of cartilage: a rolled rim, the ridge that forks within it, a deep bowl and a lobe. */
 export function buildEar(form: FaceForm, sign: 1 | -1, level?: NpcLevel, torn = false): Net {
-  const ROUND = !level ? 40 : portrait[level].ear;
+  const ROUND = !level ? 40 : form.dialogue && level==="near" ? 32 : portrait[level].ear;
   const rings = !level ? RINGS : portrait[level].cartilage.map(i => RINGS[i]!);
   const { size: [tall, broad], point, lean, flare } = form.anatomy.ear;
   const net = new Net();

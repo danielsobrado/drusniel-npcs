@@ -1,14 +1,19 @@
+import { muscle as gains } from '../../config/realism.generated.json';
 import { ARM, ARM_AXIS, jointOf, signOf, type Side } from '../rig/Frame';
 import { along, clamp, lerp, profile, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
 import { tube, type Ring, type Weights, type Zone } from './MeshDraft';
 
 /** Radius of the bare arm at a share of its length, from shoulder to wrist. */
-export function armRadius(figure: Figure): (v: number) => number {
+export function armRadius(figure: Figure, side?: Side): (v: number) => number {
   const { muscle, build, feminine } = figure.dna.body;
   const k = figure.frame.wide * (0.9 + muscle * 0.24 + Math.max(0, build) * 0.2 + Math.min(0, build) * 0.12) * (1 - feminine * 0.1);
   const slices = profile([[0, 0.047 * k], [0.12, 0.054 * k], [0.28, 0.048 * k * (0.94 + muscle * 0.14)], [0.5, 0.037 * k], [0.62, 0.041 * k], [0.85, 0.029 * k], [1, 0.0255 * k]]);
-  return (v) => slices(v)[0]!;
+  if (figure.dna.appearance?.revision !== 4) return v => slices(v)[0]!;
+  const tool = ['hammer','pick','fork','axe'].includes(figure.dna.wear.right);
+  return v => slices(v)[0]! * (1 + (v < ARM.upper
+    ? gains.upper*muscle*Math.sin(Math.PI*v/ARM.upper)**2
+    : tool && side === 'Right' ? gains.tool*Math.sin(Math.PI*(v-ARM.upper)/(1-ARM.upper))**2 : 0));
 }
 
 /** Radius of the bare leg from hip to ankle. */
@@ -16,7 +21,8 @@ export function legRadius(figure: Figure): (v: number) => number {
   const { muscle, build, feminine } = figure.dna.body;
   const k = figure.frame.wide * (0.93 + muscle * 0.14 + Math.max(0, build) * 0.18 + Math.min(0, build) * 0.12);
   const slices = profile([[0, 0.09 * k * (1 + feminine * 0.05)], [0.2, 0.081 * k * (1 + feminine * 0.04)], [0.42, 0.06 * k], [0.52, 0.053 * k], [0.66, 0.055 * k * (0.95 + muscle * 0.1)], [0.86, 0.037 * k], [1, 0.034 * k]]);
-  return (v) => slices(v)[0]!;
+  if (figure.dna.appearance?.revision !== 4) return v => slices(v)[0]!;
+  return v => slices(v)[0]!*(1+muscle*(v<0.5 ? gains.thigh : gains.calf)*Math.sin(2*Math.PI*v)**2);
 }
 
 export function armWeights(side: Side, v: number): Weights {
@@ -62,7 +68,7 @@ function crease(figure: Figure, depth: number, joint: number, seed: number): (an
 export function armTube(figure: Figure, side: Side, { zone, from, to, lift, caps = ['round', 'hem'], creases = 0, edge, cols = 18, rows = 24, detail = 0 }: LimbOptions): void {
   const { frame, draft } = figure;
   const start = jointOf(frame, `${side}Arm`);
-  const radius = armRadius(figure);
+  const radius = armRadius(figure,side);
   const axis = ARM_AXIS[side];
   const folds = crease(figure, creases * frame.wide, ARM.upper, figure.dna.seed * 7 + signOf(side));
   const place = (v: number): number => lerp(from, to, v);

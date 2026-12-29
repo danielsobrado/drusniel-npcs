@@ -21,7 +21,9 @@ export const CREATURE_DOCUMENT = 'drusniel-creature';
 const VERSION = 1;
 
 /** Checks a recipe and fills in what it leaves out. Throws an Error that names the wrong field. */
-export function normalizeCreatureRecipe({ creatureId, kind, seedSalt = 0, overrides = {} }: CreatureRecipeInput): CreatureRecipe {
+export function normalizeCreatureRecipe(input: CreatureRecipeInput): CreatureRecipe {
+  if ('revision' in input && input.revision === 4) throw new Error('Realism requires a humanoid.');
+  const { creatureId, kind, seedSalt = 0, overrides = {} } = input;
   if (typeof creatureId !== 'string' || creatureId === '') throw new Error('creatureId has to be a text that is not empty.');
   if (!isCreatureKind(kind)) throw new Error(`Unknown kind: ${String(kind)}.`);
   if (typeof seedSalt !== 'number' || !Number.isFinite(seedSalt)) throw new Error('seedSalt has to be a number.');

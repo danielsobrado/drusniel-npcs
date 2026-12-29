@@ -47,6 +47,22 @@ export function fitGrip(frame: Frame, dna: NpcDna, side: Side): Grip | undefined
         if (loss < best) { best = loss; bends = [a,b]; }
       }
     }
+    if (dna.appearance?.revision===4) {
+      const clearance=.001/frame.handLength;
+      const fit=(max:number,margin:(a:number)=>number)=>{
+        let lo=0,hi=max;
+        for(let i=0;i<8;i++){
+          const mid=(hi+lo)/2;
+          if(margin(mid)<clearance) hi=mid;
+          else lo=mid;
+        }
+        return lo;
+      };
+      const a=fit(Math.min(bends[0],85*Math.PI/180),v=>gap(start,move(start,v,link),target));
+      const mid=move(start,a,link);
+      const b=fit(Math.min(bends[1],95*Math.PI/180),v=>gap(mid,move(mid,a+v,link*.235/.23),target));
+      bends=[a,b];
+    }
     return bends;
   });
   const axis = normalize(cross(ARM_AXIS[side],PALM_AXIS[side]));

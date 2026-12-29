@@ -1,6 +1,8 @@
+import { usesAnatomy } from '../NpcRecipe';
 import { RACES, type FaceShape } from '../catalog';
 import type { NpcDna } from '../NpcDna';
 import { FaceForm } from './FaceForm';
+import { sculpt } from './realism';
 import { anatomyOf } from './vary';
 
 const forms = new WeakMap<NpcDna, FaceForm>();
@@ -8,10 +10,10 @@ const forms = new WeakMap<NpcDna, FaceForm>();
 /** One set of landmarks for the rig, clothing, groom and every level of a person. */
 export function formOf(dna: NpcDna): FaceForm | undefined {
   const { appearance, race, body, face } = dna;
-  if (appearance?.revision !== 3) return;
+  if (!usesAnatomy(appearance?.revision)) return;
   const cached = forms.get(dna);
   if (cached) return cached;
-  const base = anatomyOf(race, { id: appearance.identity, woman: body.feminine, age: appearance.age, weight: body.build });
+  const base = sculpt(anatomyOf(race, { id: appearance.identity, woman: body.feminine, age: appearance.age, weight: body.build }), dna);
   const difference = (key: keyof FaceShape) => face[key] - RACES[race].face[key];
   const { skull, jaw, cheek, eye, nose, mouth, brow, ear, tusk } = base;
   const lips = 1 + difference('lips') * 0.38;
@@ -29,7 +31,7 @@ export function formOf(dna: NpcDna): FaceForm | undefined {
     mouth: { ...mouth, half: mouth.half * (1 + difference('mouth') * 0.22), upper: mouth.upper * lips, lower: mouth.lower * lips },
     ear: { ...ear, point: Math.max(0, ear.point + difference('ears') * 0.18), flare: ear.flare + difference('earSpread') * 0.3 },
     tusk: [size, size ? tusk[1] || Math.min(0.014, size * 0.23) : 0]
-  });
+  }, appearance.revision === 4, appearance.dialogue);
   forms.set(dna, form);
   return form;
 }

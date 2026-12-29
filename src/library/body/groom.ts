@@ -1,18 +1,22 @@
+import { groom as detail } from '../../config/realism.generated.json';
 import { groom } from '../../config/portrait.generated.json';
 import { along, lerp, normalize, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
 import { scalpMask } from './hairline';
 
 /** Tapered ridges share the underlying colour and have a shaded root. */
-function tuft({ draft, head }: Figure, root: Vec3, drift: Vec3, width: number, lift: number, bone = 'Head'): void {
+function tuft({ draft, head, dna }: Figure, root: Vec3, drift: Vec3, width: number, lift: number, bone = 'Head'): void {
+  const realistic = dna.appearance?.revision === 4;
+  const variation = realistic ? detail.variation*Math.sin(root[0]*97+root[1]*41+dna.seed*5) : 0;
+  width *= 1+variation;
   const sideways = normalize([-drift[1],drift[0],0]);
   const normal = head.normal(root);
   draft.grid({ zone: 'hair', cols: 2, rows: 3 }, (u,v) => {
     const s = 1-u*2;
     const curve = Math.sin(v*Math.PI);
     const reach = lift*(0.6*curve + v*0.5 - 0.1) - Math.abs(s)*width*0.36*(1-v);
-    const p = along(along(along(root,drift,v),sideways,s*width*(1-v*0.97)),normal,reach);
-    return { p: head.world(p), w: [[bone,1]], shade: 0.55+0.38*smooth(0,0.65,v) };
+    const p = along(along(along(root,drift,v),sideways,s*width*(1-v*0.97)*(realistic ? 1-detail.taper*curve : 1)+variation*width*curve),normal,reach);
+    return { p: head.world(p), w: [[bone,1]], shade: 0.55+variation*curve+0.38*smooth(0,0.65,v) };
   });
 }
 
@@ -21,8 +25,9 @@ export function hairlineLocks(figure: Figure, brow: number, deep: number): void 
   const random = figure.random('hairline');
   const part = random.between(-groom.part,groom.part);
   for (const [fine,count] of [[false,groom.clumps],[true,groom.wisps]] as const) {
-    for (let i=0; i<count; i++) {
-      const turn = lerp(-1.18,1.18,(i+random.next())/count);
+    const total=figure.dna.appearance?.dialogue?Math.ceil(count*1.4):count;
+    for (let i=0; i<total; i++) {
+      const turn = lerp(-1.18,1.18,(i<count?(i+random.next())/count:(i-count+random.next())/(total-count)));
       const point = (rise: number) => head.cast(normalize([Math.sin(turn),rise,Math.cos(turn)]));
       let low = -0.3, high = 2;
       for (let j=0; j<7; j++) {

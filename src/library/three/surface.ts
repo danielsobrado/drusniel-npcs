@@ -27,7 +27,7 @@ export interface Surface {
 }
 
 /** How everything somebody is made of looks, from the traits of the geometry and one row of the look table. */
-export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity?: Any): Surface {
+export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity?: Any, live?:{rain:Any;effort:Any;exposure:Any}): Surface {
   const at = uv() as Any;
   const traits = varying(attribute('traits', 'vec4')) as Any;
   const detail = varying(attribute('npcDetail', 'vec4')) as Any;
@@ -138,7 +138,15 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const grey = kindOf(SURFACE.hair).mul(detail.y).mul(detail.w.add(0.5));
   const rim = smoothstep(0.7, 1, detail.z);
   const fibres = sin(detail.y.mul(2*Math.PI*art.face.irisRays).add(middle.g.mul(3))).mul(0.24).mul(seen(0.001));
-  const iris = kindOf(SURFACE.iris).mul(fibres.add(0.25).sub(rim.mul(0.72)));
+  let iris = kindOf(SURFACE.iris).mul(fibres.add(0.25).sub(rim.mul(0.72)));
+  if (live) {
+    const ray=(n:number,k:number)=>{
+      const a=detail.y.sub(.5).mul(2*Math.PI*n).add(detail.z.mul(k));
+      return a.sin().mul(float(1).sub(smoothstep(.35,.50,a.fwidth().div(2*Math.PI))));
+    };
+    const rays=ray(71,8).mul(.55).add(ray(113,-14).mul(.3)).add(ray(157,9).mul(.15));
+    iris=kindOf(SURFACE.iris).mul(rays.mul(.16).add(1).mul(float(1).sub(smoothstep(.82,1,detail.z).mul(.36))).sub(1));
+  }
   const border = sin(at.x.mul(2*Math.PI).div(max(0.01, detail.w.mul(0.2))));
   const accent = kindOf(SURFACE.cloth).mul(edge).mul(border).mul(0.21).mul(seen(0.026));
   const ageLines = kindOf(SURFACE.skin).mul(detail.w).mul(seen(0.014));
@@ -172,10 +180,25 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const gloss = skinOil.mul(0.17).add(polished.mul(0.23)).add(kindOf(SURFACE.metal).mul(detail.z).mul(0.12));
   const micro = mail.mul(float(1).sub(seen(ring))).mul(0.16);
   const roughness = clamp(own.a.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
+  let dye:Any=maps ? color.mul(fine.r.sub(0.5).mul(fleshMask).mul(0.18).add(1)) : color;
+  let finish:Any=maps ? clamp((roughness as Any).add(pores.b.sub(0.54).mul(fleshMask)).sub(fine.g.mul(skinOil).mul(0.08)),0.06,1) : roughness;
+  if (live) {
+    const mask=varying(attribute('npcTissue','vec4')) as Any;
+    const tint=mix(vec3(1.065,.968,.945),vec3(.945,.968,1.065),step(dye.r.mul(1.4),dye.b));
+    const flush=mask.g.mul(live.effort.mul(.55).add(.45));
+    dye=dye.mul(mix(vec3(1),tint,flush)).mul(float(1).sub(mask.b.mul(live.exposure).mul(.065)));
+    const wet=skinOil.mul(live.effort).mul(.65).add(live.rain.mul(.85)).clamp(0,1).mul(fleshMask);
+    const damp=cloth.mul(live.rain).mul(.8);
+    dye=mix(dye,dye.clamp(.005,.92),fleshMask).mul(float(1).sub(wet.mul(.025)).sub(damp.mul(.12)));
+    finish=mix(finish,finish.sub(wet.mul(.16)).clamp(.22,.88),fleshMask).sub(damp.mul(.12)).max(.06);
+    finish=mix(finish,.16,mask.a);
+    finish=mix(finish,.33,is('eye'));
+    finish=mix(finish,.12,kindOf(SURFACE.iris));
+  }
   return {
     flow: vec2(0,hair.mul(tile.hairAnisotropy)),
-    color: maps ? color.mul(fine.r.sub(0.5).mul(fleshMask).mul(0.18).add(1)) : color,
-    roughness: maps ? clamp((roughness as Any).add(pores.b.sub(0.54).mul(fleshMask)).sub(fine.g.mul(skinOil).mul(0.08)),0.06,1) : roughness,
+    color: dye,
+    roughness: finish,
     height: maps ? relief.add(pores.a.sub(1).mul(tile.relief/tile.cavity).mul(fleshMask)) : relief,
     occlusion: (maps ? mix(1,pores.a,fleshMask) as Any : float(1)).sub(portrait.mul(detail.z).mul(0.12)).sub(folds.mul(0.08)),
     metalness: metal.mul(0.86).mul(float(1).sub(splash)).mul(float(1).sub(tarnish)),

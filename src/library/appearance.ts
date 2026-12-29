@@ -5,7 +5,8 @@ import { seedStream } from './random';
 import { clamp } from './vec';
 
 export interface Appearance {
-  readonly revision: 2 | 3;
+  readonly revision: 2 | 3 | 4;
+  readonly dialogue?: boolean;
   readonly identity?: string;
   readonly culture: CultureId;
   readonly climate: ClimateId;
@@ -24,8 +25,8 @@ export function appearanceOf({ npcId, seedSalt, context, revision }: NpcRecipe, 
   const trait = (key: string) => seedStream(npcId, 'appearance.' + key, seedSalt).between(-1, 1);
   const factors = ['length', 'width', 'depth', 'volume'].map(trait);
   return {
-    revision: revision === 3 ? 3 : 2,
-    ...(revision === 3 ? { identity: JSON.stringify([npcId, seedSalt]) } : {}),
+    revision: revision === 4 ? 4 : revision === 3 ? 3 : 2,
+    ...(revision === 3 || revision === 4 ? { identity: JSON.stringify([npcId, seedSalt]) } : {}),
     culture: context.culture, climate: context.climate, age: clamp(age),
     finish: clamp(context.wealth * 0.65 + 0.2 + trait('maintenance') * 0.24),
     factors, spacing: (0.4 * factors[1]! + 0.6 * trait('spacing')) * art.face.spacing,

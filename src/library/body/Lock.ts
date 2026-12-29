@@ -23,7 +23,7 @@ export interface LockShape {
 const STEPS = 14;
 
 /** Keeps a point outside head, trunk and shoulders. */
-function keepOff(figure: Figure, p: Vec3, lift: number): Vec3 {
+export function keepOff(figure: Figure, p: Vec3, lift: number): Vec3 {
   const { head, torso, frame } = figure;
   for (const {centre,radius} of figure.earBounds) {
     const delta = sub(p,centre);

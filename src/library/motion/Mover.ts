@@ -3,6 +3,7 @@ import type { NpcPose } from './solve';
 export interface MoveState<Clip extends string = string> {
   readonly clip: Clip;
   /** Seconds since any moment, the same one from call to call. */
+  readonly periodic?: boolean;
   readonly time: number;
   /** Share of a step gone, for `walk` and `run`: add `stepRate(speed)` × seconds to it. Other clips go by `time`. */
   readonly phase?: number | undefined;
@@ -14,6 +15,7 @@ export interface MoveState<Clip extends string = string> {
 
 /** How one body moves, whatever it stands on. Any moment can be asked for in any order. */
 export interface Mover<Clip extends string = string> {
+  readonly locomotion?: import('./locomotionProfile').LocomotionProfile;
   readonly clips: readonly Clip[];
   /** Metres a second it walks and runs by itself. */
   readonly pace: number;

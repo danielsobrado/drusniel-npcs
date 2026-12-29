@@ -14,3 +14,4 @@ export { createNpcGeometry } from './geometry';
 export { npcMaterial } from './material';
 export { TownRoutine, TOWN_ROUTINES, type RoutineName } from './TownRoutine';
 export { TownActivities } from './TownActivities';
+export { ResidentDetail } from './ResidentDetail';

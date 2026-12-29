@@ -1,3 +1,4 @@
+import { usesAnatomy } from './NpcRecipe';
 import { appearanceOf, sculptFace } from './appearance';
 import { CLIMATES, CULTURES, NPC_PIECES, NPC_SLOTS, PROFESSIONS, RACES, type BeardStyle, type Choice, type ClothPattern, type FaceShape, type HairStyle, type NpcSlot, type NpcWear } from './catalog';
 import { mergeDna, pieceIn, type NpcDna } from './NpcDna';
@@ -153,7 +154,7 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
     },
     marks: marksOf(recipe, trade.work === 'guard', age, race.face, stream('marks'))
   };
-  if (recipe.revision !== 2 && recipe.revision !== 3) return mergeDna(dna, recipe.overrides);
+  if (recipe.revision !== 2 && !usesAnatomy(recipe.revision)) return mergeDna(dna, recipe.overrides);
   const appearance = appearanceOf(recipe, age);
   const result = mergeDna({ ...dna, appearance, face: sculptFace(dna.face, appearance) }, recipe.overrides);
   return { ...result, wear: settle(result.wear,recipe.overrides.wear) };

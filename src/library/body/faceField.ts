@@ -1,3 +1,4 @@
+import { usesAnatomy } from '../NpcRecipe';
 import { portraitShift } from './portraitShift';
 import art from '../../config/appearance.generated.json';
 import { axisAngle, rotate } from '../vec';
@@ -131,7 +132,7 @@ export interface FaceShift {
 export function moodShift(dna: NpcDna, mesh: Pick<NpcMesh, 'position' | 'normal'> & Partial<Pick<NpcMesh, 'charts' | 'expressions'>>, mood: NpcMood): FaceShift {
   const cached = mesh.expressions?.[mood];
   if (cached) return cached;
-  if (dna.appearance?.revision === 3) return portraitShift(dna,mesh,mood);
+  if (usesAnatomy(dna.appearance?.revision)) return portraitShift(dna,mesh,mood);
   const frame = buildFrame(dna.body);
   const pulls = pullsOf(mood, new HeadShape(frame, dna.face, dna.appearance).marks);
   const [vertices, position, normal]: [number[], number[], number[]] = [[], [], []];
@@ -157,7 +158,7 @@ export const sideOf = (mark: string): 1 | -1 | 0 => (mark.endsWith('Left') || ma
 /** Inverse lid rotation leaves the two rims coincident after skinning. */
 export function closureShift(dna: NpcDna, mesh: NpcMesh): FaceShift {
   if (mesh.expressions?.blink) return mesh.expressions.blink;
-  if (dna.appearance?.revision === 3) return portraitShift(dna,mesh,'blink');
+  if (usesAnatomy(dna.appearance?.revision)) return portraitShift(dna,mesh,'blink');
   const vertices: number[] = [], position: number[] = [], normal: number[] = [];
   const lids = mesh.charts.filter(c => c.role === 'lid');
   if (mesh.level === 'near' && dna.appearance && lids.length === 4) {

@@ -1,3 +1,4 @@
+import { scalpGuides } from './guides';
 import { beardLocks, hairlineLocks } from './groom';
 import art from '../../config/appearance.generated.json';
 import type { HairStyle } from '../catalog';
@@ -73,6 +74,10 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
     return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.55, 1, smooth(0.2, 1, grown)) * (1 - (ridge < 0 ? -ridge * 16 : 0)), edge: 0 };
   });
   shear(figure, start, faces, growth);
+  if (dna.appearance?.revision===4 && !figure.far && room==="free" && waves>0) {
+    const arc=STYLES[dna.hair.style]?.locks?.shape.length??.25;
+    figure.finishGroom=()=>scalpGuides(figure,brow,deep,arc);
+  }
   if (head.form && figure.near && room === 'free' && waves > 0) hairlineLocks(figure,brow,deep);
 }
 

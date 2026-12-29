@@ -12,7 +12,7 @@ const owners = new WeakMap<object,Map<string,Entry>>();
 /** Skinned speakers read their palette and expression from the mesh at draw time. */
 export function acquirePortrait(options: MaterialOptions, level:NpcLevel) {
   const owner = options.materialOwner ?? fallback;
-  const key = JSON.stringify([level,options.materialMode,options.materialDebug]);
+  const key = JSON.stringify([level,options.tissue,options.materialMode,options.materialDebug]);
   let entries = owners.get(owner);
   if (!entries) owners.set(owner,entries = new Map());
   let entry = entries.get(key);

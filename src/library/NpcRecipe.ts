@@ -14,7 +14,7 @@ export interface NpcContext {
 export interface NpcRecipe {
   /** Whose person this is, for good: the World Simulator's id. */
   readonly npcId: string;
-  readonly revision?: 1 | 2 | 3;
+  readonly revision?: NpcRevision;
   readonly race: RaceId;
   /** 0 man to 1 woman. */
   readonly sexPresentation: number;
@@ -28,7 +28,7 @@ export interface NpcRecipe {
 
 export interface NpcRecipeInput {
   readonly npcId: string;
-  readonly revision?: 1 | 2 | 3;
+  readonly revision?: NpcRevision;
   readonly race?: RaceId | undefined;
   readonly sexPresentation?: number | undefined;
   readonly ageYears?: number | undefined;
@@ -54,7 +54,7 @@ function number(value: unknown, low: number, high: number, what: string): number
 /** Checks a recipe and fills in what it leaves out. Throws an Error that names the wrong field. */
 export function normalizeNpcRecipe(input: NpcRecipeInput): NpcRecipe {
   if (typeof input.npcId !== 'string' || input.npcId === '') throw new Error('npcId has to be a text that is not empty.');
-  if (input.revision !== undefined && input.revision !== 1 && input.revision !== 2 && input.revision !== 3) throw new Error('Unsupported NPC generator revision.');
+  if (input.revision !== undefined && input.revision !== 1 && input.revision !== 2 && input.revision !== 3 && input.revision !== 4) throw new Error('Unsupported NPC generator revision.');
   const profession = row(PROFESSIONS, input.context?.profession ?? 'neighbour', 'profession') as string;
   const trade = PROFESSIONS[profession] as (typeof PROFESSIONS)[string];
   const race = row(RACES, input.race ?? trade.race ?? 'human', 'race');
@@ -89,3 +89,7 @@ export function parseNpcRecipe(text: string): NpcRecipe {
   if (document.schemaVersion !== NPC_SCHEMA_VERSION) throw new Error(`Recipe version ${String(document.schemaVersion)} is not supported.`);
   return normalizeNpcRecipe(document);
 }
+
+export type NpcRevision = 1 | 2 | 3 | 4;
+export const usesAnatomy = (revision?: number): revision is 3 | 4 => revision === 3 || revision === 4;
+export const usesRealism = (revision?: number): revision is 4 => revision === 4;

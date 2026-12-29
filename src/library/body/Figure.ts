@@ -15,6 +15,7 @@ export class Figure {
   public readonly frame: Frame;
   public readonly torso: Torso;
   public readonly head: HeadShape;
+  public finishGroom?:()=>void;
   public readonly earBounds: { centre: Vec3; radius: number }[] = [];
   public readonly draft = new MeshDraft();
   public readonly fineness: number;

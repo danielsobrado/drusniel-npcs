@@ -9,7 +9,10 @@ import { speech } from './speech';
 export function performanceOf(id: string, motion: NpcMotion, state: MotionState): FaceMoves {
   const { turns } = motion.at(state);
   const at = boneIndex('LeftEye') * 4;
-  const [x, y, z] = rotate([turns[at]!, turns[at + 1]!, turns[at + 2]!, turns[at + 3]!], [0, 0, 1]);
+  const [lx, ly, lz] = rotate([turns[at]!, turns[at + 1]!, turns[at + 2]!, turns[at + 3]!], [0, 0, 1]);
+  const right=boneIndex('RightEye')*4;
+  const [rx,ry,rz]=motion.locomotion?rotate([turns[right]!,turns[right+1]!,turns[right+2]!,turns[right+3]!],[0,0,1]):[lx,ly,lz];
+  const [x,y,z]=[lx+rx,ly+ry,lz+rz];
   const talking = state.speaking ?? state.clip === 'talk';
   const mouth = talking ? speech(id, state.time) : undefined;
   const weight = (name: NpcMood) => clamp(state.moods?.get(name) ?? 0);

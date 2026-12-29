@@ -1,3 +1,4 @@
+import { TissueMaterial } from './TissueMaterial';
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { acquireTiles, type MaterialMode, type Tiles } from './materialTiles';
@@ -16,9 +17,15 @@ export function npcLooks(): LookTable {
 }
 
 /** Puts the surface of a person on a material. `row` is the person's row in the look table. */
-export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unknown, tiles?: Tiles): THREE.MeshPhysicalNodeMaterial {
+export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unknown, tiles?: Tiles, tissue=false): THREE.MeshPhysicalNodeMaterial {
   const activity = tiles ? uniform(0).onObjectUpdate(({object}: {object: THREE.Object3D | null}) => (object?.userData.npcTension as number | undefined) ?? 0) : undefined;
-  const surface = npcSurface(npcLooks().texture, row, tiles, activity);
+  const input=(key:string,fallback:number)=>uniform(fallback).onObjectUpdate(({object}:{object:THREE.Object3D|null})=>{
+    const n=object?.userData[key];
+    return Number.isFinite(n)?Math.max(0,Math.min(1,n)):fallback;
+  });
+  const surface = npcSurface(npcLooks().texture,row,tiles,activity,tissue ? {
+    rain:input('rain',0), effort:input('effort',0), exposure:input('exposure',.5)
+  }:undefined);
   if (tiles) material.anisotropyNode = surface.flow;
   material.colorNode = surface.color;
   material.aoNode = surface.occlusion;
@@ -41,6 +48,7 @@ export function npcMaterial(): THREE.MeshPhysicalNodeMaterial {
 
 
 export interface MaterialOptions {
+  readonly tissue?:boolean;
   readonly materialMode?: MaterialMode;
   readonly materialOwner?: object;
   readonly materialDebug?: string;
@@ -48,19 +56,20 @@ export interface MaterialOptions {
 }
 
 export function previewMaterial(row:unknown, options:MaterialOptions, close:boolean, far:boolean){
-  const material=new THREE.MeshPhysicalNodeMaterial();
+  const material=options.tissue && options.materialMode==='hybrid' ? new TissueMaterial() : new THREE.MeshPhysicalNodeMaterial();
   const apply=(tiles?:Tiles)=>simpleSurface(material,npcLooks().texture,row,tiles,options.materialDebug);
-  if(far) apply();
-  else if(options.materialMode==='reduced') dressMaterial(material,row);
+  if(options.tissue && options.materialMode!=='hybrid') dressMaterial(material,row,undefined,true);
+  else if(far) apply();
+  else if(options.materialMode==='reduced') dressMaterial(material,row,undefined,options.tissue);
   else {
-    dressMaterial(material,row);
+    dressMaterial(material,row,undefined,options.tissue);
     let disposed=false;
     const lease=acquireTiles(options.materialOwner);
     material.addEventListener('dispose',()=>{disposed=true;lease.release();});
     void lease.ready.then(tiles=>{
       if(!disposed && tiles){
         if (close && !options.materialDebug) {
-          dressMaterial(material,row,tiles);
+          dressMaterial(material,row,tiles,options.tissue);
           material.needsUpdate = true;
         } else apply(tiles);
         options.onMaterialReady?.();

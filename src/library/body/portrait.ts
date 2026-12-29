@@ -1,3 +1,4 @@
+import { surface } from '../../config/realism.generated.json';
 import { skin } from '../../config/portrait.generated.json';
 import type { BustPart } from '../face/Bust';
 import { portraitOf, thinTusks } from '../face/portrait';
@@ -17,7 +18,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
   const { rest } = portraitOf(dna,level);
   const { neck, mouth } = rest.form.anatomy;
   const base = torso.ring(1.02).c;
-  const baseY = torso.y(0.96);
+  const realistic = dna.appearance?.revision === 4;
+  const baseY = torso.y(0.96) - (realistic ? 0.003 : 0);
   const radius = 0.084 * frame.wide * dna.body.neck;
   const stubble = dna.hair.beard === 'stubble' ? 0.38 : 0;
   rest.parts.forEach(({ part, net, jaw }, piece) => {
@@ -43,7 +45,15 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
       const p = mix3(head.world(local), [x*radius/neck[0],baseY,base[2]+(z+0.115)*radius/neck[1]], collar);
       if (part === 'skin') {
         const lip = smooth(mouth.half*1.1,mouth.half*0.8,Math.abs(x))*smooth(0.044,0.012,Math.abs(y-mouth.at[0]))*smooth(0.16,0.28,z);
-        return { p,w,shade: head.shade(local)*(1-stubble*beardMask(local)),flush: Math.max(lip,head.flush(local)+skin.flush*smooth(0.14,0.3,z)*Math.exp(-((y+0.105)**2+(Math.abs(x)-0.165)**2)/0.008)),edge: scar(local) };
+        const orbit = realistic ? Math.exp(-(((Math.abs(x)-rest.form.globe[0])/0.105)**2 + ((y-rest.form.globe[1])/0.07)**2))*smooth(0,0.2,z) : 0;
+        const warmth = realistic ? surface.warmth*smooth(0.12,0.27,z)*Math.exp(-((y+0.10)**2)/0.035) : 0;
+        return { p,w,shade: head.shade(local)*(1-orbit*surface.shadow)*(1-stubble*beardMask(local)),flush: Math.max(lip,head.flush(local)+warmth+skin.flush*smooth(0.14,0.3,z)*Math.exp(-((y+0.105)**2+(Math.abs(x)-0.165)**2)/0.008)),edge: scar(local) };
+      }
+      if (realistic && part === 'iris' && !blind) {
+        const centre = rest.form.globe;
+        const angle = Math.atan2(y-centre[1],Math.abs(x)-centre[0]);
+        const radius = Math.hypot(y-centre[1],Math.abs(x)-centre[0])/rest.form.anatomy.eye.radius;
+        return { p,w,shade: 0.93+0.07*Math.sin(11*angle+radius*7)-0.36*smooth(0.37,0.48,radius) };
       }
       if (part === 'ear') return { p,w,shade: 0.72+0.26*smooth(0.24,0.4,Math.abs(x)),flush: 0.6 };
       if (role === 'mouth') return { p,w,shade: part === 'lining' ? 0.14 : 0.46,flush: 1 };

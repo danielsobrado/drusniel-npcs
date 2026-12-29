@@ -44,6 +44,8 @@ export class TownActivities {
     const stop = this.stops.get(actor);
     if (!stop) return;
     this.stops.delete(actor);
+    actor.partner=undefined;
+    if(stop.partner) stop.partner.partner=undefined;
     stop.routine?.release();
     if (stop.partner) {
       const other = this.stops.get(stop.partner)!;
@@ -63,6 +65,7 @@ export class TownActivities {
         if (a === b || second.partner || second.job !== (shopping ? 'sell' : 'guard')) continue;
         const distance = Math.hypot(a.x-b.x,a.z-b.z);
         if (distance < street.minimumDistance || distance > street.maximumDistance || Math.abs(a.y-b.y)>street.maximumRise) continue;
+        a.partner=b; b.partner=a;
         first.partner = b;
         second.partner = a;
         first.routine = new TownRoutine(shopping ? 'market' : 'practice',[a,b]);

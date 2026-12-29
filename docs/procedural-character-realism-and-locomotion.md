@@ -1,6 +1,6 @@
 # Procedural character realism and locomotion
 
-**Implementation specification · 29 December 2026 · Planned, awaiting implementation**
+**Implementation specification · 29 December 2026 · Revision 4 preview · acceptance pending**
 
 ## Instructions for the implementing AI
 
@@ -321,17 +321,25 @@ Extend `scripts/check-uv.mjs` to accept `--revision 4` and retain the previous d
 
 ## Progress ledger
 
-Replace each pending entry with commit, paths, commands, fixture totals, failed IDs and evidence link. Use `blocked` for absent prerequisites and `verified` only with passing evidence.
+Revision 4 is an opt-in preview. Keep legacy defaults. The specification above describes release requirements. The table distinguishes the working paths from the remaining acceptance work.
 
-| Phase | State | Evidence required |
+| Phase | Implemented | TODO before acceptance |
 | --- | --- | --- |
-| 00 | Planned | Archived controls and source notes |
-| P0 | Planned | Landmark and deformation report |
-| P1 | Planned | Fixation, lid and replay report |
-| P2 | Planned | Material, UV and export comparisons |
-| P3 | Planned | Guide and containment report |
-| P4a | Planned | Motion JSONL and fault injection results |
-| P4b | Planned | Work contacts, springs and transfer replay |
-| P5 | Planned | Layer clearance and geometry budgets |
-| P6 | Planned | Library SHA, both consumer SHAs and lifecycle checks |
-| QA | Deferred | Full audits, native captures, timings and reviewer decision |
+| 00 | Frozen controls from 9548e17 and deterministic fixture generator in `scripts/realism-audit.mjs`. 345 matching control rows across revisions 1–3 during development. | Recheck hashes at release and retain reports alongside native captures. |
+| P0 | Shared morphology, neck and muscle guides, tissue volumes and tusk transitions across six ancestries. | Complete landmark tolerances, deterministic invalid-shape retry and fallback coverage. |
+| P1 | Seeded fixations, separate lid timing, pupil and expression response in live detail. | Measure binocular convergence, eyelid contact, head compensation and pupil response through occlusion. |
+| P2 | Near tissue masks, wet and iris response and lit materials. Revision 4 UV smoke check covered 12 cases. | Compare native WebGPU, fallback, baked and exported materials under matched lights. |
+| P3 | Tapered guided hair and grooming. | Quantify hood and helmet containment, hair and strap secondary motion. |
+| P4a | YAML gait profiles, timed arms, stance contacts, swing recovery, rotation bounds and a private sprint bake. | Extend limit coverage and audit inclines, interruptions, seam derivatives and independent GLB playback. |
+| P4b | Spring response, grip and pose corrections. | Validate bilateral tool contact and implement synchronized transfer ownership across actors. |
+| P5 | Body envelope, garment correctives, panel and seam folds. | Finish multi-layer collision and clearance enforcement and record geometry budgets. |
+| P6 | Shared `ResidentDetail` promotion, culling, cancellation, load governor and consumer switches. | Verify speaker selection, host interruptions, memory and frame times with the pinned builds. |
+| QA | Focused automated checks only. | Finish diagnostic overlays and run the native review above. No visual sign-off. |
+
+### Reproduction
+
+1. Run `npm ci`, `npm run check:config`, `npx tsc --noEmit` and `npm run pack:check`. Rebuild the library after source changes. The motion checker imports the built package.
+2. Run `npx vitest run tests/realism.test.ts tests/locomotion.test.ts tests/realismIntegration.test.ts tests/appearance.test.ts tests/builder.test.ts tests/motion.test.ts tests/crowd.test.ts` and `node scripts/check-uv.mjs --revision 4`.
+3. Run `npm run check:locomotion`. The checker first rejects injected drift, angular jumps, loop errors, empty and nonfinite measurements and accepts equivalent quaternion signs. Inspect `artifacts/realism/motion.jsonl`. The focused run measures four fixtures over five flat cycles for 22 action and speed cases each. It checks live angular rates and loop orientation plus live and decoded crowd support displacement and penetration. Passing `-- --all` expands the roster only.
+4. Run `npm run dev`. Select Person → Who → Procedural realism. Compare the same seed with revision 3. For Run use `?detail=dialogue&gait=sprint&rate=0.5&materials=hybrid`. Repeat at normal speed and use the review sequence above.
+5. In Simulator edit `lab/config/dressing.yaml` and run `node scripts/generate-config.mjs` from the root. In World Builder edit `libraryPeople` in `config/exploration.yaml`. Set `realismRaces: [orc, goblin]` and `dialogueEnabled: true` in both. Restart both hosts. Repeat with `realismRaces: []` and `dialogueEnabled: false` for the control. Preserve existing anatomy settings and saved recipes.

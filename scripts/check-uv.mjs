@@ -4,6 +4,9 @@ import { chartMetrics, intersection } from './uv-metrics.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const { unwrap } = JSON.parse(readFileSync(new URL('../src/config/materials.generated.json',import.meta.url),'utf8'));
+const at=process.argv.indexOf('--revision');
+const revision=at<0 ? 3 : Number(process.argv[at+1]);
+assert.ok([3,4].includes(revision));
 const portrait = new Set(['face','mouth','eye','teeth','tusk']);
 const triangle=[[0,0],[1,0],[0,1]];
 assert.equal(intersection(triangle,[[1,1],[1,0],[0,1]]),0);
@@ -11,7 +14,7 @@ assert.equal(intersection(triangle,triangle),0.5);
 const recipes=process.argv.includes('--all') ? NPC_PRESETS.map(({id})=>presetRecipe(id,'audit-'+id)) :
   ['orc','goblin','human','darkElf'].map(race=>({npcId:'uv-audit-1',race}));
 for (const recipe of recipes) {
-  const dna=resolveBeing({...recipe,revision:3});
+  const dna=resolveBeing({...recipe,revision});
   for(const level of ['near','middle','far']){
     const mesh=buildMesh(dna,level);
     const owner=new Int32Array(mesh.position.length/3).fill(-1);

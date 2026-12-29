@@ -1,9 +1,10 @@
+import { usesAnatomy } from '../NpcRecipe';
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, cos, normalLocal, sin, varying, vec3 } from 'three/tsl';
 import { QUALITY } from '../../config/qualityConfig';
 import { moverOf, skeletonOf, type BeingDna } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
-import { bakedRows, bakedTexels } from '../motion/bakeMotion';
+import { BAKED_FRAMES, bakedRows, bakedTexels } from '../motion/bakeMotion';
 import { motionBounds } from '../motion/motionBounds';
 import type { Mover } from '../motion/Mover';
 import type { Rig } from '../rig/Rig';
@@ -124,7 +125,7 @@ export class NpcCrowd extends THREE.Group {
     const plain = looks.map(({ far }, i) => sharedBones(far, rigs[i]!));
     const batch = (mesh: NpcMesh,dna:BeingDna): CrowdBatch => {
       let material=this.material;
-      if ('appearance' in dna && dna.appearance?.revision === 3 && (options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
+      if ('appearance' in dna && usesAnatomy(dna.appearance?.revision) && (options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
         if(!this.previews.has(mesh.level)){
           const row=(varying((attribute('npcFrames','vec4') as Any).w) as Any).add(0.5);
           const variant=previewMaterial(row,options,false,mesh.level==='far');
@@ -136,7 +137,7 @@ export class NpcCrowd extends THREE.Group {
       return new CrowdBatch(mesh,copies,material,castShadow,this);
     };
     this.batches = looks.map(({ middle,dna }, i) => ({ middle: batch(middle,dna), far: batch(plain[i]!,dna) }));
-    this.balls = looks.map(({ middle, motion }, i) => ballOf([middle, plain[i]!], motion, bakedTexels(rigs[i]!) * 4, this.motions[i]!.clips.length));
+    this.balls = looks.map(({ middle, motion }, i) => ballOf([middle, plain[i]!], motion, bakedTexels(rigs[i]!) * 4, bakedRows(this.motions[i]!)/BAKED_FRAMES));
     const sitters = looks.map(({ motion }, i) => ({ mesh: plain[i]!, motion, stride: bakedTexels(rigs[i]!) * 4, mover: this.motions[i]! }));
     this.pictures = new CrowdPictures(sitters, this.bones, texels, this.offsets, looks.length * copies);
     this.add(this.pictures.mesh);
