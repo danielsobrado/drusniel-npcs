@@ -6,6 +6,8 @@
 
 The [UV and texture baking plan](docs/procedural-uv-and-texture-baking-plan.md) tracks measured skin UV overlaps, shared crowd materials, GLB export and the performance checks for rollout.
 
+The [procedural character realism and locomotion plan](docs/procedural-character-realism-and-locomotion.md) specifies revision 4 anatomy, animation, dialogue detail and acceptance checks. Implementation and visual review are pending.
+
 Medieval townsfolk of six races, and the animals and monsters round them, made entirely in code: body, face, hair, clothes, tools and movement. A library for
 Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it.
 
