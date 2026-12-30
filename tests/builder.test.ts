@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { normalizeNpcRecipe, type NpcRecipe } from '../src/library/index';
+import { bodyKey, normalizeNpcRecipe, type NpcRecipe } from '../src/library/index';
 import type { NpcParts, NpcRequest } from '../src/library/npcMessages';
 import { createNpcBuilder, type NpcBuilderOptions } from '../src/library/three/index';
 
@@ -126,4 +126,17 @@ it('a worker that dies fails its own order only, and another takes its place', a
   await settled();
   builder.dispose();
   await cut;
+});
+
+it('names a body by its shape, its levels and its movement, not by its colours', async () => {
+  const [plain, dyed] = [who('key'), who('key', { overrides: { palette: { main: '#aa2211' } } })];
+  expect(bodyKey(dyed, ['middle', 'far'], true)).toBe(bodyKey(plain, ['middle', 'far'], true));
+  expect(new Set([bodyKey(plain, ['near']), bodyKey(plain, ['far']), bodyKey(plain, ['near'], true), bodyKey(who('other'), ['near'])]).size).toBe(4);
+  // A realistic body is asked of the worker by its key, so this is the builder's own.
+  const { builder, workers } = bench();
+  const real = who('real', { revision: 4 });
+  void builder.look(real).catch(() => undefined);
+  await settled();
+  expect(workers[0]!.asked[0]!.buildProfile).toBe(bodyKey(real, ['middle', 'far'], true));
+  builder.dispose();
 });

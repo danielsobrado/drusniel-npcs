@@ -121,7 +121,7 @@ npc.update(seconds);
 `mesh`, `look` and `build` take a `priority` (`edit`, `export`, `close`, `variation` or `warm`) and a `signal` to take the order
 back. The most urgent is built first, pictures and warmth never take the last free thread, and a worker that dies fails its
 own order only. `cacheBytes` keeps finished bodies for whoever asks for the same shape again, in any colour; their numbers are
-then shared and must not be written to. `exportNpcGlb` takes a `mesh` that is built already, a `signal` and `progress`.
+then shared and must not be written to. `bodyKey(recipe, levels, motion)` is the key they are kept by, for a cache of your own. `exportNpcGlb` takes a `mesh` that is built already, a `signal` and `progress`.
 
 ## Recipes
 
@@ -137,7 +137,10 @@ What is left out is drawn from `npcId`. Every part has its own stream of random 
 changes the face. `overrides` fixes single values; `NPC_LIMITS` says how far they go.
 
 `recipeOfResident(resident, culture)` makes a recipe for somebody of the World Simulator, or returns null for a people
-without a body here.
+without a body here. Its third argument takes what the game has settled already: `profession`, `revision`, a `tool` for the right
+hand, and `shared`, which leaves out age and wealth so that people of one race, sex and trade can share a body.
+
+`seed` is another name for `seedSalt`; giving both with different values is an error. A recipe is always written with `seedSalt`.
 
 ## Checking a body
 

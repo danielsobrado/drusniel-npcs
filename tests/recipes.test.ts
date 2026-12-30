@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeProject, startProject } from '../src/app/Project';
-import { CULTURE_IDS, NPC_LIMITS, RACES, RACE_IDS, normalizeNpcRecipe, parseNpcRecipe, recipeOfResident, resolveNpc, serializeNpcRecipe } from '../src/library/index';
+import { CULTURE_IDS, NPC_LIMITS, PROFESSION_IDS, RACES, RACE_IDS, normalizeNpcRecipe, parseNpcRecipe, recipeOfResident, resolveNpc, serializeNpcRecipe } from '../src/library/index';
 import { NPC_PRESETS, presetRecipe, townsfolk } from '../src/library/presets';
 
 const dna = (more: object) => resolveNpc(normalizeNpcRecipe({ npcId: 'anna', ...more }));
@@ -56,6 +56,40 @@ describe('towns', () => {
     expect(wealth('basic')).toBeLessThan(wealth('standard'));
     expect(wealth('standard')).toBeLessThan(wealth('major'));
     expect(recipeOfResident({ id: 1, identity: { ancestryId: 'merfolk' } }, 'lumeshire')).toBeNull();
+  });
+
+  it('answer as before for a resident without options, and with empty ones', () => {
+    const resident = { id: 7, sex: 'f', age: 40, role: 'trader', tier: 'basic', identity: { ancestryId: 'dwarf' } };
+    const recipe = recipeOfResident(resident, 'stonehold')!;
+    expect(Object.keys(recipe)).toEqual(['revision', 'npcId', 'race', 'sexPresentation', 'ageYears', 'context']);
+    expect(recipe).toMatchObject({ revision: 1, npcId: '7', race: 'dwarf', sexPresentation: 1 });
+    expect(recipeOfResident(resident, 'stonehold', {})).toEqual(recipe);
+    expect(recipeOfResident({ ...resident, revision: 3 }, 'stonehold')!.revision).toBe(3);
+  });
+
+  it('take what a town has settled about a resident', () => {
+    const resident = { id: 7, sex: 'male', age: 70, tier: 'major', revision: 1, identity: { ancestryId: 'orc' } } as const;
+    expect(recipeOfResident(resident, 'lumeshire', { profession: 'smith', revision: 3, tool: 'axe', shared: true })).toEqual({
+      revision: 3, npcId: '7', race: 'orc', sexPresentation: 0, context: { profession: 'smith', culture: 'lumeshire' }, overrides: { wear: { right: 'axe', left: 'none' } }
+    });
+    const old = recipeOfResident(resident, 'lumeshire', { profession: 'smith' })!;
+    expect(old.context!.profession).toBe('smith');
+    expect(old.ageYears).toBeGreaterThan(0);
+    expect(old).not.toHaveProperty('overrides');
+    const young = { ...resident, age: 20, tier: 'basic' };
+    const shared = (one: object) => normalizeNpcRecipe(recipeOfResident(one as typeof resident, 'lumeshire', { profession: 'smith', shared: true })!);
+    expect(shared(young)).toEqual(shared(resident));
+    expect(() => recipeOfResident(resident, 'lumeshire', { profession: 'astronaut' })).toThrow('Unknown profession');
+    for (const profession of PROFESSION_IDS) expect(recipeOfResident(resident, 'lumeshire', { profession })!.context!.profession).toBe(profession);
+  });
+
+  it('take seed for seedSalt, and refuse two that differ', () => {
+    const [seed, salt] = [normalizeNpcRecipe({ npcId: 'anna', seed: 5 }), normalizeNpcRecipe({ npcId: 'anna', seedSalt: 5 })];
+    expect(seed).toEqual(salt);
+    expect(JSON.parse(serializeNpcRecipe(seed))).toMatchObject({ format: 'drusniel-npc', schemaVersion: 1, seedSalt: 5 });
+    expect(JSON.parse(serializeNpcRecipe(seed))).not.toHaveProperty('seed');
+    expect(normalizeNpcRecipe({ npcId: 'anna', seed: 5, seedSalt: 5 })).toEqual(salt);
+    expect(() => normalizeNpcRecipe({ npcId: 'anna', seed: 5, seedSalt: 6 })).toThrow('have to be equal');
   });
 });
 

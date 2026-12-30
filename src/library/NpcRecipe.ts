@@ -34,6 +34,8 @@ export interface NpcRecipeInput {
   readonly ageYears?: number | undefined;
   readonly context?: { readonly [Key in keyof NpcContext]?: NpcContext[Key] | undefined } | undefined;
   readonly seedSalt?: number | undefined;
+  /** Another name for `seedSalt`. Both given have to agree. */
+  readonly seed?: number | undefined;
   readonly overrides?: NpcDnaOverrides | undefined;
 }
 
@@ -49,6 +51,11 @@ function row<T extends object>(table: T, id: unknown, what: string): keyof T {
 function number(value: unknown, low: number, high: number, what: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${what} has to be a number.`);
   return Math.min(high, Math.max(low, value));
+}
+
+function saltOf({ seed, seedSalt }: NpcRecipeInput): number {
+  if (seed !== undefined && seedSalt !== undefined && seed !== seedSalt) throw new Error('seed and seedSalt name the same thing and have to be equal.');
+  return Math.round(number(seedSalt ?? seed ?? 0, 0, 0x7fffffff, seedSalt === undefined && seed !== undefined ? 'seed' : 'seedSalt'));
 }
 
 /** Checks a recipe and fills in what it leaves out. Throws an Error that names the wrong field. */
@@ -72,7 +79,7 @@ export function normalizeNpcRecipe(input: NpcRecipeInput): NpcRecipe {
       wealth: number(input.context?.wealth ?? trade.wealth, 0, 1, 'context.wealth'),
       climate: row(CLIMATES, input.context?.climate ?? trade.climate ?? CULTURES[culture].climate, 'climate')
     },
-    seedSalt: Math.round(number(input.seedSalt ?? 0, 0, 0x7fffffff, 'seedSalt')),
+    seedSalt: saltOf(input),
     overrides: mergeDna({}, input.overrides ?? {})
   };
 }

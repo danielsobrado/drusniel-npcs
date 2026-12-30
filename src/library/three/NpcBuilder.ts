@@ -1,11 +1,8 @@
 import { resolveBeing, serializeBeing, type BeingRecipeInput, type DnaOf } from '../Being';
-import realism from '../../config/realism.generated.json';
-import locomotion from '../../config/locomotion.generated.json';
+import { isRealistic, keyOfBody } from '../bodyKey';
 import type { NpcMesh } from '../NpcMesh';
 import type { NpcParts, NpcReply, NpcRequest } from '../npcMessages';
 import type { NpcLevel } from '../rig/bones';
-import { uvVersion } from '../../config/materials.generated.json';
-import { shapeKey } from '../shapeKey';
 import type { NpcObjectOptions } from './BeingObject';
 import { BuildQueue, moreUrgent, type BuildJob, type BuildPriority } from './BuildQueue';
 import { stage, type ObjectOf } from './createNpc';
@@ -88,9 +85,9 @@ export class NpcBuilder {
 
   private async parts<Recipe extends BeingRecipeInput>(input: Recipe, levels: readonly NpcLevel[], motion: boolean, options: BuildOptions = {}): Promise<{ dna: DnaOf<Recipe>; parts: NpcParts }> {
     const dna = resolveBeing(input) as DnaOf<Recipe>;
-    const realistic='appearance' in dna && dna.appearance?.revision===4;
+    const realistic = isRealistic(dna);
     const dialogue=realistic && !!options.dialogue && levels.length===1 && levels[0]==='near';
-    const key = JSON.stringify([uvVersion, levels, motion, shapeKey(dna), ...(realistic?[realism.version,locomotion.version,dialogue]:[])]);
+    const key = keyOfBody(dna, levels, motion, dialogue);
     options.signal?.throwIfAborted();
     const parts = this.cache.get(key) ?? await this.order(key, { recipe: serializeBeing(input), levels, motion, ...(realistic?{buildProfile:key,dialogue}:{}) }, options);
     return { dna, parts };
