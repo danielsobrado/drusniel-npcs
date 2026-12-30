@@ -94,4 +94,4 @@ npm run mcp:check    # the MCP server, through a real client
 | NPCs | Medieval townsfolk of six races, plus animals and monsters *(this project)* | [Code](https://github.com/danielsobrado/drusniel-npcs) |
 | Population Simulator | Deterministic town simulation of people, trade, rumours and plots | [Lab](https://danielsobrado.github.io/drusniel-population-simulator/) · [Code](https://github.com/danielsobrado/drusniel-population-simulator) |
 
-MIT. No scanned, drawn or downloaded assets are used.
+CC BY-NC-ND 4.0. No scanned, drawn or downloaded assets are used.

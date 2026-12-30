@@ -2,7 +2,7 @@
   "name": "@drusniel/procedural-npc",
   "version": "0.1.0-beta.1",
   "description": "Deterministic people of a fantasy world, built, dressed and animated in code for Three.js WebGPU.",
-  "license": "MIT",
+  "license": "CC-BY-NC-ND-4.0",
   "type": "module",
   "sideEffects": [
     "./package-dist/worker.js"
