@@ -5,9 +5,11 @@ import { createNpcGeometry } from './geometry';
 interface Page {
   readonly mesh: THREE.Mesh;
   readonly geometry: THREE.InstancedBufferGeometry;
-  readonly place: THREE.InstancedBufferAttribute;
-  readonly frames: THREE.InstancedBufferAttribute;
+  readonly copies: THREE.InstancedInterleavedBuffer;
 }
+
+/** Numbers of one copy: where it stands and which way it faces, and then its moment and its colours, four each. */
+const [STRIDE, FRAMES] = [8, 4];
 
 /** Copies of one body at one level. It has room for `size` of them, and takes another page, a draw call more, when that is not enough. */
 export class CrowdBatch {
@@ -26,17 +28,18 @@ export class CrowdBatch {
 
   /** Bytes of the lists that say where copies stand and what they do. */
   public get bytes(): number {
-    return this.pages.reduce((sum, { place, frames }) => sum + place.array.byteLength + frames.array.byteLength, 0);
+    return this.pages.reduce((sum, { copies }) => sum + copies.array.byteLength, 0);
   }
 
   private addPage(): Page {
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.setIndex(this.source.index);
     for (const [name, list] of Object.entries(this.source.attributes)) geometry.setAttribute(name, list);
-    const list = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(this.size * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
-    const [place, frames] = [list(), list()];
-    geometry.setAttribute('npcPlace', place);
-    geometry.setAttribute('npcFrames', frames);
+    // Both lists in one buffer: with the seven of the body that makes eight, the most that every graphics card takes.
+    const copies = new THREE.InstancedInterleavedBuffer(new Float32Array(this.size * STRIDE), STRIDE);
+    copies.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('npcPlace', new THREE.InterleavedBufferAttribute(copies, 4, 0));
+    geometry.setAttribute('npcFrames', new THREE.InterleavedBufferAttribute(copies, 4, FRAMES));
     geometry.instanceCount = 0;
     const mesh = new THREE.Mesh(geometry, this.material);
     mesh.frustumCulled = false;
@@ -44,7 +47,7 @@ export class CrowdBatch {
     mesh.receiveShadow = true;
     mesh.visible = false;
     this.parent.add(mesh);
-    const page = { mesh, geometry, place, frames };
+    const page = { mesh, geometry, copies };
     this.pages.push(page);
     return page;
   }
@@ -53,25 +56,23 @@ export class CrowdBatch {
     this.count = 0;
   }
 
-  /** Room for one more: the lists to write to, and where. */
-  public next(): { readonly place: Float32Array; readonly frames: Float32Array; readonly at: number } {
-    const { place, frames } = this.pages[Math.floor(this.count / this.size)] ?? this.addPage();
-    const at = (this.count % this.size) * 4;
+  /** Room for one more: the list to write to, and where in it the place and the frames go. */
+  public next(): { readonly list: Float32Array; readonly place: number; readonly frames: number } {
+    const { copies } = this.pages[Math.floor(this.count / this.size)] ?? this.addPage();
+    const place = (this.count % this.size) * STRIDE;
     this.count += 1;
-    return { place: place.array as Float32Array, frames: frames.array as Float32Array, at };
+    return { list: copies.array as Float32Array, place, frames: place + FRAMES };
   }
 
   public end(): void {
-    this.pages.forEach(({ mesh, geometry, place, frames }, i) => {
+    this.pages.forEach(({ mesh, geometry, copies }, i) => {
       const count = Math.max(0, Math.min(this.size, this.count - i * this.size));
       mesh.visible = count > 0;
       geometry.instanceCount = count;
       if (count === 0) return;
-      for (const list of [place, frames]) {
-        list.clearUpdateRanges();
-        list.addUpdateRange(0, count * 4);
-        list.needsUpdate = true;
-      }
+      copies.clearUpdateRanges();
+      copies.addUpdateRange(0, count * STRIDE);
+      copies.needsUpdate = true;
     });
   }
 

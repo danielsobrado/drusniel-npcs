@@ -218,13 +218,13 @@ export class NpcCrowd extends THREE.Group {
     if (person.tier === 'flat') {
       if (this.pictures.add({ look: person.look, palette, clip: person.doing, phase: person.phase, x: person.x, y: person.y, z: person.z, yaw: person.yaw }, eye)) return;
     }
-    const { place, frames, at } = this.batches[person.look]![person.tier === 'middle' ? 'middle' : 'far'].next();
-    place[at] = person.x;
-    place[at + 1] = person.y;
-    place[at + 2] = person.z;
-    place[at + 3] = person.yaw;
-    person.frames(frames, at, this.offsets[person.look]!);
-    frames[at + 3] = palette;
+    const { list, place, frames } = this.batches[person.look]![person.tier === 'middle' ? 'middle' : 'far'].next();
+    list[place] = person.x;
+    list[place + 1] = person.y;
+    list[place + 2] = person.z;
+    list[place + 3] = person.yaw;
+    person.frames(list, frames, this.offsets[person.look]!);
+    list[frames + 3] = palette;
   }
 
   /** How somebody is drawn at a distance: as before while they are within the band about a border. */
