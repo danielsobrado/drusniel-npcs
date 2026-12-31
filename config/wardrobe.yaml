@@ -7,6 +7,7 @@
 #   cultures      realms of the Drusniel world builder (config/region-peoples.yaml there), with the races of their towns by weight
 #   professions   trades of its towns (residentProfessions in config/visual-identity.yaml there), by the same ids, and everyday folk
 #     work          what they do when at work: hammer, tend, pray, guard
+#     outlaw        lives outside the towns: only who asks for them by name gets them
 #     simulator     professions and roles of the World Simulator that dress like this
 climates:
   cold:
@@ -199,6 +200,51 @@ professions:
     muscle: 0.7
     work: hammer
     wear: { top: { shirt: 1, vest: 1 }, legs: trousers, feet: boots, waist: belt, hands: { bracers: 1, gloves: 1 }, head: minerHelmet, right: pick, back: { backpack: 1, none: 1 } }
+
+  # Outlaws of any country: hosts cast them, no town has them
+  bandit-chief:
+    label: Bandit chief
+    outlaw: true
+    wealth: 0.45
+    work: guard
+    muscle: 0.95
+    build: 0.3
+    dyes: ['#4a2420', '#2e2a30', '#3c3020']
+    trims: ['#6a5a40', '#5a4636']
+    wear: { top: mail, legs: trousers, feet: boots, over: mantle, back: cape, waist: belt, hands: bracers, head: { none: 3, helmet: 2 }, right: axe }
+  bandit-bruiser:
+    label: Bandit bruiser
+    outlaw: true
+    wealth: 0.2
+    work: guard
+    muscle: 0.9
+    dyes: ['#4c4030', '#3f3a34', '#54392c']
+    trims: ['#6a5a40', '#5a4636']
+    wear: { top: { padded: 2, vest: 1 }, legs: trousers, feet: boots, over: mantle, waist: belt, hands: bracers, head: { none: 2, coif: 1 }, right: axe, left: shield }
+  bandit-cutthroat:
+    label: Cutthroat
+    outlaw: true
+    wealth: 0.2
+    work: guard
+    dyes: ['#2f3230', '#3a3036', '#38342a']
+    trims: ['#6a5a40', '#5a4636']
+    wear: { top: { vest: 1, tunic: 1 }, legs: trousers, feet: boots, back: cape, waist: belt, hands: gloves, head: hood, right: knife }
+  bandit-archer:
+    label: Bandit archer
+    outlaw: true
+    wealth: 0.2
+    work: guard
+    dyes: ['#3f4a30', '#4a4230', '#36402f']
+    trims: ['#6a5a40', '#5a4636']
+    wear: { top: { vest: 1, padded: 1 }, legs: trousers, feet: boots, back: quiver, waist: pouches, hands: bracers, head: { hood: 2, headscarf: 1 }, right: knife }
+  bandit-lookout:
+    label: Bandit lookout
+    outlaw: true
+    wealth: 0.2
+    work: guard
+    dyes: ['#4a4438', '#40423a', '#50402e']
+    trims: ['#6a5a40', '#5a4636']
+    wear: { top: { padded: 1, tunic: 1 }, legs: trousers, feet: boots, back: cape, waist: belt, hands: gloves, head: wideHat, right: spear }
 
   # Lumeshire
   imperial-magistrate: { label: Registry magistrate, culture: lumeshire, wealth: 0.9, age: 0.6, work: tend, dyes: ['#8a2f34'], trims: ['#c8a040'], wear: { top: robe, feet: shoes, waist: sash, over: mantle, head: { cap: 1, circlet: 1 }, left: book } }

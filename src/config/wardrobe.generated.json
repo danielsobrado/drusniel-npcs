@@ -750,6 +750,157 @@
         }
       }
     },
+    "bandit-chief": {
+      "label": "Bandit chief",
+      "outlaw": true,
+      "wealth": 0.45,
+      "work": "guard",
+      "muscle": 0.95,
+      "build": 0.3,
+      "dyes": [
+        "#4a2420",
+        "#2e2a30",
+        "#3c3020"
+      ],
+      "trims": [
+        "#6a5a40",
+        "#5a4636"
+      ],
+      "wear": {
+        "top": "mail",
+        "legs": "trousers",
+        "feet": "boots",
+        "over": "mantle",
+        "back": "cape",
+        "waist": "belt",
+        "hands": "bracers",
+        "head": {
+          "none": 3,
+          "helmet": 2
+        },
+        "right": "axe"
+      }
+    },
+    "bandit-bruiser": {
+      "label": "Bandit bruiser",
+      "outlaw": true,
+      "wealth": 0.2,
+      "work": "guard",
+      "muscle": 0.9,
+      "dyes": [
+        "#4c4030",
+        "#3f3a34",
+        "#54392c"
+      ],
+      "trims": [
+        "#6a5a40",
+        "#5a4636"
+      ],
+      "wear": {
+        "top": {
+          "padded": 2,
+          "vest": 1
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "over": "mantle",
+        "waist": "belt",
+        "hands": "bracers",
+        "head": {
+          "none": 2,
+          "coif": 1
+        },
+        "right": "axe",
+        "left": "shield"
+      }
+    },
+    "bandit-cutthroat": {
+      "label": "Cutthroat",
+      "outlaw": true,
+      "wealth": 0.2,
+      "work": "guard",
+      "dyes": [
+        "#2f3230",
+        "#3a3036",
+        "#38342a"
+      ],
+      "trims": [
+        "#6a5a40",
+        "#5a4636"
+      ],
+      "wear": {
+        "top": {
+          "vest": 1,
+          "tunic": 1
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "back": "cape",
+        "waist": "belt",
+        "hands": "gloves",
+        "head": "hood",
+        "right": "knife"
+      }
+    },
+    "bandit-archer": {
+      "label": "Bandit archer",
+      "outlaw": true,
+      "wealth": 0.2,
+      "work": "guard",
+      "dyes": [
+        "#3f4a30",
+        "#4a4230",
+        "#36402f"
+      ],
+      "trims": [
+        "#6a5a40",
+        "#5a4636"
+      ],
+      "wear": {
+        "top": {
+          "vest": 1,
+          "padded": 1
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "back": "quiver",
+        "waist": "pouches",
+        "hands": "bracers",
+        "head": {
+          "hood": 2,
+          "headscarf": 1
+        },
+        "right": "knife"
+      }
+    },
+    "bandit-lookout": {
+      "label": "Bandit lookout",
+      "outlaw": true,
+      "wealth": 0.2,
+      "work": "guard",
+      "dyes": [
+        "#4a4438",
+        "#40423a",
+        "#50402e"
+      ],
+      "trims": [
+        "#6a5a40",
+        "#5a4636"
+      ],
+      "wear": {
+        "top": {
+          "padded": 1,
+          "tunic": 1
+        },
+        "legs": "trousers",
+        "feet": "boots",
+        "back": "cape",
+        "waist": "belt",
+        "hands": "gloves",
+        "head": "wideHat",
+        "right": "spear"
+      }
+    },
     "imperial-magistrate": {
       "label": "Registry magistrate",
       "culture": "lumeshire",

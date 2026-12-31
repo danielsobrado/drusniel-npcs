@@ -1,9 +1,14 @@
 import activities from '../../config/activities.generated.json';
 import { lerp, smooth, type Vec3 } from '../vec';
-import { carrying, type ArmAt, type Stance } from './Stance';
+import { fallen } from './fall';
+import { armBetween, carrying, type ArmAt, type Stance } from './Stance';
 
-export type Activity = 'sow'|'harvest'|'dig'|'chop'|'craft'|'inspect'|'buy'|'sell'|'strike'|'block'|'dodge'|'greet';
+export type Activity = 'sow'|'harvest'|'dig'|'chop'|'craft'|'inspect'|'buy'|'sell'|'strike'|'block'|'dodge'|'greet'|'hurt'|'fall';
 export const ACTIVITIES = Object.keys(activities.seconds) as Activity[];
+/** What is done once, and then held. */
+export const ONCE: ReadonlySet<string> = new Set(activities.once);
+/** Shares of a strike at which the arm is drawn back furthest and at which the blow lands. */
+export const BLOW: Readonly<Record<'drawn' | 'lands', number>> = activities.blow;
 
 const hand = (reach: Vec3, curl = 0.38, grasp: ArmAt['grasp'] = 'free'): ArmAt =>
   ({ reach, curl, grasp, pole:[0.54,-0.65,-0.7] });
@@ -12,8 +17,8 @@ const hand = (reach: Vec3, curl = 0.38, grasp: ArmAt['grasp'] = 'free'): ArmAt =
 export function activityAt(name: Activity, p: number, base: Stance, held: Readonly<Record<'Left'|'Right',boolean>>): Stance {
   const pulse = (start:number, top:number, end:number) => smooth(start,top,p)*smooth(end,top,p);
   const reach = pulse(0.08,0.5,0.94);
-  const gather = pulse(0,0.27,0.49);
-  const hit = pulse(0.28,0.5,0.8);
+  const gather = pulse(0,BLOW.drawn,0.49);
+  const hit = pulse(0.28,BLOW.lands,0.8);
   const beat = Math.sin(p*2*Math.PI);
   const busy = Math.sin(p*6*Math.PI)*reach;
   let left = base.arms.Left, right = base.arms.Right;
@@ -92,6 +97,20 @@ export function activityAt(name: Activity, p: number, base: Stance, held: Readon
       left = hand([-0.06-0.21*block,0.07+0.16*block,0.44+0.26*block],0.96,held.Left ? 'carry' : 'free');
       break;
     }
+    case 'hurt': {
+      const jolt = pulse(0,0.2,0.92);
+      lean = -0.5*jolt;
+      turn = 0.5*jolt;
+      nod = 0.42*jolt;
+      drop = 0.12*jolt;
+      advance = -0.17*jolt;
+      left = armBetween(left,hand([-0.24,-0.2,0.44],0.6),held.Left ? 0 : jolt);
+      right = armBetween(right,{...right,reach:[0.3,-0.55,0.3]},jolt);
+      leftActive = rightActive = true;
+      break;
+    }
+    case 'fall':
+      return fallen(p,base);
     case 'greet':
       nod = 0.17*pulse(0.05,0.28,0.53);
       right = hand([0.19+0.23*reach+0.12*busy,-0.76+1.32*reach,0.21+0.23*reach],0.14);

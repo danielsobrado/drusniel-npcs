@@ -11,7 +11,17 @@
     "strike": 1.8,
     "block": 1.8,
     "dodge": 1.8,
-    "greet": 3.2
+    "greet": 3.2,
+    "hurt": 0.8,
+    "fall": 1.2
+  },
+  "once": [
+    "hurt",
+    "fall"
+  ],
+  "blow": {
+    "drawn": 0.27,
+    "lands": 0.5
   },
   "routines": {
     "market": [

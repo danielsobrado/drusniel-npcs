@@ -188,6 +188,7 @@
     "pole": 0.0155,
     "hammer": 0.0145,
     "pick": 0.016,
+    "knife": 0.0135,
     "shield": 0.014,
     "pad": 0.047,
     "samples": 10

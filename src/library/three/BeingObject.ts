@@ -45,7 +45,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   private readonly hipRest: THREE.Vector3;
   private phase: number;
   private get phaseDriven(): boolean {
-    return goes(this.act.clip) || ('appearance' in this.being && !!this.being.appearance);
+    return goes(this.act.clip) || !!this.motion.once?.has(this.act.clip) || ('appearance' in this.being && !!this.being.appearance);
   }
   private time = 0;
   private disposed = false;
@@ -103,6 +103,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
       this.fade = 0;
       this.fadeFor = Math.max(0.001, seconds);
     }
+    if (act.clip !== this.act.clip && this.motion.once?.has(act.clip)) this.phase = 0;
     this.act = act;
   }
 

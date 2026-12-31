@@ -19,8 +19,8 @@ function volume({ position, index }: NpcMesh): number {
 }
 
 describe('skeleton', () => {
-  it('keeps 55, 25 and 19 bones, parents first', () => {
-    expect(LEVELS.map((level) => LEVEL_BONES[level].length)).toEqual([55, 25, 19]);
+  it('keeps 55, 25 and 21 bones, parents first', () => {
+    expect(LEVELS.map((level) => LEVEL_BONES[level].length)).toEqual([55, 25, 21]);
     expect(new Set(NPC_BONES).size).toBe(55);
     NPC_PARENTS.forEach((parent, bone) => expect(parent).toBeLessThan(bone));
   });

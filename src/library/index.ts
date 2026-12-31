@@ -8,7 +8,7 @@ export { resolveNpc } from './resolveNpc';
 export { NPC_MOODS, moodShift, type FaceShift, type NpcMood } from './body/faceField';
 export { buildNpcMesh, type NpcMesh } from './NpcMesh';
 export { bakeMotion } from './motion/bakeMotion';
-export { ACTIVITIES, type Activity } from './motion/activities';
+export { ACTIVITIES, BLOW, type Activity } from './motion/activities';
 export { NPC_CLIPS, type NpcClip } from './motion/clips';
 export { hammerContact, toolContact } from './motion/workstation';
 export { FootContacts, type GroundSampler, type Footing } from './motion/contacts';

@@ -154,7 +154,7 @@ export function travel(g: Cycle, p: number, held: Readonly<Record<Side, boolean>
 }
 
 export function stationary(
-  clip: Exclude<NpcClip, Travel>,
+  clip: Exclude<NpcClip, Travel | 'hurt' | 'fall'>,
   base: Stance,
   neutral: Stance,
   mean: number,

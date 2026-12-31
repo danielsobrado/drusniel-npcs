@@ -34,7 +34,7 @@ export function presetRecipe(id: string, npcId: string, culture?: CultureId): Np
 /** The people of a town: `count` recipes, the same ones every time for the same name. */
 export function townsfolk(town: string, culture: CultureId, count: number): NpcRecipeInput[] {
   if (!CULTURE_IDS.includes(culture)) throw new Error(`Unknown culture: ${culture}.`);
-  const trades = NPC_PRESETS.filter((preset) => preset.culture === null || preset.culture === culture);
+  const trades = NPC_PRESETS.filter((preset) => !PROFESSIONS[preset.id]!.outlaw && (preset.culture === null || preset.culture === culture));
   // The realm's own trades are seen more often than those found everywhere.
   const weights = Object.fromEntries(trades.map((preset) => [preset.id, preset.culture ? 2 : 1]));
   return Array.from({ length: count }, (_, i) => {

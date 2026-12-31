@@ -1,5 +1,5 @@
 import { SIDES, type Side } from '../rig/Frame';
-import type { Vec3 } from '../vec';
+import { lerp, type Vec3 } from '../vec';
 
 /** Turns about x (nod), y (turn) and z (tilt), in radians. */
 export type Turn = readonly [nod: number, turn: number, tilt: number];
@@ -22,6 +22,8 @@ export interface ArmAt {
   readonly lift?: number;
   readonly toolPitch?: number;
   readonly swing?: number;
+  /** Radians a carried thing is turned about the length of the body. */
+  readonly aside?: number;
   readonly strike?: number;
   /** The wrist from the shoulder, in arm lengths, as the chest sees it. Outward is +x on both sides. */
   readonly reach: Vec3;
@@ -41,11 +43,19 @@ export interface Stance {
   readonly feet: Readonly<Record<Side, FootAt>>;
   readonly arms: Readonly<Record<Side, ArmAt>>;
   readonly jaw?: number;
+  /** Radians the whole body has gone over backwards about its heels. */
+  readonly over?: number;
   /** How far a cloak blows back. */
   readonly wind?: number;
 }
 
 export const both = <T>(make: (side: Side) => T): Record<Side, T> => ({ Left: make(SIDES[0]!), Right: make(SIDES[1]!) });
+
+/** Part of the way from one arm to another, holding what it holds as the first does. */
+export const armBetween = (from: ArmAt, to: ArmAt, share: number): ArmAt => {
+  const mixed = (a: Vec3, b: Vec3): Vec3 => [lerp(a[0], b[0], share), lerp(a[1], b[1], share), lerp(a[2], b[2], share)];
+  return { ...from, reach: mixed(from.reach, to.reach), pole: mixed(from.pole, to.pole), curl: lerp(from.curl, to.curl, share), aside: lerp(from.aside ?? 0, to.aside ?? 0, share) };
+};
 
 /** An arm that hangs: swung forward, held off the body and bent, in radians. */
 export function hanging(forward: number, off: number, bend: number, curl = 0.28): ArmAt {

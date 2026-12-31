@@ -155,7 +155,7 @@ Measured on the development machine, for a human in a tunic:
 | --- | --- | --- | --- |
 | near | about 47,500 | 55 | a few metres |
 | middle | about 12,000 | 25 | up to 13 m |
-| far | about 3,500 | 19 | beyond |
+| far | about 3,500 | 21 | beyond |
 
 Levels are built again from the same functions with fewer points. Nothing is thinned out afterwards.
 
@@ -192,6 +192,26 @@ function tick(seconds: number) {
 
 The optional offset is a fraction of the routine. Give each actor one routine at a time. Step all routines before the single crowd update. Stop stepping a routine and call `exchange.release()` to return its actors to idle. The gestures leave inventory transfers, crop state and damage to the host game.
 
-Edit [activities.yaml](../config/activities.yaml) to tune durations, sequences and station dimensions, then run `node scripts/generate-config.mjs`. Rebuild cached crowd looks with `builder.look` after upgrading. Each humanoid now stores 20 × 32 pose rows instead of 8 × 32. Creatures use their own clip counts. Old motion buffers with incompatible sizes are rejected. Budget for larger humanoid motion textures and exports that include every clip.
+Edit [activities.yaml](../config/activities.yaml) to tune durations, sequences and station dimensions, then run `node scripts/generate-config.mjs`. Rebuild cached crowd looks with `builder.look` after upgrading. Each humanoid now stores 22 × 32 pose rows. Creatures use their own clip counts. Old motion buffers with incompatible sizes are rejected. Budget for larger humanoid motion textures and exports that include every clip.
 
 For crowds following existing paths, create one `TownActivities` from the Three entry per town. Call `set(actor, intent, dna.wear)` at each stop and on departure (intent `walk`). Use `farm`, `workshop`, `wood`, `buy`, `sell` or `guard` for equipment-aware work and nearby pairs. Write position before `step(seconds)`, leave standing yaw to the coordinator and update every crowd once. Call `remove(actor)` before releasing a resident. Only stationary neighbours within the street limits in activities.yaml pair up.
+
+## Fighting
+
+`strike`, `block` and `dodge` go round; `hurt` and `fall` are done once and then held (`once` in activities.yaml). After `fall` the body lies on its back with its eyes shut until something else is played; `CrowdPerson.done` says when it is down. Life, reach and who hits whom stay with the host.
+
+A host that keeps the time of a fight itself puts people at a moment with `pose`, every frame. `BLOW` says at which shares of `strike` the arm is drawn back furthest and the blow lands, the same for everybody:
+
+```ts
+import { BLOW } from '@drusniel/procedural-npc';
+
+person.pose('strike', BLOW.lands); // the frame in which it hurts
+person.play('hurt');               // the one who was hit
+person.play('fall');               // and at the end of their life
+```
+
+The five trades `bandit-chief`, `bandit-bruiser`, `bandit-cutthroat`, `bandit-archer` and `bandit-lookout` are marked `outlaw` in wardrobe.yaml: a recipe can name them, but `townsfolk` and residents of the simulator never get them.
+
+## Places without lamps
+
+Where light is baked and no lamp of the scene reaches people, give the crowd a `lighting` function. It gets the colour, the world normal and `light`, eight numbers which the host writes to `CrowdPerson.light`, and returns the colour to draw and, if wanted, a `mask` of what is drawn at all. Such a crowd takes no more vertex buffers, and has bodies at every distance instead of pictures.

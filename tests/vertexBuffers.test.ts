@@ -61,6 +61,16 @@ it.each([[1, 'human'], [2, 'human'], [3, 'orc'], [4, 'orc']] as const)('a crowd 
   }
 });
 
+it('a crowd with light of its own takes no more of them', () => {
+  const crowd = createNpcCrowd([lookOf({ npcId: 'lit', revision: 2 })], { copies: 2, castShadow: false, lighting: ({ color, normal, light: [a, b] }) => ({ color: color.mul(a.xyz.add(normal.y.mul(b.x))), mask: b.w.greaterThan(0.5) }) });
+  for (const mesh of crowd.children.slice(0, 2) as THREE.Mesh[]) {
+    const body = vertexBuffers(mesh, mesh.material as THREE.Material);
+    expect(body.length).toBeLessThanOrEqual(MOST);
+    expect(body.flatMap(({ attributes }: Any) => attributes).length).toBeGreaterThan(MOST);
+  }
+  crowd.dispose();
+});
+
 it('says of every copy where it stands and what it does, and hands over no more than is drawn', () => {
   const crowd = createNpcCrowd([lookOf({ npcId: 'copies', revision: 2 })], { copies: 2 });
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 500);

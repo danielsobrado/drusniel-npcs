@@ -96,7 +96,9 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
     world.set(`${side}Lid`, multiply(head, axisAngle(X, bearing.lids * art.face.lidArc + bearing.eyes[0] * 0.5 * (1 - bearing.lids))));
   }
 
-  let hip: Vec3 = [stance.hip[0], stance.hip[1] - crouch * 0.42, stance.hip[2] - crouch * 0.12 - stoop * 0.05];
+  // A broad body lies higher.
+  const lifted = ((stance.over ?? 0) / (Math.PI / 2)) * berth * 0.4;
+  let hip: Vec3 = [stance.hip[0], stance.hip[1] - crouch * 0.42, stance.hip[2] - crouch * 0.12 - stoop * 0.05 + lifted];
   if (bearing.realistic) {
     let ceiling=hip[1];
     for (const side of SIDES) {
@@ -132,6 +134,7 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
     const own = world.get(name) ?? root;
     turns.set(parent < 0 ? own : multiply(conjugate(world.get(NPC_BONES[parent] as string) ?? root), own), bone * 4);
   });
+  if (stance.over) turns.set(axisAngle(X, -stance.over));
   return { turns, hip: Float32Array.from(hip, (value) => value * bearing.legLength) };
 }
 
@@ -169,7 +172,7 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
   world.set(`${side}Arm`, upperTurn);
   world.set(`${side}ForeArm`, lowerTurn);
   let hand = at.wrist === undefined ? lowerTurn : multiply(lowerTurn,turnOf([limit('wrist',at.wrist),0,sign*limit('deviation',at.wrist*.25)]));
-  if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2])), holdTurn(side));
+  if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2]) + (at.aside ?? 0)), holdTurn(side));
   else if (at.grasp === 'swing') hand = multiply(lowerTurn, multiply(conjugate(armTurn(side, Z, Y)), holdTurn(side)));
   else if (at.grasp === 'flat') hand = multiply(chest, flatHand(side));
   if (at.toolPitch !== undefined) hand = multiply(axisAngle(X,at.toolPitch),holdTurn(side));

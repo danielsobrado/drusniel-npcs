@@ -17,6 +17,8 @@ export interface MoveState<Clip extends string = string> {
 export interface Mover<Clip extends string = string> {
   readonly locomotion?: import('./locomotionProfile').LocomotionProfile;
   readonly clips: readonly Clip[];
+  /** Clips that are done once and end in a pose of their own. The others go round. */
+  readonly once?: ReadonlySet<string>;
   /** Metres a second it walks and runs by itself. */
   readonly pace: number;
   readonly runPace: number;
@@ -27,6 +29,9 @@ export interface Mover<Clip extends string = string> {
 }
 
 export const goes = (clip: string): clip is 'walk' | 'run' => clip === 'walk' || clip === 'run';
+
+/** How far through a clip somebody is, from 0 to 1, by a clock that only goes on. */
+export const shareOf = ({ once }: Pick<Mover, 'once'>, clip: string, clock: number): number => (once?.has(clip) ? Math.min(1, Math.max(0, clock)) : clock - Math.floor(clock));
 
 /** Rounds of any clip a second. */
 export const rateOf = (mover: Mover, clip: string, speed?: number): number => (goes(clip) ? mover.stepRate(clip, speed ?? (clip === 'walk' ? mover.pace : mover.runPace)) : 1 / mover.seconds(clip));

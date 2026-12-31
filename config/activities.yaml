@@ -12,6 +12,14 @@ seconds:
   block: 1.8
   dodge: 1.8
   greet: 3.2
+  hurt: 0.8
+  fall: 1.2
+# Those that are over when they have been done: the body stays in their last pose. The others go round.
+once: [hurt, fall]
+# Shares of a strike at which the arm is drawn back furthest and at which the blow lands, for hosts that keep the time of a fight.
+blow:
+  drawn: 0.27
+  lands: 0.5
 # Matched beats share a duration even when actors have different natural tempos.
 routines:
   market:

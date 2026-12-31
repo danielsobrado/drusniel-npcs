@@ -91,6 +91,12 @@ const RIGHT: Readonly<Record<NpcWear['right'], (held: Held) => void>> = {
     held.rod('wood', [[0, -0.16, -0.065], [0, 0.4, 0.16]], (v) => POLE * lerp(1.1, 0.95, v), { rows: 4 });
     held.lump({ zone: 'metal', c: AXE.centre, up: AXE.axis, facing: [0, 0.93, 0.37], half: [0.013, AXE.reach, 0.05], square: 3, cols: 12, rows: 6, form: (v) => lerp(0.62, 1.5, v * v) });
   },
+  knife: (held) => {
+    const along = (at: number): Vec3 => scale(HAMMER.shaft, at);
+    held.rod('leather', [along(-0.06), along(0.055)], art.grip.knife, { rows: 3 });
+    held.lump({ zone: 'metal', c: along(0.062), up: HAMMER.shaft, facing: [0, -0.4, 1], half: [0.012, 0.007, 0.036], square: 3, cols: 10, rows: 2, ends: 'flat' });
+    held.lump({ zone: 'metal', c: along(0.185), up: HAMMER.shaft, facing: [0, -0.4, 1], half: [0.0045, 0.125, 0.02], square: 2, cols: 8, rows: 8, form: (v) => (v < 0.62 ? 1 : lerp(1, 0.08, ((v - 0.62) / 0.38) ** 1.5)) });
+  },
   pick: (held) => {
     held.rod('wood', [[0, -0.2, -0.08], [0, 0.45, 0.18]], (v) => art.grip.pick * lerp(1.05, 0.95, v), { rows: 4 });
     held.rod('metal', [[0, 0.27, 0.4], [0, 0.4, 0.29], [0, 0.445, 0.18], [0, 0.46, 0.05], [0, 0.42, -0.09]], (v) => 0.021 * Math.sin(Math.PI * (0.06 + v * 0.88)), { rows: 10, cols: 8, facing: [1, 0, 0] });

@@ -1,6 +1,6 @@
 import { usesAnatomy } from '../NpcRecipe';
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, cos, normalLocal, sin, varying, vec3 } from 'three/tsl';
+import { Fn, attribute, cameraViewMatrix, cos, normalLocal, sin, varying, vec3 } from 'three/tsl';
 import { QUALITY } from '../../config/qualityConfig';
 import { moverOf, skeletonOf, type BeingDna } from '../Being';
 import type { NpcMesh } from '../NpcMesh';
@@ -8,11 +8,12 @@ import { BAKED_FRAMES, bakedRows, bakedTexels } from '../motion/bakeMotion';
 import { motionBounds } from '../motion/motionBounds';
 import type { Mover } from '../motion/Mover';
 import type { Rig } from '../rig/Rig';
-import { CrowdBatch } from './CrowdBatch';
+import { CrowdBatch, LIT } from './CrowdBatch';
 import { CrowdPerson, type CrowdTier } from './CrowdPerson';
 import { CrowdPictures } from './CrowdPictures';
 import { PAGE, bentByBones } from './crowdBones';
 import { dressMaterial, npcLooks, previewMaterial, type MaterialOptions } from './material';
+import { bumped, npcSurface } from './surface';
 
 type Any = any;
 
@@ -24,7 +25,22 @@ export interface CrowdLook {
   readonly motion: Float32Array;
 }
 
+/** What a crowd in a place without lamps of the scene is told of one point of somebody. */
+export interface CrowdSurface {
+  readonly color: Any;
+  readonly emissive: Any;
+  /** Which way it faces in the world. */
+  readonly normal: Any;
+  /** `CrowdPerson.light`, four numbers each. */
+  readonly light: readonly [Any, Any];
+}
+
 export interface NpcCrowdOptions extends MaterialOptions {
+  /**
+   * Lights everybody by hand, from numbers of their own, where no lamp of the scene reaches them. `mask` says which points are
+   * drawn at all. Such a crowd has no pictures.
+   */
+  readonly lighting?: (surface: CrowdSurface) => { readonly color: Any; readonly mask?: Any };
   /** People of one look there is room for at first. More take another draw call for every so many. */
   readonly copies?: number;
   /** Most people the crowd lets in. As many as come, unless told. */
@@ -84,7 +100,8 @@ export class NpcCrowd extends THREE.Group {
   private readonly rows: readonly number[];
   private readonly bones: THREE.DataTexture;
   private readonly previews = new Map<NpcMesh['level'],THREE.MeshPhysicalNodeMaterial>();
-  private readonly material: THREE.MeshPhysicalNodeMaterial;
+  private readonly material: THREE.NodeMaterial;
+  private readonly lit: boolean;
   private readonly simpler: number;
   private readonly gone: number;
   /** Metres to where people become pictures. */
@@ -96,12 +113,13 @@ export class NpcCrowd extends THREE.Group {
   private readonly toClip = new THREE.Matrix4();
   private readonly toHere = new THREE.Matrix4();
 
-  public constructor(looks: readonly CrowdLook[], { copies = LIMITS.copies, limit = Infinity, palettes = [], simpler = LIMITS.simpler, flat = LIMITS.flat, gone = LIMITS.gone, band = LIMITS.band, castShadow = true, ...options }: NpcCrowdOptions = {}) {
+  public constructor(looks: readonly CrowdLook[], { copies = LIMITS.copies, limit = Infinity, palettes = [], simpler = LIMITS.simpler, flat = LIMITS.flat, gone = LIMITS.gone, band = LIMITS.band, castShadow = true, lighting, ...options }: NpcCrowdOptions = {}) {
     super();
     this.name = 'npc-crowd';
     this.simpler = simpler;
     this.gone = gone;
-    this.flat = flat;
+    this.lit = !!lighting;
+    this.flat = lighting ? Infinity : flat;
     this.limit = limit;
     this.band = band;
     this.shadowRoom = castShadow ? LIMITS.shadowRoom : 0;
@@ -119,13 +137,14 @@ export class NpcCrowd extends THREE.Group {
     this.rows = npcLooks().takeMany([...looks.map(({ dna }) => dna), ...palettes]);
     const texels = Math.max(...rigs.map(bakedTexels));
     this.bones = motionTexture(looks, rigs, texels, this.offsets, rows);
-    this.material = dressMaterial(new THREE.MeshPhysicalNodeMaterial(), (varying((attribute('npcFrames', 'vec4') as Any).w) as Any).add(0.5));
+    const row = (varying((attribute('npcFrames', 'vec4') as Any).w) as Any).add(0.5);
+    this.material = lighting ? litMaterial(row, lighting) : dressMaterial(new THREE.MeshPhysicalNodeMaterial(), row);
     this.material.name = 'npc-crowd';
     this.material.positionNode = moved(this.bones, texels);
     const plain = looks.map(({ far }, i) => sharedBones(far, rigs[i]!));
     const batch = (mesh: NpcMesh,dna:BeingDna): CrowdBatch => {
       let material=this.material;
-      if ('appearance' in dna && usesAnatomy(dna.appearance?.revision) && (options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
+      if (!lighting && 'appearance' in dna && usesAnatomy(dna.appearance?.revision) && (options.materialMode === 'hybrid' || (options.materialMode === 'reduced' && mesh.level === 'far'))) {
         if(!this.previews.has(mesh.level)){
           const row=(varying((attribute('npcFrames','vec4') as Any).w) as Any).add(0.5);
           const variant=previewMaterial(row,options,false,mesh.level==='far');
@@ -134,7 +153,7 @@ export class NpcCrowd extends THREE.Group {
         }
         material=this.previews.get(mesh.level)!;
       }
-      return new CrowdBatch(mesh,copies,material,castShadow,this);
+      return new CrowdBatch(mesh,copies,material,castShadow,this,this.lit);
     };
     this.batches = looks.map(({ middle,dna }, i) => ({ middle: batch(middle,dna), far: batch(plain[i]!,dna) }));
     this.balls = looks.map(({ middle, motion }, i) => ballOf([middle, plain[i]!], motion, bakedTexels(rigs[i]!) * 4, bakedRows(this.motions[i]!)/BAKED_FRAMES));
@@ -148,7 +167,7 @@ export class NpcCrowd extends THREE.Group {
    * pass, and until it is done everybody keeps a body.
    */
   public paint(renderer: THREE.WebGPURenderer): Promise<void> {
-    return this.pictures.paint(renderer);
+    return this.lit ? Promise.resolve() : this.pictures.paint(renderer);
   }
 
   /** Lets somebody in. `palette` 0 is the look's own, others come from the options. */
@@ -218,13 +237,16 @@ export class NpcCrowd extends THREE.Group {
     if (person.tier === 'flat') {
       if (this.pictures.add({ look: person.look, palette, clip: person.doing, phase: person.phase, x: person.x, y: person.y, z: person.z, yaw: person.yaw }, eye)) return;
     }
-    const { list, place, frames } = this.batches[person.look]![person.tier === 'middle' ? 'middle' : 'far'].next();
+    const { list, place, frames, light } = this.batches[person.look]![person.tier === 'middle' ? 'middle' : 'far'].next();
     list[place] = person.x;
     list[place + 1] = person.y;
     list[place + 2] = person.z;
     list[place + 3] = person.yaw;
     person.frames(list, frames, this.offsets[person.look]!);
     list[frames + 3] = palette;
+    if (!this.lit) return;
+    if (person.light) list.set(person.light, light);
+    else list.fill(0, light, light + LIT);
   }
 
   /** How somebody is drawn at a distance: as before while they are within the band about a border. */
@@ -260,6 +282,17 @@ export class NpcCrowd extends THREE.Group {
     for (const row of this.rows) npcLooks().release(row);
     this.removeFromParent();
   }
+}
+
+/** The surface of a person in the light its host reckons. */
+function litMaterial(row: Any, lighting: NonNullable<NpcCrowdOptions['lighting']>): THREE.NodeMaterial {
+  const material = new THREE.MeshBasicNodeMaterial();
+  const { color, emissive, height } = npcSurface(npcLooks().texture, row);
+  const light = ['npcLight', 'npcLight2'].map((name) => varying(attribute(name, 'vec4'))) as [Any, Any];
+  const seen = lighting({ color, emissive, normal: (bumped(height) as Any).transformDirection(cameraViewMatrix), light });
+  material.colorNode = seen.color;
+  if (seen.mask) material.maskNode = seen.mask;
+  return material;
 }
 
 /** Round what a body does at every level, turned any way. */

@@ -15,11 +15,14 @@ import { fitGrip } from '../rig/grip';
 import { buildFrame, type Side } from '../rig/Frame';
 import { clamp, lerp, smooth } from '../vec';
 import { MOOD_BONES, type NpcMood } from '../body/faceField';
-import { CLIP_SECONDS, NPC_CLIPS, stanceAt, type NpcClip } from './clips';
+import { ONCE } from './activities';
+import { CLIP_SECONDS, FIGHTING, NPC_CLIPS, stanceAt, type NpcClip } from './clips';
 import { RUN, WALK } from './gait';
-import type { MoveState, Mover } from './Mover';
+import { shareOf, type MoveState, type Mover } from './Mover';
 import type { Stance, Turn } from './Stance';
 import { solve, type Bearing, type NpcPose } from './solve';
+
+const stays = (clip: NpcClip): clip is 'hurt' | 'fall' => ONCE.has(clip);
 
 const HUMAN_LEG = 0.809;
 const HUMAN_PACE = 1.28;
@@ -43,6 +46,7 @@ export class NpcMotion implements Mover<NpcClip> {
   public readonly locomotion?: LocomotionProfile;
   private readonly offsets = new Map<NpcClip,{ neutral:Stance; mean:number; width:number; lean:number }>();
   public readonly clips = NPC_CLIPS;
+  public readonly once = ONCE;
   /** Metres a second they walk by themselves: as pendulums of their legs do, by the root of its length. */
   public readonly pace: number;
   public readonly runPace: number;
@@ -92,7 +96,7 @@ export class NpcMotion implements Mover<NpcClip> {
     return clip === 'walk' || clip === 'run' ? 1 / this.stepRate(clip, clip === 'walk' ? this.pace : this.runPace) : CLIP_SECONDS[clip] / (this.dna.manner.energy * (this.dna.appearance?.cadence ?? 1));
   }
 
-  private action(clip:Exclude<NpcClip,'walk'|'run'>,base:Stance):Stance {
+  private action(clip:Exclude<NpcClip,'walk'|'run'|'hurt'|'fall'>,base:Stance):Stance {
     let offset=this.offsets.get(clip);
     if (!offset) {
       const samples=Array.from({length:128},(_,i)=>stanceAt(clip,i/128,{stride:1,held:this.held,strike:clip==='hammer'?strike(i/128):undefined}));
@@ -110,14 +114,14 @@ export class NpcMotion implements Mover<NpcClip> {
     const going = clip === 'walk' || clip === 'run';
     const stride = going ? this.stride(clip, speed ?? (clip === 'walk' ? this.pace : this.runPace)) : 1;
     const gait=going ? this.locomotion?.sample(clip,speed) : undefined;
-    const cycle = phase ?? (gait ? time*gait.rate : time / this.seconds(clip)) + manner.phase;
-    const p = this.dna.appearance ? cycle-Math.floor(cycle) : cycle;
+    const cycle = phase ?? (gait ? time*gait.rate : time / this.seconds(clip)) + (FIGHTING.has(clip) ? 0 : manner.phase);
+    const p = this.once.has(clip) || this.dna.appearance ? shareOf(this,clip,cycle) : cycle;
     const detailed = this.dna.appearance;
     const action = gait ? travel(gait,p,this.held,acceleration) : stanceAt(clip, p, { stride, held: this.held, strike: detailed && clip === 'hammer' ? strike(p) : undefined });
     const breathing = this.locomotion ? this.respire(action,clip,p,going) : this.breathe(action, time + seed * 60, going ? 1.5 : 1);
     const working = clip === 'chop' || clip === 'dig';
     const styled = gait ? action : bearingOf(working || (detailed && clip === 'hammer') ? action : breathing, this.dna, clip, p);
-    const stance=this.locomotion && !going ? this.action(clip,styled) : styled;
+    const stance=this.locomotion && !going && !stays(clip) ? this.action(clip,styled) : styled;
     const aside = detailed && clip === 'talk' ? art.motion.glance * Math.sin(seed*48) * smooth(0.68,0.76,p)*smooth(0.92,0.82,p) : 0;
     const attention = working ? 0 : detailed && clip === 'hammer' ? smooth(0,0.75,strike(p)) : 1;
     const head = detailed ? attention*smooth(art.motion.headDelay,0.34,attentionAge) : 1;
@@ -136,9 +140,9 @@ export class NpcMotion implements Mover<NpcClip> {
       chest: [stance.chest[0], stance.chest[1] + turn * 0.12 * shoulders, stance.chest[2]],
       jaw: aperture ?? Math.max(byMoods(moods, 'jaw'), speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0)
     };
-    const supported = ground ? grounded(looking,this.frame,clip,p,ground,this.locomotion?(gait?.stance??1):undefined) : looking;
-    const live = this.bearing([-rise*0.38*attention,turn*0.3*attention,0],time+seed*97,byMoods(moods,'lids'),focusDistance);
-    const bearing = periodic && this.locomotion ? {...live,eyes:[0,0,0] as Turn,lids:0} : live;
+    const supported = ground && clip !== 'fall' ? grounded(looking,this.frame,clip,p,ground,this.locomotion?(gait?.stance??1):undefined) : looking;
+    const live = this.bearing([-rise*0.38*attention,turn*0.3*attention,0],time+seed*97,Math.max(byMoods(moods,'lids'),clip === 'fall' ? smooth(0.4,0.7,p) : 0),focusDistance);
+    const bearing = periodic && this.locomotion ? {...live,eyes:[0,0,0] as Turn,lids:clip === 'fall' ? live.lids : 0} : live;
     const arc = portrait ? WIDEST : undefined;
     let pose = solve(supported,bearing,arc);
     if (working && this.dna.wear.right === (clip==='dig' ? 'fork' : 'axe')) {

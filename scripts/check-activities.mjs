@@ -1,8 +1,8 @@
-const required = ['sow','harvest','dig','chop','craft','inspect','buy','sell','strike','block','dodge','greet'];
+const required = ['sow','harvest','dig','chop','craft','inspect','buy','sell','strike','block','dodge','greet','hurt','fall'];
 const pairs = ['practice','market'];
 const solos = ['farm','field','workshop','wood'];
 
-export function checkActivities({seconds, routines, plaza, contact, street, marketItem}) {
+export function checkActivities({seconds, once, blow, routines, plaza, contact, street, marketItem}) {
   if (!(marketItem?.radius > 0 && marketItem.radius <= 0.1 && Number.isInteger(marketItem.color) &&
         marketItem.color >= 0 && marketItem.color <= 0xffffff && marketItem.roughness >= 0 && marketItem.roughness <= 1)) {
     throw new Error('Invalid market item.');
@@ -10,6 +10,8 @@ export function checkActivities({seconds, routines, plaza, contact, street, mark
   if (Object.keys(seconds).length !== required.length || !required.every(id => Number.isFinite(seconds[id]) && seconds[id]>=0.8 && seconds[id]<=20)) {
     throw new Error('Invalid activity names or durations.');
   }
+  if (!Array.isArray(once) || !once.every(id => required.includes(id))) throw new Error('Unknown activity that is done once.');
+  if (!(blow?.drawn > 0 && blow.lands > blow.drawn && blow.lands < 1)) throw new Error('Invalid moments of a blow.');
   if (!(street.minimumDistance > 0 && street.maximumDistance > street.minimumDistance && street.maximumRise >= 0 && street.turnSpeed > 0)) throw new Error("Invalid street activity limits.");
   const clips = new Set([...required,'talk','idle','guard']);
   for (const id of [...pairs,...solos]) {

@@ -1,6 +1,6 @@
 import type { BeingClip } from '../Being';
 import { BAKED_FRAMES, bakedRow } from '../motion/bakeMotion';
-import { rateOf, type Mover } from '../motion/Mover';
+import { rateOf, shareOf, type Mover } from '../motion/Mover';
 
 /** Seconds from one clip to the next. */
 export const CROWD_FADE = 0.3;
@@ -30,6 +30,8 @@ export class CrowdPerson {
   public marketHand: 'Left'|'Right'|undefined;
   public partner: CrowdPerson | undefined;
   public hidden = false;
+  /** Eight numbers for the `lighting` of the crowd, where it has one. */
+  public light: Float32Array | undefined;
   public phase: number;
   /** The crowd's own note, so that nobody at the edge of a distance changes to and fro. */
   public tier: CrowdTier | null = null;
@@ -40,6 +42,7 @@ export class CrowdPerson {
   private changingSpeed = false;
   private fade = 1;
   private duration?: number;
+  private held = false;
 
   public constructor(public readonly look: number, public readonly palette: number, public readonly motion: Mover, phase: number) {
     this.phase = phase;
@@ -56,6 +59,7 @@ export class CrowdPerson {
   public play(clip: BeingClip): void {
     if (!this.motion.clips.includes(clip)) throw new Error(`This body has no clip "${clip}": ${this.motion.clips.join(', ')}.`);
     this.duration = undefined;
+    this.held = false;
     if (clip === this.clip) return;
     this.previousSprint=this.sprint;
     this.sprint=false;
@@ -63,6 +67,20 @@ export class CrowdPerson {
     this.left = { clip: this.clip, phase: this.phase };
     this.fade = 0;
     this.clip = clip;
+    if (this.motion.once?.has(clip)) this.phase = 0;
+  }
+
+  /** Puts them at a moment of a clip, for a host that keeps the time itself. They stay there until told otherwise. */
+  public pose(clip: BeingClip, phase: number): void {
+    if (!Number.isFinite(phase)) throw new Error('Invalid moment of a clip.');
+    this.play(clip);
+    this.phase = shareOf(this.motion, clip, phase);
+    this.held = true;
+  }
+
+  /** Whether what they do is over: only a clip that is done once ever is. */
+  public get done(): boolean {
+    return this.phase >= 1 && !!this.motion.once?.has(this.clip);
   }
 
   /** Start a coordinated exchange at a given moment in a shared cycle. */
@@ -95,7 +113,7 @@ export class CrowdPerson {
       }
       rate=speed/profile.baked[this.sprint?'sprint':this.clip].stride;
     } else rate=this.duration ? 1/this.duration : rateOf(this.motion,this.clip,this.speed);
-    this.phase=(this.phase+seconds*rate)%1;
+    if (!this.held) this.phase=shareOf(this.motion,this.clip,this.phase+seconds*rate);
     this.fade = Math.min(1, this.fade + seconds / (this.changingSpeed?.16:CROWD_FADE));
     this.onAdvance?.(seconds);
   }
@@ -103,15 +121,16 @@ export class CrowdPerson {
   /** Two rows of the motion texture and how far it is from one to the other. */
   public frames(out: Float32Array, at: number, base: number): void {
     const row = (clip: BeingClip, frame: number, sprint=this.sprint): number => base + (sprint ? this.motion.clips.length*BAKED_FRAMES : bakedRow(this.motion, clip)) + Math.floor(frame) % BAKED_FRAMES;
-    const frame = this.phase * BAKED_FRAMES;
+    const once = !!this.motion.once?.has(this.clip);
+    const frame = this.phase * (once ? BAKED_FRAMES - 1 : BAKED_FRAMES);
     if (this.left && this.fade < 1) {
-      out[at] = row(this.left.clip, this.left.phase * BAKED_FRAMES,this.previousSprint);
+      out[at] = row(this.left.clip, this.left.phase * (this.motion.once?.has(this.left.clip) ? BAKED_FRAMES - 1 : BAKED_FRAMES),this.previousSprint);
       out[at + 1] = row(this.clip, frame);
       out[at + 2] = this.fade;
       return;
     }
     out[at] = row(this.clip, frame);
-    out[at + 1] = row(this.clip, frame + 1);
+    out[at + 1] = row(this.clip, once ? Math.min(BAKED_FRAMES - 1, frame + 1) : frame + 1);
     out[at + 2] = frame - Math.floor(frame);
   }
 }

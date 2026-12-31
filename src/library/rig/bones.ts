@@ -43,7 +43,7 @@ function parentOf(name: string): string | null {
 }
 
 const MIDDLE = /^(Hips|Spine[12]?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)|Cape1|Skirt(Front|Back))$/u;
-const FAR = /^(Hips|Spine[12]?|Neck|Head|(Left|Right)(Arm|ForeArm|UpLeg|Leg|Foot)|Cape1|Skirt(Front|Back))$/u;
+const FAR = /^(Hips|Spine[12]?|Neck|Head|(Left|Right)(Arm|ForeArm|Hand|UpLeg|Leg|Foot)|Cape1|Skirt(Front|Back))$/u;
 
 export const HUMANOID: Rig = makeRig(NPC_BONES, parentOf, MIDDLE, FAR);
 
@@ -52,5 +52,5 @@ export const boneIndex = (name: string): number => HUMANOID.index(name);
 /** Index of each bone's parent, -1 for the root. A parent always comes before its children. */
 export const NPC_PARENTS: readonly number[] = HUMANOID.parents;
 
-/** Bones a level still tells apart: 55, 25 and 19. */
+/** Bones a level still tells apart: 55, 25 and 21. */
 export const LEVEL_BONES: Readonly<Record<NpcLevel, readonly number[]>> = HUMANOID.levels;

@@ -7,7 +7,7 @@ import { HAMMER, gripPoint, heldSpace, toolScale } from './hold';
 export type Grip = readonly (readonly [number, number])[];
 const { pole, shield, pad, samples } = art.grip;
 const radii: Readonly<Record<string,number>> = {
-  hammer: HAMMER.radius, axe: pole, pick: art.grip.pick, shield, spear: pole*0.92, fork: pole, crook: pole, cane: pole, staff: pole
+  hammer: HAMMER.radius, axe: pole, pick: art.grip.pick, shield, spear: pole*0.92, fork: pole, crook: pole, cane: pole, staff: pole, knife: art.grip.knife
 };
 
 function gap(start: Vec3, end: Vec3, radius: number): number {
@@ -22,7 +22,7 @@ export function fitGrip(frame: Frame, dna: NpcDna, side: Side): Grip | undefined
   const radius = radii[tool];
   if (!radius || !dna.appearance) return;
   const centre = gripPoint(frame,side);
-  const shaft = normalize(heldSpace(frame,side).way(['hammer','pick','axe'].includes(tool) ? HAMMER.shaft : [0,1,0]));
+  const shaft = normalize(heldSpace(frame,side).way(['hammer','pick','axe','knife'].includes(tool) ? HAMMER.shaft : [0,1,0]));
   const project = (v: Vec3) => along(v,shaft,-dot(v,shaft));
   const forward = project(ARM_AXIS[side]), inward = project(PALM_AXIS[side]);
   const thickness = (1-0.12*dna.body.feminine)*(dna.wear.hands === 'gloves' ? 1.12 : 1);

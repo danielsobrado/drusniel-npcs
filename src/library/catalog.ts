@@ -16,7 +16,7 @@ export const NPC_PIECES = {
   head: ['none', 'cap', 'hood', 'coif', 'headscarf', 'strawHat', 'wideHat', 'pointedHat', 'circlet', 'helmet', 'minerHelmet'],
   waist: ['none', 'belt', 'sash', 'pouches'],
   hands: ['bare', 'gloves', 'bracers'],
-  right: ['none', 'staff', 'spear', 'hammer', 'crook', 'cane', 'pick', 'axe', 'fork'],
+  right: ['none', 'staff', 'spear', 'hammer', 'crook', 'cane', 'pick', 'axe', 'fork', 'knife'],
   left: ['none', 'book', 'basket', 'shield', 'lantern']
 } as const;
 
@@ -105,6 +105,8 @@ export interface ProfessionRow {
   readonly metal?: string;
   readonly dyes?: readonly string[];
   readonly trims?: readonly string[];
+  /** Lives outside the towns: only who asks for them by name gets them. */
+  readonly outlaw?: boolean;
   readonly simulator?: readonly string[];
   readonly wear: Wardrobe;
 }

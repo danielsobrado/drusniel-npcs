@@ -1,5 +1,5 @@
 import activities from '../../config/activities.generated.json';
-import { ACTIVITIES, activityAt } from './activities';
+import { ACTIVITIES, ONCE, activityAt } from './activities';
 import { clamp, lerp, smooth, type Vec3 } from '../vec';
 import type { Side } from '../rig/Frame';
 import { RUN, WALK, goAt } from './gait';
@@ -10,6 +10,9 @@ export type NpcClip = (typeof NPC_CLIPS)[number];
 
 /** Seconds of one round. Those of `walk` and `run` follow from the speed instead. */
 export const CLIP_SECONDS: Readonly<Record<NpcClip, number>> = { idle: 7, guard: 8, walk: 1, run: 0.66, talk: 6, hammer: 1.5, tend: 4.2, pray: 8, ...activities.seconds };
+
+/** What is done against somebody: it begins where it is told to, not each in their own time. */
+export const FIGHTING: ReadonlySet<NpcClip> = new Set<NpcClip>(['strike', 'block', 'dodge', 'hurt', 'fall']);
 
 export interface ClipOptions {
   /** Length of the step against the natural one. */
@@ -86,7 +89,7 @@ const pray = (phase: number, held: ClipOptions['held']): Stance => ({
 
 /** What the body does in a clip, `phase` of the way through it. */
 export function stanceAt(clip: NpcClip, phase: number, { stride, held, strike }: ClipOptions): Stance {
-  const p = phase - Math.floor(phase);
+  const p = ONCE.has(clip) ? clamp(phase) : phase - Math.floor(phase);
   switch (clip) {
     case 'idle': return standing(p, held);
     case 'guard': return guard(p, held);
@@ -97,7 +100,7 @@ export function stanceAt(clip: NpcClip, phase: number, { stride, held, strike }:
     case 'tend': return tend(p);
     case 'pray': return pray(p, held);
     default: {
-      const combat = clip === 'strike' || clip === 'block' || clip === 'dodge';
+      const combat = FIGHTING.has(clip);
       const plantedWide = combat || clip === 'dig' || clip === 'chop';
       const base = standing(p,held,plantedWide ? 0.095 : 0.045);
       return activityAt(clip,p,plantedWide ? {...base,feet:{Left:planted(0.09,0.16),Right:planted(0.09,-0.16,0.42)}} : base,held);
