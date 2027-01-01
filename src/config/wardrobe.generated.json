@@ -107,10 +107,11 @@
       "climate": "cold",
       "ground": "cobble",
       "races": {
-        "dwarf": 82,
-        "human": 14,
+        "dwarf": 78,
+        "human": 13,
         "goblin": 1,
-        "orc": 1
+        "orc": 1,
+        "gnome": 7
       },
       "dyes": [
         "#5a2c2c",
@@ -137,9 +138,10 @@
       "climate": "cold",
       "ground": "snow",
       "races": {
-        "human": 95,
+        "human": 84,
         "dwarf": 3,
-        "orc": 2
+        "orc": 2,
+        "giant": 11
       },
       "dyes": [
         "#4a5a68",
@@ -221,10 +223,11 @@
       "climate": "mild",
       "ground": "dark",
       "races": {
-        "darkElf": 86,
+        "darkElf": 80,
         "goblin": 7,
         "dwarf": 4,
-        "human": 3
+        "human": 3,
+        "rakhnid": 6
       },
       "dyes": [
         "#1f3f7a",
@@ -280,10 +283,11 @@
       "climate": "cold",
       "ground": "dirt",
       "races": {
-        "human": 70,
-        "orc": 16,
-        "goblin": 10,
-        "dwarf": 4
+        "human": 64,
+        "orc": 15,
+        "goblin": 9,
+        "dwarf": 4,
+        "serpent": 8
       },
       "dyes": [
         "#4a5258",
@@ -1768,6 +1772,233 @@
           "bare": 1
         },
         "head": "headscarf"
+      }
+    },
+    "paladin": {
+      "label": "Paladin",
+      "culture": "lumeshire",
+      "wealth": 0.85,
+      "work": "guard",
+      "muscle": 0.8,
+      "metal": "#c9ccd2",
+      "dyes": [
+        "#e6dcc4",
+        "#8a2f34"
+      ],
+      "trims": [
+        "#c8a040"
+      ],
+      "wear": {
+        "top": "plate",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "over": "none",
+        "back": "cape",
+        "head": {
+          "helmet": 1,
+          "circlet": 1
+        },
+        "right": "hammer",
+        "left": "shield",
+        "hands": "gloves"
+      }
+    },
+    "gnome-tinker": {
+      "label": "Tinker",
+      "culture": "stonehold",
+      "race": "gnome",
+      "wealth": 0.55,
+      "work": "hammer",
+      "dyes": [
+        "#7a5a2c",
+        "#3f6670",
+        "#6a4a5a"
+      ],
+      "trims": [
+        "#c0a050"
+      ],
+      "wear": {
+        "top": "vest",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "back": "backpack",
+        "head": {
+          "minerHelmet": 2,
+          "cap": 1,
+          "none": 2
+        },
+        "hands": {
+          "gloves": 1,
+          "bare": 1
+        },
+        "right": "hammer"
+      }
+    },
+    "rift-patrol": {
+      "label": "Rift patrol",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 0.5,
+      "work": "guard",
+      "muscle": 0.6,
+      "wear": {
+        "top": "padded",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "pouches",
+        "back": "quiver",
+        "hands": "bracers",
+        "head": "hood",
+        "right": "knife"
+      }
+    },
+    "shadowblade": {
+      "label": "Shadowblade",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 0.6,
+      "work": "guard",
+      "muscle": 0.6,
+      "dyes": [
+        "#26222e",
+        "#1f1b26"
+      ],
+      "trims": [
+        "#4a4658"
+      ],
+      "wear": {
+        "top": "padded",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "back": "cape",
+        "hands": "gloves",
+        "head": "hood",
+        "right": "knife"
+      }
+    },
+    "venemora-priestess": {
+      "label": "Priestess of Venemora",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "sex": 1,
+      "wealth": 0.9,
+      "work": "pray",
+      "dyes": [
+        "#202034",
+        "#2c2444"
+      ],
+      "trims": [
+        "#a8c8f0",
+        "#8fa6d8"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "sash",
+        "back": "cape",
+        "head": "circlet",
+        "right": "staff"
+      }
+    },
+    "census-scribe": {
+      "label": "Census scribe",
+      "culture": "umbrakor",
+      "race": "darkElf",
+      "wealth": 0.6,
+      "work": "tend",
+      "dyes": [
+        "#4a4656",
+        "#3c4450"
+      ],
+      "trims": [
+        "#8a86a0"
+      ],
+      "wear": {
+        "top": "robe",
+        "feet": "shoes",
+        "waist": "pouches",
+        "head": "none",
+        "left": "book"
+      }
+    },
+    "silk-broker": {
+      "label": "Silk broker",
+      "culture": "umbrakor",
+      "race": "rakhnid",
+      "wealth": 0.75,
+      "work": "tend",
+      "dyes": [
+        "#4a3a64",
+        "#5c3a58"
+      ],
+      "trims": [
+        "#a89ac8"
+      ],
+      "wear": {
+        "top": {
+          "tunic": 2,
+          "vest": 1
+        },
+        "waist": "pouches",
+        "over": {
+          "shawl": 1,
+          "none": 1
+        },
+        "head": {
+          "circlet": 1,
+          "none": 2
+        },
+        "left": "basket"
+      }
+    },
+    "mule-hand": {
+      "label": "Mule hand",
+      "culture": "umbrakor",
+      "wealth": 0.25,
+      "muscle": 0.7,
+      "dyes": [
+        "#3c3638",
+        "#343a3c"
+      ],
+      "wear": {
+        "top": "shirt",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "back": "sack",
+        "head": {
+          "headscarf": 1,
+          "none": 2
+        }
+      }
+    },
+    "frost-scout": {
+      "label": "Frost scout",
+      "culture": "frostgard",
+      "wealth": 0.45,
+      "work": "guard",
+      "muscle": 0.6,
+      "dyes": [
+        "#8a949c",
+        "#6f7c88"
+      ],
+      "trims": [
+        "#a8b0b4",
+        "#7c868e"
+      ],
+      "wear": {
+        "top": "padded",
+        "legs": "trousers",
+        "feet": "boots",
+        "waist": "belt",
+        "back": "cape",
+        "over": "mantle",
+        "hands": "gloves",
+        "head": "hood",
+        "right": "spear"
       }
     }
   }

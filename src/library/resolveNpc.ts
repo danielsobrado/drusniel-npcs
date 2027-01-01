@@ -18,6 +18,12 @@ export function lifeShare({ race, ageYears }: Pick<NpcRecipe, 'race' | 'ageYears
   return clamp((ageYears - adult) / (old - adult), 0, 1.3);
 }
 
+/** What somebody without legs cannot wear: it would hang into the body under them. */
+function footed(dna: NpcDna): NpcDna {
+  const { wear } = dna;
+  return !dna.body.form ? dna : { ...dna, wear: { ...wear, legs: 'bare', feet: 'bare', back: wear.back === 'cape' ? 'none' : wear.back, over: wear.over === 'tabard' || wear.over === 'apron' ? 'none' : wear.over } };
+}
+
 /** One piece for every slot, each drawn from a stream of its own. */
 function dress({ npcId, seedSalt, context }: NpcRecipe): NpcWear {
   const trade = PROFESSIONS[context.profession] as (typeof PROFESSIONS)[string];
@@ -118,6 +124,7 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
     race: recipe.race,
     seed: stream('seed').next(),
     body: {
+      ...(race.form ? { form: race.form } : {}),
       height, build, muscle, feminine,
       width: race.width * (1 + shape.around(0, 0.03)),
       shoulders: race.shoulders * (1 + (0.5 - feminine) * 0.1 + (muscle - 0.5) * 0.08) * (1 + shape.around(0, 0.03)),
@@ -154,8 +161,8 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
     },
     marks: marksOf(recipe, trade.work === 'guard', age, race.face, stream('marks'))
   };
-  if (recipe.revision !== 2 && !usesAnatomy(recipe.revision)) return mergeDna(dna, recipe.overrides);
+  if (recipe.revision !== 2 && !usesAnatomy(recipe.revision)) return footed(mergeDna(dna, recipe.overrides));
   const appearance = appearanceOf(recipe, age);
   const result = mergeDna({ ...dna, appearance, face: sculptFace(dna.face, appearance) }, recipe.overrides);
-  return { ...result, wear: settle(result.wear,recipe.overrides.wear) };
+  return footed({ ...result, wear: settle(result.wear,recipe.overrides.wear) });
 }

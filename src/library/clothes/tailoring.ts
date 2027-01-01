@@ -3,7 +3,14 @@ import type { Figure } from '../body/Figure';
 import { clamp, smooth } from '../vec';
 import type { Cover, Cut } from './Cover';
 
+/** Leg lengths below the hip at which clothes end over a body without legs. */
+const UNLEGGED = 0.1;
+
 export function tailored(figure: Figure, cut: Cut): Cut {
+  return figure.dna.body.form ? { ...fitted(figure, cut), hem: Math.min(cut.hem, UNLEGGED) } : fitted(figure, cut);
+}
+
+function fitted(figure: Figure, cut: Cut): Cut {
   const style = figure.dna.appearance;
   if (!style) return cut;
   const [hem = 0, flare = 0, collar = 0] = art.cuts[style.culture];

@@ -2,19 +2,20 @@
 
 **Detailed procedural NPCs** are available under Person → Who → Detailed generator or with `revision: 2`. Revision 1 remains the default pending [final visual QA](docs/procedural-npc-visual-qa.md). The V0–V5 checkboxes track acceptance evidence.
 
-**Anatomical heads** are available under Person → Who → Anatomical head or with `revision: 3`. This is a procedural preview for all six races. Switch it off for revision 2. See the [implementation and visual review checklist](docs/orc-goblin-art-direction.md#revision-3-review).
+**Anatomical heads** are available under Person → Who → Anatomical head or with `revision: 3`. This is a procedural preview for every race. Switch it off for revision 2. See the [implementation and visual review checklist](docs/orc-goblin-art-direction.md#revision-3-review).
 
 The [UV and texture baking plan](docs/procedural-uv-and-texture-baking-plan.md) tracks measured skin UV overlaps, shared crowd materials, GLB export and the performance checks for rollout.
 
 The [procedural character realism and locomotion plan](docs/procedural-character-realism-and-locomotion.md) specifies revision 4 anatomy, animation, dialogue detail and acceptance checks. Enable Person → Who → Procedural realism for the opt-in preview. For slow motion, select Run and add `?detail=dialogue&gait=sprint&rate=0.5&materials=hybrid` to the Lab URL. See the [progress ledger](docs/procedural-character-realism-and-locomotion.md#progress-ledger) for open work and deferred visual QA.
 
-Medieval townsfolk of six races, and the animals and monsters round them, made entirely in code: body, face, hair, clothes, tools and movement. A library for
+Medieval townsfolk of ten races, and the animals and monsters round them, made entirely in code: body, face, hair, clothes, tools and movement. A library for
 Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it.
 
 ![Six races side by side](docs/images/races.jpg)
+![Gnomes, giants, rakhnids, serpents and the newest trades](docs/images/more-peoples.jpg)
 
 - **The same id is always the same person.** A recipe is a few lines of JSON; everything else is drawn from its id.
-- **Six races:** human, elf, dark elf, dwarf, goblin and orc, as rows in `config/races.yaml`.
+- **Ten races:** human, elf, dark elf, dwarf, goblin, orc, gnome, giant, and two without legs: the eight-legged rakhnid and the serpent with its tail. They are rows in `config/races.yaml`; `form` says what is under the trunk.
 - **63 trades** in ten kinds of dress, from the neighbour to the deep warden, as rows in `config/wardrobe.yaml`.
 - **Eleven creatures** from one kit of bones and shapes: dog, sheep, ox, horse, wolf, boar, stag, bear, warg, drake and wyvern, as rows in `config/creatures.yaml`. They stand, look up, walk, run, eat, rest and attack; winged ones fly.
 - **Seven expressions** for every face, and marks on one side only: an eye patch, a blind eye, a torn ear, a broken tusk or horn, one shoulder of armour, a face that is not its own mirror image.
@@ -91,7 +92,7 @@ npm run mcp:check    # the MCP server, through a real client
 | Houses | Medieval houses, towers, gates, walls and street props | [Lab](https://danielsobrado.github.io/drusniel-procedural-houses/) · [Code](https://github.com/danielsobrado/drusniel-procedural-houses) |
 | Textures | Layered procedural materials, with PBR export | [Lab](https://danielsobrado.github.io/drusniel-procedural-textures/) · [Code](https://github.com/danielsobrado/drusniel-procedural-textures) |
 | Valleys | Grass, trees, undergrowth and whole planted valleys | [Lab](https://danielsobrado.github.io/drusniel-procedural-valleys/) · [Code](https://github.com/danielsobrado/drusniel-procedural-valleys) |
-| NPCs | Medieval townsfolk of six races, plus animals and monsters *(this project)* | [Code](https://github.com/danielsobrado/drusniel-npcs) |
+| NPCs | Medieval townsfolk of ten races, plus animals and monsters *(this project)* | [Code](https://github.com/danielsobrado/drusniel-npcs) |
 | Population Simulator | Deterministic town simulation of people, trade, rumours and plots | [Lab](https://danielsobrado.github.io/drusniel-population-simulator/) · [Code](https://github.com/danielsobrado/drusniel-population-simulator) |
 
 CC BY-NC-ND 4.0. No scanned, drawn or downloaded assets are used.

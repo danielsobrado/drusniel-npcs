@@ -174,7 +174,7 @@ export interface Ring {
   readonly w: Weights | ((angle: number) => Weights);
   readonly shade?: number;
   readonly flush?: number;
-  readonly edge?: number;
+  readonly edge?: number | ((angle: number) => number);
 }
 
 export interface TubeOptions {
@@ -245,7 +245,7 @@ export function tube(draft: MeshDraft, { zone, cols, rows, facing, caps = ['open
     let [forward, sideways] = ringPoint(ring, angle, swollen - Math.max(0, shrink));
     if (shrink < 0) [forward, sideways] = [forward * (1 + shrink), sideways * (1 + shrink)];
     const p: Vec3 = [0, 1, 2].map((k) => ring.c[k]! + axis[k]! * push + front[k]! * forward + side[k]! * sideways) as unknown as Vec3;
-    return { p, w: typeof ring.w === 'function' ? ring.w(angle) : ring.w, shade: (ring.shade ?? 1) * shade, flush: ring.flush ?? 0, edge: ring.edge ?? 0 };
+    return { p, w: typeof ring.w === 'function' ? ring.w(angle) : ring.w, shade: (ring.shade ?? 1) * shade, flush: ring.flush ?? 0, edge: typeof ring.edge === 'function' ? ring.edge(angle) : ring.edge ?? 0 };
   });
 }
 

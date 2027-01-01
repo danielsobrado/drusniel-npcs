@@ -25,7 +25,7 @@ it.each([['trade', TRADES], ['creature', BEASTS]] as const)('every %s of the aud
 });
 
 it('every race, age and sex, and every awkward pair of pieces, is sound', () => {
-  expect(FOLK).toHaveLength(36);
+  expect(FOLK).toHaveLength(60);
   for (const fixture of [...FOLK, ...HARD]) for (const level of LEVELS) sound(fixture, level);
 });
 

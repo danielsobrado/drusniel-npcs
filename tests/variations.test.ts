@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeNpcRecipe, resolveNpc } from '../src/library/index';
+import { RACES, normalizeNpcRecipe, resolveNpc } from '../src/library/index';
 import { presetRecipe } from '../src/library/presets';
 import { startProject, withTrade } from '../src/app/Project';
 import { DOMAINS, changedGroups, type LockId } from '../src/app/traits';
@@ -47,10 +47,10 @@ describe('variations', () => {
   it('take a large nose along to another race, but no pointed ears to one without', () => {
     const elf = normalizeNpcRecipe({ npcId: 'lia', race: 'elf', overrides: { face: { nose: 1 } } });
     const others = Array.from({ length: 6 }, (_, round) => variationsOf(elf, locks('age', 'face', 'body', 'clothes', 'colours'), 'wild', round)).flat();
-    const humans = others.filter(({ race }) => race === 'human').map(resolveNpc);
-    expect(humans.length).toBeGreaterThan(0);
-    for (const { face } of humans) expect(face.ears).toBe(0);
-    expect(Math.max(...humans.map(({ face }) => face.nose))).toBeGreaterThan(0.7);
+    const round = others.filter(({ race }) => RACES[race].face.ears === 0).map(resolveNpc);
+    expect(round.length).toBeGreaterThan(0);
+    for (const { face } of round) expect(face.ears).toBe(0);
+    expect(Math.max(...round.map(({ face }) => face.nose))).toBeGreaterThan(0.7);
   });
 
   it('are none when everything is locked', () => {

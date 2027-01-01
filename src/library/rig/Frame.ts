@@ -105,6 +105,12 @@ export function buildFrame(body: NpcBody): Frame {
     at.set(`${side}Foot`, [hipX * sign, ankle, 0]);
     at.set(`${side}ToeBase`, [hipX * sign, ankle * 0.3, footLength * 0.42]);
   }
+  // The joints of a tail lie on the ground behind the hips: the first where it comes down, the others where it bends.
+  if (body.form === 'coil') for (const side of SIDES) {
+    at.set(`${side}Leg`, [0, 0.084 * height, -0.02 * height]);
+    at.set(`${side}Foot`, [0.1 * height, 0.08 * height, -0.38 * height]);
+    at.set(`${side}ToeBase`, [-0.1 * height, 0.045 * height, -0.66 * height]);
+  }
   return {
     joints: NPC_BONES.map((name) => at.get(name) as Vec3),
     tall, wide, height, headHeight, headCentre, hipY, neckY, torso, hipX, shoulder, ankle, legLength, armLength, handLength, footLength

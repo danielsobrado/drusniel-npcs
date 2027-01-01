@@ -134,6 +134,7 @@ export class Cover {
     const { torso } = this.figure;
     const share = torso.share(y);
     if (share > 0.1) return torso.yoke(share, angle);
+    if (this.figure.dna.body.form) return [['Hips', 1]];
     // A skirt goes with the thigh beside it, and before and behind with bones that follow whichever leg is out farthest.
     const loose = smooth(-0.06, 0.12, this.depth(y));
     const beside = Math.abs(Math.sin(angle)) ** 1.4;

@@ -166,7 +166,7 @@ the library needs nothing but three.
 
 ## Town activities
 
-Select a person in the Lab and open Motion → Doing → Clip. The additional movements use the same humanoid joints across all six races. In a game, use `npc.play({ clip: 'harvest' })` for a loop or `npc.hold('harvest', 0.5)` for a still. Equipment comes from the recipe. A clip does not replace it.
+Select a person in the Lab and open Motion → Doing → Clip. The additional movements use the same joints across all races. Peoples with `form: spider` or `form: coil` do them on eight legs or a tail, wear nothing that needs legs, and fall on their chest. In a game, use `npc.play({ clip: 'harvest' })` for a loop or `npc.hold('harvest', 0.5)` for a still. Equipment comes from the recipe. A clip does not replace it.
 
 | Routine | Participants in order | Actions and setup |
 | --- | --- | --- |

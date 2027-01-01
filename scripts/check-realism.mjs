@@ -19,7 +19,7 @@ export function realism(data) {
   fields(data.panels, 'linen wool leather mail plate', 'realism.panels');
   for (const [key, v] of Object.entries(data.panels))
     requireValue(v.length === 6 && v.every((n) => n >= 0) && v[3] > 0, 'realism.panels.' + key);
-  fields(data.morphology, 'human elf darkElf dwarf goblin orc', 'realism.morphology');
+  fields(data.morphology, 'human elf darkElf dwarf goblin orc gnome giant rakhnid serpent', 'realism.morphology');
   for (const [race, v] of Object.entries(data.morphology))
     requireValue(
       v.length === 9 && v.every((n, i) => (i === 6 || i === 7 ? Math.abs(n) < 0.1 : n > 0 && n < 2)),

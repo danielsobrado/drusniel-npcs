@@ -12,7 +12,7 @@ import { formOf } from '../src/library/face/identity';
 import { buildParts } from '../src/library/buildParts';
 import { npcTransferables } from '../src/library/npcMessages';
 
-it('keeps base identities stable and sculpts all six anatomies after overrides', () => {
+it('keeps base identities stable and sculpts every anatomy after overrides', () => {
   for (const race of RACE_IDS) {
     const recipe = normalizeNpcRecipe({ race, npcId: 'subject', revision: 4 });
     const base = resolveNpc({ ...recipe, revision: 3 }),

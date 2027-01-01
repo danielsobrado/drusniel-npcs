@@ -9,6 +9,7 @@ import { shapeFace, type FaceShift, type NpcMood } from './body/faceField';
 import { buildGear } from './clothes/gear';
 import { HAIR_UNDER, buildHeadwear } from './clothes/headwear';
 import { buildLegs } from './clothes/legs';
+import { buildLowerBody } from './body/lowerBody';
 import { buildArms, buildOuter } from './clothes/outer';
 import { buildTop } from './clothes/tops';
 import { restOffsets } from './rig/Frame';
@@ -68,7 +69,8 @@ export function buildNpcMesh(dna: NpcDna, level: NpcLevel = 'near'): NpcMesh {
   buildHair(figure, HAIR_UNDER[dna.wear.head]);
   figure.draft.role = 'garment';
   const { cover, bareArm } = buildTop(figure);
-  buildLegs(figure, cover.cut.hem);
+  if (dna.body.form) buildLowerBody(figure);
+  else buildLegs(figure, cover.cut.hem);
   buildArms(figure, bareArm);
   buildOuter(figure, cover);
   figure.draft.role = HAIR_UNDER[dna.wear.head] === 'covered' ? 'hood' : 'headwear';

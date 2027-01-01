@@ -7,6 +7,7 @@ import type { Grip } from '../rig/grip';
 import { HAMMER, holdTurn } from '../rig/hold';
 import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, length, lerp, multiply, nlerp, normalize, rotate, scale, smooth, sub, type Quat, type Vec3 } from '../vec';
 import type { ArmAt, FootAt, Stance, Turn } from './Stance';
+import type { BodyForm } from '../forms';
 
 /** Turns of all 55 bones against their parents, and how far the hips are moved, in metres. */
 export interface NpcPose {
@@ -18,6 +19,9 @@ export interface NpcPose {
 
 /** What of a body changes how it moves. */
 export interface Bearing {
+  readonly form?: BodyForm | undefined;
+  /** Where the first joint of a tail is seen from the left hip at rest, in leg lengths, and how the tail is bent. */
+  readonly tail?: { readonly root: Vec3; readonly wave: readonly [number, number, number] } | undefined;
   readonly socketY?: number;
   readonly realistic?: boolean;
   readonly focus?: number;
@@ -120,6 +124,7 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
     behind = Math.max(behind, -swing);
     arm(world, side, stance.arms[side], chest, berth, stoop, bearing.grips?.[side],bearing.realistic);
   }
+  if (bearing.tail) trail(world, bearing.tail, hip[1]);
   const wind = stance.wind ?? 0;
   world.set('SkirtFront', axisAngle(X, -ahead * 0.92));
   world.set('SkirtBack', axisAngle(X, behind * 0.8 + wind * 0.1));
@@ -138,7 +143,17 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
   return { turns, hip: Float32Array.from(hip, (value) => value * bearing.legLength) };
 }
 
-function leg(world: Map<string, Quat>, side: Side, foot: FootAt, hip: Vec3, hips: Quat, { hipX, realistic, socketY=0 }: Bearing): { upper: Vec3 } {
+/** Lays a tail out: however low the hips are, it comes down behind them on the ground, and bends from joint to joint. */
+function trail(world: Map<string, Quat>, { root, wave }: NonNullable<Bearing['tail']>, hipY: number): void {
+  const reach = Math.hypot(root[1], root[2]);
+  const back = Math.acos(clamp((-root[1] + hipY) / reach, 0, 1)) - Math.atan2(-root[2], -root[1]);
+  for (const side of SIDES) {
+    world.set(`${side}UpLeg`, axisAngle(X, back));
+    ['Leg', 'Foot', 'ToeBase'].forEach((bone, joint) => world.set(`${side}${bone}`, axisAngle(Y, wave[joint]!)));
+  }
+}
+
+function leg(world: Map<string, Quat>, side: Side, foot: FootAt, hip: Vec3, hips: Quat, { form, hipX, realistic, socketY=0 }: Bearing): { upper: Vec3 } {
   const sign = signOf(side);
   const joint = sub(rotate(hips, [hipX * sign, socketY, 0]), [hipX * sign, socketY, 0]);
   const target = sub(add([foot.at[0] * sign, foot.at[1] - 1, foot.at[2]], [0, 0, 0]), add(hip, joint));
@@ -148,7 +163,8 @@ function leg(world: Map<string, Quat>, side: Side, foot: FootAt, hip: Vec3, hips
   const plane = cross(normalize(target),toward);
   world.set(`${side}UpLeg`, legTurn(upper, realistic ? cross(plane,upper) : front));
   world.set(`${side}Leg`, legTurn(lower, realistic ? cross(plane,lower) : front));
-  const flat = multiply(axisAngle(Z,foot.roll ?? 0), axisAngle(Y, out));
+  // The tips of eight legs are moved and never turned.
+  const flat: Quat = form ? [0, 0, 0, 1] : multiply(axisAngle(Z,foot.roll ?? 0), axisAngle(Y, out));
   world.set(`${side}Foot`, multiply(flat, axisAngle(X, foot.pitch)));
   // Toes stay flat on the ground while the heel comes up.
   world.set(`${side}ToeBase`, multiply(flat, axisAngle(X, Math.min(foot.pitch, 0) + Math.max(0, foot.pitch) * 0.2)));

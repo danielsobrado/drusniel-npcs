@@ -1,6 +1,9 @@
 import { NPC_BEARDS, NPC_HAIR, NPC_PATTERNS, NPC_PIECES, type BeardStyle, type ClothPattern, type FaceShape, type HairStyle, type NpcSlot, type NpcWear, type RaceId, type WorkId } from './catalog';
+import type { BodyForm } from './forms';
 
 export interface NpcBody {
+  /** What is under the trunk, as their people have it. Left out, it is two legs. */
+  readonly form?: BodyForm;
   /** Metres, standing straight. */
   readonly height: number;
   /** Thin -1 to heavy 1. */
@@ -101,7 +104,7 @@ export type NpcDnaOverrides = { readonly [Key in Section]?: Partial<NpcDna[Key]>
 
 /** What each number may be. */
 export const NPC_LIMITS = {
-  body: { height: [0.8, 2.3], build: [-1, 1], muscle: [0, 1], feminine: [0, 1], width: [0.7, 1.6], shoulders: [0.75, 1.4], hips: [0.75, 1.35], belly: [0, 1], chest: [0, 1], legs: [0.75, 1.15], arms: [0.85, 1.25], hands: [0.8, 1.45], head: [0.85, 1.45], neck: [0.7, 1.6] },
+  body: { height: [0.8, 3.3], build: [-1, 1], muscle: [0, 1], feminine: [0, 1], width: [0.7, 1.6], shoulders: [0.75, 1.4], hips: [0.75, 1.35], belly: [0, 1], chest: [0, 1], legs: [0.75, 1.15], arms: [0.85, 1.25], hands: [0.8, 1.45], head: [0.85, 1.45], neck: [0.7, 1.6] },
   face: { width: [0, 1], jaw: [0, 1], chin: [0, 1], cheeks: [0, 1], brow: [0, 1], nose: [0, 1], noseWidth: [0, 1], eyes: [0, 1], mouth: [0, 1], lips: [0, 1], ears: [0, 1], earSpread: [0, 1], tusks: [0, 1] },
   skin: { wrinkles: [0, 1], freckles: [0, 1], scars: [0, 1] },
   hair: { brows: [0, 1], volume: [0.5, 1.6] },

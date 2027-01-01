@@ -477,6 +477,310 @@
         "short": 1
       },
       "beardedWomen": 0
+    },
+    "gnome": {
+      "label": "Gnome",
+      "years": [
+        30,
+        250
+      ],
+      "height": [
+        1.05,
+        1.01,
+        0.035
+      ],
+      "head": 1.44,
+      "legs": 0.84,
+      "arms": 1,
+      "hands": 1.22,
+      "width": 1.14,
+      "shoulders": 0.96,
+      "neck": 0.9,
+      "build": [
+        0.1,
+        0.3
+      ],
+      "muscle": [
+        0.35,
+        0.15
+      ],
+      "stoop": 0.05,
+      "crouch": 0.02,
+      "face": {
+        "width": 0.62,
+        "jaw": 0.36,
+        "chin": 0.5,
+        "cheeks": 0.8,
+        "brow": 0.5,
+        "nose": 0.96,
+        "noseWidth": 0.72,
+        "eyes": 0.72,
+        "mouth": 0.6,
+        "lips": 0.4,
+        "ears": 0.22,
+        "earSpread": 0.6,
+        "tusks": 0
+      },
+      "skin": [
+        "#f0c4a4",
+        "#e2ab84",
+        "#d0946c",
+        "#b67a54"
+      ],
+      "hair": [
+        "#e2ddd2",
+        "#b9b2a6",
+        "#d8c48a",
+        "#a8642c",
+        "#6a4426"
+      ],
+      "iris": [
+        "#4f7f98",
+        "#5f7a48",
+        "#6a4a2a",
+        "#7a6aa0"
+      ],
+      "styles": {
+        "wild": 5,
+        "swept": 3,
+        "bald": 2,
+        "short": 2,
+        "bun": 2,
+        "braid": 2
+      },
+      "beards": {
+        "none": 2,
+        "goatee": 3,
+        "moustache": 3,
+        "full": 3,
+        "long": 1
+      },
+      "beardedWomen": 0
+    },
+    "giant": {
+      "label": "Giant",
+      "years": [
+        25,
+        200
+      ],
+      "height": [
+        2.9,
+        2.72,
+        0.1
+      ],
+      "head": 0.86,
+      "legs": 1,
+      "arms": 1.06,
+      "hands": 1.14,
+      "width": 1.14,
+      "shoulders": 1.14,
+      "neck": 1.3,
+      "build": [
+        0.1,
+        0.25
+      ],
+      "muscle": [
+        0.8,
+        0.12
+      ],
+      "stoop": 0.1,
+      "crouch": 0,
+      "face": {
+        "width": 0.6,
+        "jaw": 0.86,
+        "chin": 0.72,
+        "cheeks": 0.58,
+        "brow": 0.9,
+        "nose": 0.66,
+        "noseWidth": 0.66,
+        "eyes": 0.3,
+        "mouth": 0.56,
+        "lips": 0.35,
+        "ears": 0,
+        "earSpread": 0.25,
+        "tusks": 0
+      },
+      "skin": [
+        "#d2c6ba",
+        "#b9bcb8",
+        "#a2afb4",
+        "#8c9ca6"
+      ],
+      "hair": [
+        "#3a3028",
+        "#8a4a24",
+        "#b08850",
+        "#d0c4a8",
+        "#e2ddd0"
+      ],
+      "iris": [
+        "#7fa8c0",
+        "#9ab8c4",
+        "#5f7c90",
+        "#8a8a6c"
+      ],
+      "styles": {
+        "long": 4,
+        "braid": 5,
+        "swept": 2,
+        "bald": 1,
+        "wild": 2,
+        "ponytail": 2
+      },
+      "beards": {
+        "full": 4,
+        "long": 4,
+        "braided": 4,
+        "short": 1,
+        "none": 1
+      },
+      "beardedWomen": 0
+    },
+    "rakhnid": {
+      "label": "Rakhnid",
+      "form": "spider",
+      "years": [
+        12,
+        90
+      ],
+      "height": [
+        1.72,
+        1.8,
+        0.05
+      ],
+      "head": 0.94,
+      "legs": 0.84,
+      "arms": 1.16,
+      "hands": 1.12,
+      "width": 0.82,
+      "shoulders": 0.94,
+      "neck": 0.86,
+      "build": [
+        -0.45,
+        0.2
+      ],
+      "muscle": [
+        0.45,
+        0.15
+      ],
+      "stoop": 0.05,
+      "crouch": 0,
+      "face": {
+        "width": 0.34,
+        "jaw": 0.3,
+        "chin": 0.66,
+        "cheeks": 0.9,
+        "brow": 0.42,
+        "nose": 0.14,
+        "noseWidth": 0.2,
+        "eyes": 0.76,
+        "mouth": 0.4,
+        "lips": 0.24,
+        "ears": 0.1,
+        "earSpread": 0.05,
+        "tusks": 0
+      },
+      "skin": [
+        "#8a7f8c",
+        "#766a78",
+        "#6a5a5a",
+        "#5a5060",
+        "#4a4854"
+      ],
+      "hair": [
+        "#14121a",
+        "#2a2430",
+        "#5c5468",
+        "#b8b2c4"
+      ],
+      "iris": [
+        "#8a1f2a",
+        "#a8402a",
+        "#5a2a5a",
+        "#1c1418"
+      ],
+      "browShade": 0.6,
+      "styles": {
+        "long": 5,
+        "braid": 3,
+        "swept": 2,
+        "bun": 2,
+        "bald": 1
+      },
+      "beards": {
+        "none": 1
+      },
+      "beardedWomen": 0
+    },
+    "serpent": {
+      "label": "Serpent",
+      "form": "coil",
+      "years": [
+        15,
+        160
+      ],
+      "height": [
+        1.84,
+        1.8,
+        0.05
+      ],
+      "head": 0.96,
+      "legs": 0.96,
+      "arms": 1.06,
+      "hands": 1.04,
+      "width": 0.92,
+      "shoulders": 0.98,
+      "neck": 1.1,
+      "build": [
+        -0.2,
+        0.2
+      ],
+      "muscle": [
+        0.6,
+        0.15
+      ],
+      "stoop": 0,
+      "crouch": 0,
+      "face": {
+        "width": 0.44,
+        "jaw": 0.5,
+        "chin": 0.3,
+        "cheeks": 0.8,
+        "brow": 0.66,
+        "nose": 0.06,
+        "noseWidth": 0.4,
+        "eyes": 0.6,
+        "mouth": 0.8,
+        "lips": 0.08,
+        "ears": 0,
+        "earSpread": 0,
+        "tusks": 0
+      },
+      "skin": [
+        "#8a9a5a",
+        "#6a8a5c",
+        "#4f7a62",
+        "#3f6670",
+        "#7a6a3c"
+      ],
+      "hair": [
+        "#3f5a44",
+        "#5c5a34",
+        "#2c3a34"
+      ],
+      "iris": [
+        "#d8b838",
+        "#c8d048",
+        "#d8742c"
+      ],
+      "browShade": 1,
+      "styles": {
+        "bald": 1
+      },
+      "beards": {
+        "none": 1
+      },
+      "beardedWomen": 0
     }
   }
 }

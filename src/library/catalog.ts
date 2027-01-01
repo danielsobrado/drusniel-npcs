@@ -1,7 +1,8 @@
 import racesRaw from '../config/races.generated.json';
 import wardrobeRaw from '../config/wardrobe.generated.json';
+import type { BodyForm } from './forms';
 
-export type RaceId = 'human' | 'elf' | 'darkElf' | 'dwarf' | 'goblin' | 'orc';
+export type RaceId = 'human' | 'elf' | 'darkElf' | 'dwarf' | 'goblin' | 'orc' | 'gnome' | 'giant' | 'rakhnid' | 'serpent';
 export type CultureId = 'lumeshire' | 'zuraldi' | 'stonehold' | 'frostgard' | 'elenoria' | 'grukmar' | 'umbrakor' | 'contia' | 'wyrmreach';
 export type ClimateId = 'cold' | 'mild' | 'hot';
 export type WorkId = 'none' | 'hammer' | 'tend' | 'pray' | 'guard';
@@ -53,6 +54,8 @@ export interface FaceShape {
 
 export interface RaceRow {
   readonly label: string;
+  /** What is under the trunk. Left out, it is two legs. */
+  readonly form?: BodyForm;
   readonly browShade?: number;
   readonly years: readonly [number, number];
   readonly height: readonly [number, number, number];

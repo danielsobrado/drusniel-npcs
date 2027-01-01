@@ -27,8 +27,9 @@ interface Looks {
   readonly marks: readonly [number, number, number, number];
 }
 
+/** A weaver's bristles and a serpent's scales have the colour of their skin. */
 const ofPerson = ({ palette, cloth, skin, seed, body }: NpcDna): Looks => ({
-  colours: palette,
+  colours: body.form ? { ...palette, fur: palette.skin, scale: palette.skin } : palette,
   age: [skin.wrinkles, cloth.wear, cloth.dirt * body.height, seed],
   marks: [skin.freckles, skin.scars, NPC_PATTERNS.indexOf(cloth.pattern), cloth.patternSize]
 });

@@ -27,7 +27,7 @@ export const BALL = { z: 0.13, y: -0.1 };
 export const HEEL = { z: -0.07, y: -0.1 };
 
 /** Where the ankle is when the foot turns about its ball, heel up, or about its heel, toes up. */
-function rolled(pitch: number): { z: number; y: number } {
+export function rolled(pitch: number): { z: number; y: number } {
   const pivot = pitch > 0 ? BALL : HEEL;
   const [c, s] = [Math.cos(pitch), Math.sin(pitch)];
   // The ankle from the pivot, turned: heel up takes what is above the ball forward.

@@ -20,8 +20,9 @@ describe('somebody slain', () => {
       const bent = bendMesh(buildMesh(dna, level), joints, rig, motion.at({ clip: 'fall', phase: 1, time: 0 }));
       const heights = Float32Array.from({ length: bent.length / 3 }, (_, i) => bent[i * 3 + 1]!).sort(), at = (share: number): number => heights[Math.floor(share * (heights.length - 1))]!;
       expect(at(0), level).toBeGreaterThan(-0.12 * dna.body.height);
-      expect(Math.abs(at(0.04)), level).toBeLessThan(0.05 * dna.body.height);
-      expect(at(1), level).toBeLessThan(0.38 * dna.body.height);
+      expect(Math.abs(at(0.04)), level).toBeLessThan((dna.body.form ? 0.07 : 0.05) * dna.body.height);
+      // Who has an abdomen or a tail lies on their chest, and the knees of eight legs stay up.
+      expect(at(1), level).toBeLessThan((dna.body.form ? 0.45 : 0.38) * dna.body.height);
     }
   });
 

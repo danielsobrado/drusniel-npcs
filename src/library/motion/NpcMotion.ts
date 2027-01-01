@@ -13,13 +13,16 @@ import { bearingOf, strike } from './performance';
 import type { NpcDna } from '../NpcDna';
 import { fitGrip } from '../rig/grip';
 import { buildFrame, type Side } from '../rig/Frame';
-import { clamp, lerp, smooth } from '../vec';
+import { clamp, lerp, scale, smooth, sub, type Vec3 } from '../vec';
+import type { BodyForm } from '../forms';
 import { MOOD_BONES, type NpcMood } from '../body/faceField';
 import { ONCE } from './activities';
 import { CLIP_SECONDS, FIGHTING, NPC_CLIPS, stanceAt, type NpcClip } from './clips';
 import { RUN, WALK } from './gait';
 import { shareOf, type MoveState, type Mover } from './Mover';
 import type { Stance, Turn } from './Stance';
+import { STEP, inForm, tailWave } from './forms';
+import { jointOf } from '../rig/Frame';
 import { solve, type Bearing, type NpcPose } from './solve';
 
 const stays = (clip: NpcClip): clip is 'hurt' | 'fall' => ONCE.has(clip);
@@ -52,6 +55,8 @@ export class NpcMotion implements Mover<NpcClip> {
   public readonly runPace: number;
   private readonly frame;
   private readonly legLength: number;
+  private readonly form: BodyForm;
+  private readonly tail?: Vec3;
   private readonly hipX: number;
   private readonly berth: number;
   private readonly grips;
@@ -61,11 +66,14 @@ export class NpcMotion implements Mover<NpcClip> {
     const frame = this.frame = buildFrame(dna.body);
     const { energy, crouch } = dna.manner;
     this.legLength = frame.legLength;
+    this.form = dna.body.form ?? 'legs';
+    if (this.form === 'coil') this.tail = scale(sub(jointOf(frame, 'LeftLeg'), jointOf(frame, 'LeftUpLeg')), 1 / frame.legLength);
     this.hipX = frame.hipX / frame.legLength;
     const swiftness = Math.sqrt(frame.legLength / HUMAN_LEG) * energy * (1 - crouch * 0.4);
     this.pace = HUMAN_PACE * swiftness;
     this.runPace = HUMAN_RUN * swiftness;
-    if (dna.appearance?.revision===4) {
+    // Legs that are measured one by one are two; the others keep the plain gait.
+    if (dna.appearance?.revision===4 && !dna.body.form) {
       this.eyes=new EyeTiming(dna.appearance.identity!);
       this.eyeX=formOf(dna)!.globe[0]*frame.headHeight;
       this.locomotion=new LocomotionProfile(dna,frame.legLength);
@@ -82,7 +90,7 @@ export class NpcMotion implements Mover<NpcClip> {
   /** How long a step is against the natural one at a speed. */
   private stride(clip: 'walk' | 'run', speed: number): number {
     const natural = clip === 'walk' ? this.pace : this.runPace;
-    return clamp(Math.sqrt(speed / natural), 0.3, 1.18) * (1 - this.dna.manner.crouch * 0.35);
+    return clamp(Math.sqrt(speed / natural), 0.3, 1.18) * (1 - this.dna.manner.crouch * 0.35) * STEP[this.form];
   }
 
   /** Rounds of a walk or a run a second at a speed: just so many that a foot on the ground stays where it is. */
@@ -141,10 +149,11 @@ export class NpcMotion implements Mover<NpcClip> {
       jaw: aperture ?? Math.max(byMoods(moods, 'jaw'), speaking === false ? 0 : speaking ? Math.max(0, Math.sin(time * 17) * 0.6 + Math.sin(time * 11.3) * 0.5) : stance.jaw ?? 0)
     };
     const supported = ground && clip !== 'fall' ? grounded(looking,this.frame,clip,p,ground,this.locomotion?(gait?.stance??1):undefined) : looking;
+    const tail = this.tail && { root: this.tail, wave: tailWave(this.once.has(clip) ? 0 : p, going) };
     const live = this.bearing([-rise*0.38*attention,turn*0.3*attention,0],time+seed*97,Math.max(byMoods(moods,'lids'),clip === 'fall' ? smooth(0.4,0.7,p) : 0),focusDistance);
-    const bearing = periodic && this.locomotion ? {...live,eyes:[0,0,0] as Turn,lids:clip === 'fall' ? live.lids : 0} : live;
+    const bearing: Bearing = periodic && this.locomotion ? {...live,eyes:[0,0,0] as Turn,lids:clip === 'fall' ? live.lids : 0} : live;
     const arc = portrait ? WIDEST : undefined;
-    let pose = solve(supported,bearing,arc);
+    let pose = solve(inForm(supported,this.form),{...bearing,tail},arc);
     if (working && this.dna.wear.right === (clip==='dig' ? 'fork' : 'axe')) {
       const {soil,penetration,stumpShare} = activity.contact;
       const y = workingPoint(this.frame,this.dna.body.hands,clip,pose)[1];
@@ -152,7 +161,7 @@ export class NpcMotion implements Mover<NpcClip> {
       const weight = smooth(0.25,0.5,p)*smooth(0.85,0.5,p);
       const clearance = clip==='dig' ? penetration*2 : 0;
       const lift = Math.max(target+clearance*(1-weight)-y,(target-y)*weight)/this.frame.armLength;
-      if (lift) pose = solve({...supported,arms:{...supported.arms,Right:{...supported.arms.Right,lift}}},bearing,arc);
+      if (lift) pose = solve(inForm({...supported,arms:{...supported.arms,Right:{...supported.arms.Right,lift}}},this.form),{...bearing,tail},arc);
     }
     return portrait ? { ...pose, jawSlide: SLIDE * (supported.jaw ?? 0) * this.frame.headHeight } : pose;
   }
@@ -165,7 +174,7 @@ export class NpcMotion implements Mover<NpcClip> {
   private bearing(look: Turn, time: number, lids: number, distance:number): Bearing {
     const { stoop, crouch } = this.dna.manner;
     const focus = this.locomotion ? Math.atan2(this.eyeX,clamp(Number.isFinite(distance)?distance:eyes.fixation,0.55,20)) : 0;
-    return { socketY:this.locomotion ? -.06*this.frame.torso/this.legLength : 0, focus, realistic:!!this.locomotion, grips:this.grips, stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: clamp(Math.max(this.eyes?.closure(time-97*this.dna.seed)??blink(time), lids)) };
+    return { form:this.dna.body.form, socketY:this.locomotion ? -.06*this.frame.torso/this.legLength : 0, focus, realistic:!!this.locomotion, grips:this.grips, stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: clamp(Math.max(this.eyes?.closure(time-97*this.dna.seed)??blink(time), lids)) };
   }
 
   /** Eyes are never still: they jump to another point now and then. */

@@ -46,7 +46,7 @@ cultures:
     note: The mountain and its holds
     climate: cold
     ground: cobble
-    races: { dwarf: 82, human: 14, goblin: 1, orc: 1 }
+    races: { dwarf: 78, human: 13, goblin: 1, orc: 1, gnome: 7 }
     dyes: ['#5a2c2c', '#34405a', '#6a5040', '#4c5560', '#74706a', '#4a4234']
     trims: ['#b89040', '#8a8478', '#b87a30']
     patterns: { plain: 4, diamond: 4, stripe: 1 }
@@ -55,7 +55,7 @@ cultures:
     note: Longhalls on the ice
     climate: cold
     ground: snow
-    races: { human: 95, dwarf: 3, orc: 2 }
+    races: { human: 84, dwarf: 3, orc: 2, giant: 11 }
     dyes: ['#4a5a68', '#5c4c40', '#54584c', '#4c3f4e', '#34485e', '#6a5040']
     trims: ['#a08a6a', '#c0a868', '#7a6a54']
     patterns: { plain: 4, check: 4, stripe: 2 }
@@ -82,7 +82,7 @@ cultures:
     note: Cities below the mountain
     climate: mild
     ground: dark
-    races: { darkElf: 86, goblin: 7, dwarf: 4, human: 3 }
+    races: { darkElf: 80, goblin: 7, dwarf: 4, human: 3, rakhnid: 6 }
     dyes: ['#1f3f7a', '#24344f', '#1b2230', '#2b3a63', '#232038', '#28424f']
     harmony: close
     trims: ['#a9b0ba', '#8e97a3', '#9fb4d8']
@@ -101,7 +101,7 @@ cultures:
     note: A coast of watches and wrecks
     climate: cold
     ground: dirt
-    races: { human: 70, orc: 16, goblin: 10, dwarf: 4 }
+    races: { human: 64, orc: 15, goblin: 9, dwarf: 4, serpent: 8 }
     dyes: ['#4a5258', '#5a5048', '#3c5566', '#6a5c48', '#54566a', '#5c5040']
     trims: ['#8a7a5c', '#8a6a3a', '#8a8a94']
     patterns: { plain: 5, check: 1, stripe: 2 }
@@ -303,3 +303,14 @@ professions:
   waystation-quartermaster: { label: Quartermaster, culture: wyrmreach, wealth: 0.55, work: tend, wear: { top: vest, legs: trousers, feet: boots, waist: pouches, head: cap, left: book } }
   threshold-surveyor: { label: Ruin surveyor, culture: wyrmreach, wealth: 0.6, work: tend, wear: { top: tunic, legs: trousers, feet: boots, waist: pouches, back: backpack, head: wideHat, right: staff } }
   breakwater-rigger: { label: Cargo rigger, culture: wyrmreach, wealth: 0.3, muscle: 0.8, work: hammer, wear: { top: shirt, legs: trousers, feet: { boots: 1, bare: 1 }, waist: sash, hands: { gloves: 1, bare: 1 }, head: headscarf } }
+
+  # Who keeps a realm's capital, and trades that only some of its people have
+  paladin: { label: Paladin, culture: lumeshire, wealth: 0.85, work: guard, muscle: 0.8, metal: '#c9ccd2', dyes: ['#e6dcc4', '#8a2f34'], trims: ['#c8a040'], wear: { top: plate, legs: trousers, feet: boots, waist: belt, over: none, back: cape, head: { helmet: 1, circlet: 1 }, right: hammer, left: shield, hands: gloves } }
+  gnome-tinker: { label: Tinker, culture: stonehold, race: gnome, wealth: 0.55, work: hammer, dyes: ['#7a5a2c', '#3f6670', '#6a4a5a'], trims: ['#c0a050'], wear: { top: vest, legs: trousers, feet: boots, waist: pouches, back: backpack, head: { minerHelmet: 2, cap: 1, none: 2 }, hands: { gloves: 1, bare: 1 }, right: hammer } }
+  rift-patrol: { label: Rift patrol, culture: umbrakor, race: darkElf, wealth: 0.5, work: guard, muscle: 0.6, wear: { top: padded, legs: trousers, feet: boots, waist: pouches, back: quiver, hands: bracers, head: hood, right: knife } }
+  shadowblade: { label: Shadowblade, culture: umbrakor, race: darkElf, wealth: 0.6, work: guard, muscle: 0.6, dyes: ['#26222e', '#1f1b26'], trims: ['#4a4658'], wear: { top: padded, legs: trousers, feet: boots, waist: belt, back: cape, hands: gloves, head: hood, right: knife } }
+  venemora-priestess: { label: Priestess of Venemora, culture: umbrakor, race: darkElf, sex: 1, wealth: 0.9, work: pray, dyes: ['#202034', '#2c2444'], trims: ['#a8c8f0', '#8fa6d8'], wear: { top: robe, feet: shoes, waist: sash, back: cape, head: circlet, right: staff } }
+  census-scribe: { label: Census scribe, culture: umbrakor, race: darkElf, wealth: 0.6, work: tend, dyes: ['#4a4656', '#3c4450'], trims: ['#8a86a0'], wear: { top: robe, feet: shoes, waist: pouches, head: none, left: book } }
+  silk-broker: { label: Silk broker, culture: umbrakor, race: rakhnid, wealth: 0.75, work: tend, dyes: ['#4a3a64', '#5c3a58'], trims: ['#a89ac8'], wear: { top: { tunic: 2, vest: 1 }, waist: pouches, over: { shawl: 1, none: 1 }, head: { circlet: 1, none: 2 }, left: basket } }
+  mule-hand: { label: Mule hand, culture: umbrakor, wealth: 0.25, muscle: 0.7, dyes: ['#3c3638', '#343a3c'], wear: { top: shirt, legs: trousers, feet: boots, waist: belt, back: sack, head: { headscarf: 1, none: 2 } } }
+  frost-scout: { label: Frost scout, culture: frostgard, wealth: 0.45, work: guard, muscle: 0.6, dyes: ['#8a949c', '#6f7c88'], trims: ['#a8b0b4', '#7c868e'], wear: { top: padded, legs: trousers, feet: boots, waist: belt, back: cape, over: mantle, hands: gloves, head: hood, right: spear } }

@@ -103,10 +103,11 @@ export function buildTop(figure: Figure): { cover: Cover; bareArm: number } {
   let bareArm = reach.to;
   if (top.under) {
     const under = new Cover(figure, top.under.cut, belted);
+    const longer = top.under.cut.hem > top.cut.hem && !figure.dna.body.form;
     const sleeve = rolls(top.under.sleeve);
     drawCover(figure, under, under.y(0.56));
     // The skirt of what is under shows only where it is the longer one.
-    if (top.under.cut.hem > top.cut.hem) drawCover(figure, new Cover(figure, { ...top.under.cut, top: -0.06, drop: 0 }, false));
+    if (longer) drawCover(figure, new Cover(figure, { ...top.under.cut, top: -0.06, drop: 0 }, false));
     sleeves(figure, sleeve, top.sleeve.zone === sleeve.zone ? 0.02 : top.sleeve.to - 0.1);
     bareArm = sleeve.to;
   }
