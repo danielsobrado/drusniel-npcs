@@ -4,7 +4,7 @@
 
 Faces of several peoples from close by.
 
-Version 0.1, commit cd8af1a45, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 460ed8c8a, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 
