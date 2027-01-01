@@ -36,6 +36,7 @@
     "./worker": "./package-dist/worker.js"
   },
   "scripts": {
+    "screenshots": "node scripts/screenshots.mjs",
     "generate:config": "node scripts/generate-config.mjs",
     "check:config": "node scripts/generate-config.mjs --check",
     "check:uv": "npm run build:lib --silent && node scripts/check-uv.mjs",

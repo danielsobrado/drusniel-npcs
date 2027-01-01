@@ -1,0 +1,10 @@
+{
+  "plaza": { "shows": "A crowd on a plaza", "shot": {"subjects": [{"set": {"mode": "plaza"}}], "views": ["wide"]} },
+  "plaza-street": { "shows": "The crowd at eye height", "shot": {"subjects": [{"set": {"mode": "plaza", "time": "sunset"}}], "views": ["street"]} },
+  "peoples": { "shows": "One of every people", "shot": {"subjects": [{"preset": "smith"}, {"preset": "grove-warden"}, {"preset": "depth-warden"}, {"preset": "deep-warden"}, {"preset": "peat-cutter"}, {"preset": "clan-warchief"}, {"preset": "gnome-tinker"}, {"set": {"race": "giant"}}, {"set": {"race": "rakhnid"}}, {"set": {"race": "serpent"}}], "views": ["threeQuarter"], "columns": 5} },
+  "faces": { "shows": "Faces of several peoples from close by", "shot": {"subjects": [{"preset": "innkeeper"}, {"preset": "seed-keeper"}, {"preset": "venemora-acolyte"}, {"preset": "vault-councillor"}, {"preset": "salvage-ironsmith"}, {"preset": "elder"}], "views": ["face"], "columns": 3} },
+  "townspeople": { "shows": "Trades of a Lumeshire town", "shot": {"subjects": [{"preset": "imperial-magistrate"}, {"preset": "lumina-cleric"}, {"preset": "chartered-burgher"}, {"preset": "border-pikeman"}, {"preset": "guild-baker"}, {"preset": "farmer"}], "views": ["front"], "columns": 6} },
+  "bandits": { "shows": "An outlaw band", "shot": {"subjects": [{"preset": "bandit-chief"}, {"preset": "bandit-bruiser"}, {"preset": "bandit-cutthroat"}, {"preset": "bandit-archer"}, {"preset": "bandit-lookout"}], "views": ["threeQuarter"], "columns": 5} },
+  "at-work": { "shows": "People at their work", "shot": {"subjects": [{"preset": "smith", "set": {"clip": "hammer"}}, {"preset": "farmer", "set": {"clip": "harvest"}}, {"preset": "miner", "set": {"clip": "dig"}}, {"preset": "guard", "set": {"clip": "strike"}}], "views": ["side"], "columns": 4} },
+  "creatures": { "shows": "Animals and monsters", "shot": {"subjects": [{"creature": "dog"}, {"creature": "sheep"}, {"creature": "ox"}, {"creature": "horse"}, {"creature": "wolf"}, {"creature": "boar"}, {"creature": "stag"}, {"creature": "bear"}, {"creature": "warg"}, {"creature": "drake"}, {"creature": "wyvern"}], "views": ["side"], "columns": 4} }
+}
