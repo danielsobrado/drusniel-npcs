@@ -65,14 +65,15 @@ export function finishMesh(draft: MeshDraft, { maps }: Rig, level: NpcLevel): Np
 export function buildNpcMesh(dna: NpcDna, level: NpcLevel = 'near'): NpcMesh {
   const figure = new Figure(dna, level);
   buildHead(figure);
-  figure.draft.role = 'hair';
-  buildHair(figure, HAIR_UNDER[dna.wear.head]);
   figure.draft.role = 'garment';
   const { cover, bareArm } = buildTop(figure);
+  figure.cover = cover;
   if (dna.body.form) buildLowerBody(figure);
   else buildLegs(figure, cover.cut.hem);
   buildArms(figure, bareArm);
   buildOuter(figure, cover);
+  figure.draft.role = 'hair';
+  buildHair(figure, HAIR_UNDER[dna.wear.head]);
   figure.draft.role = HAIR_UNDER[dna.wear.head] === 'covered' ? 'hood' : 'headwear';
   buildHeadwear(figure);
   figure.draft.role = 'tool';

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, sign, sin, smoothstep, step, texture, textureLoad, uv, varying, vec2, vec3 } from 'three/tsl';
+import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionViewDirection, sign, sin, smoothstep, step, texture, textureLoad, uv, varying, vec2, vec3 } from 'three/tsl';
 import { skin as complexion } from '../../config/portrait.generated.json';
 import type { Tiles } from './materialTiles';
 import { tile } from '../../config/materials.generated.json';
@@ -161,15 +161,19 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const lidShade = fleshMask.mul(detail.z);
   const grey = kindOf(SURFACE.hair).mul(detail.y).mul(detail.w.add(0.5));
   const rim = smoothstep(0.7, 1, detail.z);
+  // Subtle refraction parallax depth and internal iris caustic crescent behind the cornea.
+  const viewGrazing = float(1).sub(dot(normalView, positionViewDirection).clamp(0, 1));
+  const irisRadius = clamp(detail.z.sub(viewGrazing.mul(0.11)), 0, 1);
+  const caustic = viewGrazing.mul(smoothstep(0.2, 0.85, irisRadius)).mul(0.14);
   const fibres = sin(detail.y.mul(2*Math.PI*art.face.irisRays).add(middle.g.mul(3))).mul(0.24).mul(seen(0.001));
-  let iris = kindOf(SURFACE.iris).mul(fibres.add(0.25).sub(rim.mul(0.72)));
+  let iris = kindOf(SURFACE.iris).mul(fibres.add(0.25).add(caustic).sub(rim.mul(0.72)));
   if (live) {
     const ray=(n:number,k:number)=>{
-      const a=detail.y.sub(.5).mul(2*Math.PI*n).add(detail.z.mul(k));
+      const a=detail.y.sub(.5).mul(2*Math.PI*n).add(irisRadius.mul(k));
       return a.sin().mul(float(1).sub(smoothstep(.35,.50,a.fwidth().div(2*Math.PI))));
     };
     const rays=ray(71,8).mul(.55).add(ray(113,-14).mul(.3)).add(ray(157,9).mul(.15));
-    iris=kindOf(SURFACE.iris).mul(rays.mul(.16).add(1).mul(float(1).sub(smoothstep(.82,1,detail.z).mul(.36))).sub(1));
+    iris=kindOf(SURFACE.iris).mul(rays.mul(.16).add(1).add(caustic).mul(float(1).sub(smoothstep(.82,1,irisRadius).mul(.36))).sub(1));
   }
   const border = sin(at.x.mul(2*Math.PI).div(max(0.01, detail.w.mul(0.2))));
   const accent = kindOf(SURFACE.cloth).mul(edge).mul(border).mul(0.21).mul(seen(0.026));
@@ -241,14 +245,17 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const skinCoat = skin.mul(skinOil.mul(0.18).add(0.05).add(wetness.mul(0.25))).add(tearWet.mul(0.35));
   const clearcoat = clamp(max(skinCoat, eye.mul(0.65)), 0, 1);
   const clearcoatRoughness = clamp(mix(mix(0.28, 0.12, max(wetness, tearWet)), 0.06, eye), 0.04, 0.5);
+  // Attenuate hair anisotropy where UVs pinch near scalp crown poles to prevent speckled glints.
+  const hairAniso = hair.mul(tile.hairAnisotropy).mul(seen(0.012)).mul(smoothstep(0.05, 0.25, detail.z).mul(0.75).add(0.25));
+  const blinkShade = activity ? eye.mul(activity.w).mul(0.35) : float(0);
   return {
-    flow: vec2(0,hair.mul(tile.hairAnisotropy)),
+    flow: vec2(0, hairAniso),
     color: dye,
     roughness: finish,
     height: maps ? relief.add(pores.a.sub(1).mul(tile.relief/tile.cavity).mul(fleshMask)) : relief,
     poreNormal,
     poreMask: fleshMask,
-    occlusion: (maps ? mix(1,pores.a,fleshMask) as Any : float(1)).sub(portrait.mul(detail.z).mul(0.12)).sub(folds.mul(0.08)),
+    occlusion: clamp((maps ? mix(1,pores.a,fleshMask) as Any : float(1)).sub(portrait.mul(detail.z).mul(0.12)).sub(folds.mul(0.08)).sub(blinkShade), 0.15, 1),
     metalness: metal.mul(0.86).mul(float(1).sub(splash)).mul(float(1).sub(tarnish)),
     emissive: own.rgb.mul(is('glow')).mul(2.6),
     nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25)).add(fur.mul(0.9)),

@@ -5,6 +5,7 @@ import { panelOf } from './envelope';
 import { panelFinish } from './panelFinish';
 import art from '../../config/appearance.generated.json';
 import { foldField } from './tailoring';
+import { readGridPoint, settleSkirtGrid, skirtPin } from './drape';
 import { melt, shareBones, sleeveNear, type Near } from './armhole';
 import { along, cross, dot, mix3, normalize, sub, lerp, smooth, type Vec3 } from '../vec';
 
@@ -199,9 +200,43 @@ export function drawCover(figure: Figure, cover: Cover, from?: number): void {
   const rows = figure.count(Math.max(10, (tall / figure.frame.height) * 78), 5);
   const turned = figure.near ? FOLD.length : 0;
   const last = rows + turned * 2;
+  const cols = figure.count(cut.ridges ? 56 : 48, 10);
   const wide = figure.frame.wide;
-  figure.draft.grid({ zone: cut.zone, cols: figure.count(cut.ridges ? 56 : 48, 10), rows: last, closed: true }, (u, v) => {
+  const relax = !from && !figure.far && cut.hem > 0.25 && cut.folds > 0 && !cut.mail && !cut.ridges;
+  const stride = cols + 1;
+  const relaxed = relax ? new Float32Array((last + 1) * stride * 3) : undefined;
+  if (relaxed) {
+    const pin = new Float32Array(last + 1);
+    const axisZ = new Float32Array(last + 1);
+    const minRadius = new Float32Array((last + 1) * stride);
+    const style = figure.dna.appearance;
+    for (let row = 0; row <= last; row += 1) {
+      const inside = row < turned ? FOLD[row] : row > last - turned ? FOLD[last - row] : undefined;
+      const t = 1 - (1 - Math.min(1, Math.max(0, (row - turned) / rows))) ** 1.4;
+      const yMid = lerp(bottom, cover.collar(0), t);
+      const share = figure.torso.share(yMid);
+      pin[row] = inside ? 1 : skirtPin(share);
+      const cz = figure.torso.ring(Math.max(share, 0.02), 0).c[2];
+      axisZ[row] = cz;
+      for (let col = 0; col <= cols; col += 1) {
+        const angle = (col / cols) * Math.PI * 2;
+        const shift = style && cut.hem > 0 ? art.cloth.hemBias * wide *
+          (style.bias * Math.sin(angle) + 0.5 * Math.cos(angle) + 0.7 * Math.sin(angle) ** 4) : 0;
+        const y = lerp(bottom + shift, cover.collar(angle), t);
+        const p = cover.at(y, angle, (inside?.[0] ?? 0) * wide);
+        const idx = row * stride + col;
+        relaxed[idx * 3] = p[0];
+        relaxed[idx * 3 + 1] = p[1];
+        relaxed[idx * 3 + 2] = p[2];
+        // Never allow relaxation to pull the skirt inside its initial clearance envelope.
+        minRadius[idx] = Math.hypot(p[0], p[2] - cz) * 0.96;
+      }
+    }
+    settleSkirtGrid({ cols, rows: last, pin, minRadius, axisZ, pos: relaxed });
+  }
+  figure.draft.grid({ zone: cut.zone, cols, rows: last, closed: true }, (u, v) => {
     const row = Math.round(v * last);
+    const col = Math.round(u * cols);
     const angle = u * Math.PI * 2;
     const inside = row < turned ? FOLD[row] : row > last - turned ? FOLD[last - row] : undefined;
     // Rows gather at the shoulders, where the body turns most.
@@ -212,8 +247,9 @@ export function drawCover(figure: Figure, cover: Cover, from?: number): void {
     const y = lerp(bottom + shift, cover.collar(angle), t);
     const rim = Math.min(row - turned, last - turned - row) < (figure.near ? 2 : 1);
     const seam = cut.open === true && Math.abs(Math.sin(angle / 2)) < 0.05;
+    const p = relaxed ? readGridPoint(relaxed, stride, row, col) : cover.at(y, angle, (inside?.[0] ?? 0) * wide);
     return {
-      p: cover.at(y, angle, (inside?.[0] ?? 0) * wide), w: cover.weights(y, angle),
+      p, w: cover.weights(y, angle),
       shade: cover.shade(y, angle) * (inside?.[1] ?? 1), flush: cut.mail ?? 0, edge: rim || seam ? 1 : 0
     };
   });

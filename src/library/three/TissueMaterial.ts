@@ -1,5 +1,6 @@
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
-import { attribute, diffuseColor, mix, normalView, positionViewDirection, smoothstep, step, varying, vec3 } from 'three/tsl';
+import { abs, attribute, diffuseColor, floor, mix, normalView, normalize, positionViewDirection, pow, smoothstep, step, varying, vec3 } from 'three/tsl';
+import { ZONE } from '../body/MeshDraft';
 
 /** The light colour supplied by Three already includes the light's shadow visibility. */
 export class TissueMaterial extends MeshPhysicalNodeMaterial {
@@ -16,6 +17,9 @@ export class TissueMaterial extends MeshPhysicalNodeMaterial {
         if (source.shadowNode) this.userData.skinLightUnavailable = false;
       }
       const mask = varying(attribute('npcTissue', 'vec4'));
+      const traits = varying(attribute('traits', 'vec4'));
+      const zone = floor(traits.x.add(0.5));
+      const hairMask = step(abs(zone.sub(ZONE.hair)), 0.5);
       const skinMask = step(0.01, mask.x);
       const lightDir = input.lightDirection as typeof normalView;
       const lightColor = input.lightColor as typeof normalView;
@@ -32,6 +36,15 @@ export class TissueMaterial extends MeshPhysicalNodeMaterial {
       const rim = normalView.dot(positionViewDirection).saturate().oneMinus();
       const transmit = scattered.mul(mask.x).mul(0.095).mul(back.mul(back)).mul(rim.mul(rim));
       (input.reflectedLight.directDiffuse as any).addAssign(terminator.add(transmit));
+
+      // Marschner-inspired secondary transmitted hair lobe (TRT) tinted by hair pigment.
+      const halfVec = normalize(lightDir.add(positionViewDirection));
+      const shiftedN = normalize(normalView.add(vec3(0, -0.14, 0)));
+      const ndoth = shiftedN.dot(halfVec).saturate();
+      const hairLobe = pow(ndoth, 18).mul(ndotl.max(0).add(0.18).saturate());
+      const hairTint = diffuseColor.rgb.mul(diffuseColor.rgb.mul(0.85).add(0.25));
+      const hairScatter = hairTint.mul(lightColor).mul(hairMask).mul(hairLobe).mul(0.24);
+      (input.reflectedLight.directSpecular as any).addAssign(hairScatter);
     };
     return model;
   }

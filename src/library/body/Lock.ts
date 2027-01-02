@@ -42,10 +42,21 @@ export function keepOff(figure: Figure, p: Vec3, lift: number): Vec3 {
   // It lies before the chest or behind the back, whichever is nearer.
   const deep = Math.sqrt(Math.max(0, 1 - x * x)) * (z > -0.15 ? body.front : -(body.back ?? body.front));
   let next: Vec3 = Math.hypot(x, z) < 1 && share > 0.1 ? [p[0], p[1], body.c[2] + deep] : p;
+  if (figure.cover && share > 0.05 && share <= 1.05) {
+    const garment = figure.cover.near(next);
+    if (garment.d < lift) next = along(next, garment.n, lift - garment.d);
+  }
+  const { wear } = figure.dna;
+  const shoulderPad =
+    wear.top === 'plate' || wear.over === 'mantle' || wear.over === 'shawl'
+      ? 0.028 * frame.wide
+      : wear.back === 'cape'
+        ? 0.014 * frame.wide
+        : 0;
   for (const side of ['Left', 'Right']) {
     const shoulder = jointOf(frame, `${side}Arm`);
     const away = sub(next, shoulder);
-    const reach = 0.066 * frame.wide + lift;
+    const reach = 0.066 * frame.wide + shoulderPad + lift;
     if (length(away) >= reach) continue;
     // Hair parts at a shoulder: it falls before it or behind, never off its end.
     const over = Math.max(away[1], 0);

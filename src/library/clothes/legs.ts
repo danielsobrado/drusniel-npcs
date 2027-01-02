@@ -53,8 +53,8 @@ export function buildLegs(figure: Figure, skirt: number): void {
   const top = booted ? 0.6 : wrapped ? 0.52 : 1;
   const cloth = wear.legs === 'trousers';
   const loose = 0.013 + figure.dna.body.build * 0.003;
-  // Under a long skirt only the shins are ever seen, and only in a stride.
-  const from = skirt > 0.8 ? 0.42 : 0;
+  // Strip occluded pelvis & upper-thigh geometry under mid/long skirts while keeping a generous overlap margin.
+  const from = skirt > 0.8 ? 0.42 : skirt > 0.42 ? Math.min(0.32, skirt - 0.18) : 0;
   if (from === 0) {
     tube(draft, { zone: cloth ? 'second' : 'linen', cols: figure.count(26, 8), rows: figure.count(8, 3), facing: [0, 0, 1], caps: ['round', 'open'] }, (v) => {
       const share = lerp(-0.1, 0.24, v);

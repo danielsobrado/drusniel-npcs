@@ -5,7 +5,7 @@ import { portraitOf, thinTusks } from '../face/portrait';
 import { HAIR_UNDER } from '../clothes/headwear';
 import { lerp, mix3, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
-import { beardMask } from './hairline';
+import { beardMask, scalpMask } from './hairline';
 import type { Role, Zone, Weights } from './MeshDraft';
 import { netCharts } from './netCharts';
 
@@ -23,6 +23,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
   const baseY = torso.y(0.96) - (realistic ? 0.003 : 0);
   const radius = 0.084 * frame.wide * dna.body.neck;
   const stubble = dna.hair.beard === 'stubble' ? 0.52 : 0;
+  const fullBeard = dna.hair.beard !== 'none' && dna.hair.beard !== 'stubble' ? 0.16 : 0;
+  const scalpAo = dna.hair.style !== 'bald' ? 0.2 : 0;
   rest.parts.forEach(({ part, net, jaw }, piece) => {
     const [role, zone] = MATERIAL[part];
     const soft = part === 'skin' || part === 'lining';
@@ -84,7 +86,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         // Only the chin darkens the throat: further down it is as bright as the chest it runs into.
         const featureShade = Math.min(0.68, upperLash + lowerLash + crease + innerSocket + alar + upperLip * 0.14 + underLip);
         const shade = lerp(head.shade(local),0.95,smooth(-0.48,-0.66,y)) * (1 - featureShade);
-        return { p,w,shade: shade*(1-orbit*surface.shadow)*(1-stubble*beardMask(local)),flush: Math.min(1, Math.max(lip, head.flush(local)*0.7 + warmth + cheekWarmth + noseWarmth)),edge: scar(local) };
+        const hairShadow = (1 - scalpAo * scalpMask(local, 0)) * (1 - (stubble + fullBeard) * beardMask(local));
+        return { p,w,shade: shade*(1-orbit*surface.shadow)*hairShadow,flush: Math.min(1, Math.max(lip, head.flush(local)*0.7 + warmth + cheekWarmth + noseWarmth)),edge: scar(local) };
       }
       if (part === 'iris' && !blind) {
         const centre = rest.form.globe;

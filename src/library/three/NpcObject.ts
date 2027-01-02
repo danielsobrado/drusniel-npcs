@@ -103,12 +103,13 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
       const smile = weights.get('smile') ?? 0;
       const surprised = weights.get('surprised') ?? 0;
       const sad = weights.get('sad') ?? 0;
-      // Regional tension: [brow/forehead, eye/crow's-feet, cheek/nasolabial].
+      // Regional tension: [brow/forehead, eye/crow's-feet, cheek/nasolabial], plus lid closure for sclera AO.
       this.mesh.userData.npcTension = [
         Math.max(angry, pained, surprised * 0.7),
         Math.max(smile * 0.85, pained, angry * 0.4),
         Math.max(smile, pained * 0.6, sad * 0.4)
       ] as const;
+      this.mesh.userData.npcBlink = this.motion.closure(time, portrait ? undefined : weights);
     }
     if (!this.motion.locomotion) this.face.apply(changed,this.motion.closure(time,portrait ? undefined : this.face.weights),this.act.clip,phase);
     return cue ? OPENING[cue.shape] : voice?.open;

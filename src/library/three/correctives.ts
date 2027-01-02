@@ -6,7 +6,23 @@ import type { NpcDna } from '../NpcDna';
 import { boneIndex } from '../rig/bones';
 import { clamp, dot, length, normalize, scale, sub, type Vec3 } from '../vec';
 
-export type Corrective = 'air' | 'abdomen' | 'leftArm' | 'rightArm' | 'leftCalf' | 'rightCalf' | 'pupil';
+export type Corrective =
+  | 'air'
+  | 'abdomen'
+  | 'leftArm'
+  | 'rightArm'
+  | 'leftCalf'
+  | 'rightCalf'
+  | 'leftElbow'
+  | 'rightElbow'
+  | 'leftKnee'
+  | 'rightKnee'
+  | 'leftShoulder'
+  | 'rightShoulder'
+  | 'leftHip'
+  | 'rightHip'
+  | 'pupil';
+
 export function correctives(dna: NpcDna, mesh: NpcMesh): Map<Corrective, FaceShift> {
   const { frame, head } = resolveHeadLandmarks(dna);
   const shifts = new Map<Corrective, { ids: number[]; offsets: number[] }>();
@@ -18,12 +34,22 @@ export function correctives(dna: NpcDna, mesh: NpcMesh): Map<Corrective, FaceShi
     data.offsets.push(...v);
   }
   const joint = (id: string) => frame.joints[boneIndex(id)]!;
+  const addJointPreserve = (key: Corrective, id: number, p: Vec3, center: Vec3, radius: number, amount: number, bias: Vec3) => {
+    const d = sub(p, center);
+    const dist = length(d);
+    if (dist <= 1e-5 || dist >= radius) return;
+    const falloff = Math.sin(Math.PI * (1 - dist / radius)) ** 2;
+    const dir = normalize([d[0] + bias[0] * radius, d[1] + bias[1] * radius, d[2] + bias[2] * radius]);
+    push(key, id, scale(dir, amount * falloff));
+  };
   for (const { role, start, count } of mesh.charts) {
     if (role !== 'body' && role !== 'garment' && role !== 'eye') continue;
     for (let i = start; i < start + count; i++) {
       const j = 3 * i;
       const p: Vec3 = [mesh.position[j]!, mesh.position[j + 1]!, mesh.position[j + 2]!];
       const side = p[0] > 0 ? 'Left' : 'Right';
+      const prefix = side === 'Left' ? 'left' : 'right';
+      const sgn = side === 'Left' ? 1 : -1;
       if (role === 'eye') {
         const d = sub(p, joint(side + 'Eye'));
         const angle = Math.atan2(Math.hypot(d[0], d[1]), d[2]);
@@ -46,6 +72,12 @@ export function correctives(dna: NpcDna, mesh: NpcMesh): Map<Corrective, FaceShi
         push('air', i, scale(radial, 0.003 * end * Math.sin(Math.PI * clamp((y - 0.36) / 0.6)) ** 2));
         push('abdomen', i, scale(radial, 0.0015 * end * Math.sin(Math.PI * clamp((y - 0.1) / 0.52)) ** 2));
       }
+      // Volume-preserving PSD correctives around high-flexion joints (shoulder, elbow, hip, knee).
+      addJointPreserve(`${prefix}Shoulder` as Corrective, i, p, joint(side + 'Arm'), 0.085 * frame.wide, 0.0045 * frame.wide, [sgn * 0.35, 0.45, 0]);
+      addJointPreserve(`${prefix}Elbow` as Corrective, i, p, joint(side + 'ForeArm'), 0.065 * frame.wide, 0.0038 * frame.wide, [0, 0, -0.55]);
+      addJointPreserve(`${prefix}Hip` as Corrective, i, p, joint(side + 'UpLeg'), 0.095 * frame.wide, 0.0048 * frame.wide, [sgn * 0.2, 0.15, -0.35]);
+      addJointPreserve(`${prefix}Knee` as Corrective, i, p, joint(side + 'Leg'), 0.075 * frame.wide, 0.0042 * frame.wide, [0, 0, 0.55]);
+
       const arm = y > 0;
       const from = joint(side + (arm ? 'Arm' : 'Leg'));
       const axis = sub(joint(side + (arm ? 'ForeArm' : 'Foot')), from);

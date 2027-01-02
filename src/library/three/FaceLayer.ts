@@ -27,8 +27,13 @@ export class FaceLayer {
     this.rightBlink=right;
     for(const side of ['Left','Right']) {
       const prefix=side==='Left'?'left':'right';
-      this.drives.set(prefix+'Arm',smooth(20,105,bend(side+'ForeArm')));
+      const elbow = bend(side + 'ForeArm');
+      this.drives.set(prefix+'Arm',smooth(20,105,elbow));
       this.drives.set(prefix+'Calf',smooth(0,35,bend(side+'Foot')));
+      this.drives.set(prefix+'Elbow',smooth(35,115,elbow));
+      this.drives.set(prefix+'Shoulder',smooth(25,105,bend(side+'Arm')));
+      this.drives.set(prefix+'Hip',smooth(25,95,bend(side+'UpLeg')));
+      this.drives.set(prefix+'Knee',smooth(30,110,bend(side+'Leg')));
     }
   }
   private lidVertices?: Set<number>;

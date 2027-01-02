@@ -1,3 +1,4 @@
+import type { Cover } from '../clothes/Cover';
 import type { Vec3 } from '../vec';
 import type { NpcDna } from '../NpcDna';
 import { seedStream, type RandomStream } from '../random';
@@ -16,6 +17,7 @@ export class Figure {
   public readonly torso: Torso;
   public readonly head: HeadShape;
   public finishGroom?:()=>void;
+  public cover?: Cover;
   public readonly earBounds: { centre: Vec3; radius: number }[] = [];
   public readonly draft = new MeshDraft();
   public readonly fineness: number;

@@ -19,12 +19,14 @@ export function npcLooks(): LookTable {
 
 /** Puts the surface of a person on a material. `row` is the person's row in the look table. */
 export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unknown, tiles?: Tiles, tissue=false): THREE.MeshPhysicalNodeMaterial {
-  const tension = new THREE.Vector3();
+  const tension = new THREE.Vector4();
   const activity = uniform(tension).onObjectUpdate(({ object }: { object: THREE.Object3D | null }) => {
     const raw = object?.userData.npcTension as number | readonly [number, number, number] | undefined;
-    if (Array.isArray(raw)) return tension.set(raw[0] ?? 0, raw[1] ?? 0, raw[2] ?? 0);
+    const blinkRaw = object?.userData.npcBlink as number | undefined;
+    const blink = typeof blinkRaw === 'number' && Number.isFinite(blinkRaw) ? Math.max(0, Math.min(1, blinkRaw)) : 0;
+    if (Array.isArray(raw)) return tension.set(raw[0] ?? 0, raw[1] ?? 0, raw[2] ?? 0, blink);
     const scalar = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
-    return tension.set(scalar, scalar, scalar);
+    return tension.set(scalar, scalar, scalar, blink);
   });
   const input=(key:string,fallback:number)=>uniform(fallback).onObjectUpdate(({object}:{object:THREE.Object3D|null})=>{
     const n=object?.userData[key];

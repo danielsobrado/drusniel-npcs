@@ -199,7 +199,7 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
     hand = nlerp(hand,multiply(axisAngle(X,angle),holdTurn(side)),at.strike);
   }
   world.set(`${side}Hand`, hand);
-  world.set(`${side}ForeArmTwist`, realistic && at.grasp!=='free' ? lowerTurn : nlerp(lowerTurn, hand, 0.55));
+  world.set(`${side}ForeArmTwist`, nlerp(lowerTurn, hand, realistic && at.grasp !== 'free' ? 0.4 : 0.55));
   fingers(world, side, hand, at.curl, grip,realistic);
 }
 

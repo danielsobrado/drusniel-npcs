@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, clamp, dot, float, length, max, mix, normalize, positionLocal, select, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, attribute, clamp, dot, float, length, max, mix, positionLocal, select, uniform, vec3 } from 'three/tsl';
 import type { Rig } from '../rig/Rig';
 import type { NpcLevel } from '../rig/bones';
 
