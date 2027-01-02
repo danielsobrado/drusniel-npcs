@@ -10,7 +10,7 @@ import type { NpcDna } from './NpcDna';
 import { buildNpcMesh, type NpcMesh } from './NpcMesh';
 import { normalizeNpcRecipe, parseNpcRecipe, serializeNpcRecipe, type NpcRecipe, type NpcRecipeInput } from './NpcRecipe';
 import { resolveNpc } from './resolveNpc';
-import { HUMANOID } from './rig/bones';
+import { rigOf } from './rig/rigOf';
 import { resolveHeadLandmarks } from './body/landmarks';
 import type { NpcLevel, Rig } from './rig/Rig';
 import type { Vec3 } from './vec';
@@ -30,7 +30,7 @@ export interface Skeleton {
   readonly joints: readonly Vec3[];
 }
 
-export const skeletonOf = (dna: BeingDna): Skeleton => (isCreature(dna) ? buildCreatureFrame(dna) : { rig: HUMANOID, joints: resolveHeadLandmarks(dna).frame.joints });
+export const skeletonOf = (dna: BeingDna): Skeleton => (isCreature(dna) ? buildCreatureFrame(dna) : { rig: rigOf(dna.body.form), joints: resolveHeadLandmarks(dna).frame.joints });
 export const moverOf = (dna: BeingDna, mesh?: NpcMesh): Mover => (isCreature(dna) ? new CreatureMotion(dna) : new NpcMotion(dna, mesh));
 export const buildMesh = (dna: BeingDna, level: NpcLevel): NpcMesh => (isCreature(dna) ? buildCreatureMesh(dna, level) : buildNpcMesh(dna, level));
 

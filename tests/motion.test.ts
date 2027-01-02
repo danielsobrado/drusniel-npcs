@@ -22,7 +22,7 @@ describe('motion', () => {
     }
   });
 
-  it.each(RACE_IDS.filter((race) => RACES[race].form !== 'coil'))('keeps the ball of a standing %s foot where it is while it walks', (race) => {
+  it.each(RACE_IDS.filter((race) => !RACES[race].form))('keeps the ball of a standing %s foot where it is while it walks', (race) => {
     const dna = person(race);
     const frame = buildFrame(dna.body);
     const motion = new NpcMotion(dna);
@@ -37,18 +37,6 @@ describe('motion', () => {
     }
     expect(Math.max(...spots) - Math.min(...spots)).toBeLessThan(0.035 * frame.height);
     expect(low).toBeGreaterThan(-0.02);
-  });
-
-  it('steps with the tips of eight legs level and unturned, and never lifts them all', () => {
-    const dna = person('rakhnid');
-    const { joints, ankle } = buildFrame(dna.body);
-    const motion = new NpcMotion(dna);
-    for (let phase = 0; phase < 1; phase += 0.05) {
-      const placed = placeBones(joints, motion.at({ clip: 'walk', time: 0, phase }));
-      const feet = ['LeftFoot', 'RightFoot'].map((name) => placed[boneIndex(name)]!);
-      expect(Math.min(...feet.map(({ at }) => at[1])) - ankle).toBeCloseTo(0, 2);
-      for (const { turn } of feet) expect(Math.abs(turn[3])).toBeCloseTo(1, 5);
-    }
   });
 
   it('keeps the tail of a serpent on the ground however low it lies', () => {

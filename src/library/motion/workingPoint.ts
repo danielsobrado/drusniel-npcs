@@ -10,6 +10,6 @@ export function workingPoint(frame: Frame, hands: number, clip: 'dig'|'chop'|'ha
   const local = clip === 'dig' ? FORK_TIP : along(tool.centre,normalize(tool.axis),tool.reach);
   const point = heldSpace(frame,'Right').at(scale(local,toolScale(frame,hands)));
   const hand = boneIndex('RightHand');
-  const joint = placeBones(frame.joints,pose)[hand]!;
+  const joint = placeBones(frame.joints,pose,frame.rig)[hand]!;
   return add(joint.at,rotate(joint.turn,sub(point,frame.joints[hand]!)));
 }

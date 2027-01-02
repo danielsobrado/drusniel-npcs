@@ -48,7 +48,8 @@ export function hairlineLocks(figure: Figure, brow: number, deep: number): void 
 export function browLine(figure: Figure, v: number): number {
   const { brow } = figure.head.form!.anatomy;
   // Sit lower along the brow ridge with a natural arch peaking around 60% across.
-  const arch = Math.sin(Math.pow(v, 0.82) * Math.PI) * 0.017;
+  // On a thick shelf of bone they lie flat.
+  const arch = Math.sin(Math.pow(v, 0.82) * Math.PI) * 0.017 * (1 - 0.8 * smooth(0.04, 0.056, brow.thick));
   return brow.y - 0.011 - brow.drop*(1-v) + arch - v*v*0.022;
 }
 

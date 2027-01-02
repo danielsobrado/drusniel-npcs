@@ -98,12 +98,12 @@ gnome:
   teeth: { size: 1, sharp: 0, crooked: 0.3 }
 giant:
   skull: { size: [0.306, 0.33, 0.405], at: [0.148, -0.058], flat: 0.06 }
-  cheek: { at: [0.198, -0.08, 0.246], thick: 0.056, hollow: 0.12 }
-  brow: { y: 0.064, z: 0.36, thick: 0.046, drop: 0.014 }
-  eye: { at: [0.132, -0.002, 0.318], radius: 0.047, long: 0.057, open: 0.0175, tilt: 0 }
-  nose: { root: [0.008, 0.352], tip: [-0.178, 0.468], hump: 0.014, bridge: 0.034, ball: 0.043, wing: [0.06, 0.033] }
-  mouth: { at: [-0.305, 0.382], half: 0.122, upper: 0.021, lower: 0.031, bite: 0.01, muzzle: 0.134 }
-  jaw: { corner: [0.214, -0.3, 0.035], thick: 0.064, chin: [0.084, -0.436, 0.336], big: 0.07 }
+  cheek: { at: [0.198, -0.08, 0.246], thick: 0.058, hollow: 0.22 }
+  brow: { y: 0.056, z: 0.376, thick: 0.058, drop: 0.026 }
+  eye: { at: [0.132, -0.002, 0.318], radius: 0.047, long: 0.057, open: 0.0155, tilt: 0 }
+  nose: { root: [0.008, 0.352], tip: [-0.184, 0.472], hump: 0.018, bridge: 0.038, ball: 0.047, wing: [0.065, 0.036] }
+  mouth: { at: [-0.305, 0.382], half: 0.126, upper: 0.018, lower: 0.028, bite: 0.01, muzzle: 0.134 }
+  jaw: { corner: [0.232, -0.305, 0.035], thick: 0.07, chin: [0.094, -0.442, 0.342], big: 0.082 }
   neck: [0.262, 0.262, 0.014]
   ear: { size: [0.25, 0.15], point: 0, lean: 0.25, flare: 0.42 }
   tusk: [0, 0]
@@ -111,9 +111,9 @@ giant:
 rakhnid:
   skull: { size: [0.288, 0.358, 0.412], at: [0.15, -0.06], flat: 0.02 }
   cheek: { at: [0.19, -0.07, 0.236], thick: 0.043, hollow: 0.5 }
-  brow: { y: 0.072, z: 0.336, thick: 0.026, drop: 0.01 }
-  eye: { at: [0.136, 0.002, 0.32], radius: 0.06, long: 0.074, open: 0.027, tilt: 0.018 }
-  nose: { root: [0.01, 0.344], tip: [-0.17, 0.41], hump: 0, bridge: 0.019, ball: 0.026, wing: [0.036, 0.022] }
+  brow: { y: 0.066, z: 0.345, thick: 0.031, drop: 0.014 }
+  eye: { at: [0.134, 0.002, 0.314], radius: 0.053, long: 0.066, open: 0.02, tilt: 0.02 }
+  nose: { root: [0.01, 0.35], tip: [-0.17, 0.41], hump: 0, bridge: 0.019, ball: 0.026, wing: [0.036, 0.022] }
   mouth: { at: [-0.305, 0.368], half: 0.096, upper: 0.02, lower: 0.026, bite: 0, muzzle: 0.11 }
   jaw: { corner: [0.15, -0.275, 0.035], thick: 0.042, chin: [0.028, -0.446, 0.316], big: 0.05 }
   neck: [0.172, 0.19, 0.006]

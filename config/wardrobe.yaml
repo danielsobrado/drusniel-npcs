@@ -6,6 +6,7 @@
 #
 #   cultures      realms of the Drusniel world builder (config/region-peoples.yaml there), with the races of their towns by weight
 #   professions   trades of its towns (residentProfessions in config/visual-identity.yaml there), by the same ids, and everyday folk
+#     rough         0 to 1, how much weather and hard use show on skin and clothes, and how dull the second dye is
 #     work          what they do when at work: hammer, tend, pray, guard
 #     outlaw        lives outside the towns: only who asks for them by name gets them
 #     simulator     professions and roles of the World Simulator that dress like this
@@ -206,43 +207,50 @@ professions:
     label: Bandit chief
     outlaw: true
     wealth: 0.45
+    rough: 0.5
     work: guard
     muscle: 0.95
     build: 0.3
-    dyes: ['#4a2420', '#2e2a30', '#3c3020']
+    dyes: ['#5e2e28', '#46404a', '#54422c']
     trims: ['#6a5a40', '#5a4636']
     wear: { top: mail, legs: trousers, feet: boots, over: mantle, back: cape, waist: belt, hands: bracers, head: { none: 3, helmet: 2 }, right: axe }
   bandit-bruiser:
     label: Bandit bruiser
     outlaw: true
     wealth: 0.2
+    rough: 0.75
+    heavy: 0.8
+    build: 0.45
     work: guard
     muscle: 0.9
-    dyes: ['#4c4030', '#3f3a34', '#54392c']
+    dyes: ['#6a5840', '#5c5044', '#6e4a36']
     trims: ['#6a5a40', '#5a4636']
     wear: { top: { padded: 2, vest: 1 }, legs: trousers, feet: boots, over: mantle, waist: belt, hands: bracers, head: { none: 2, coif: 1 }, right: axe, left: shield }
   bandit-cutthroat:
     label: Cutthroat
     outlaw: true
     wealth: 0.2
+    rough: 0.7
     work: guard
-    dyes: ['#2f3230', '#3a3036', '#38342a']
+    dyes: ['#4a4c46', '#54444a', '#544a38']
     trims: ['#6a5a40', '#5a4636']
     wear: { top: { vest: 1, tunic: 1 }, legs: trousers, feet: boots, back: cape, waist: belt, hands: gloves, head: hood, right: knife }
   bandit-archer:
     label: Bandit archer
     outlaw: true
     wealth: 0.2
+    rough: 0.65
     work: guard
-    dyes: ['#3f4a30', '#4a4230', '#36402f']
+    dyes: ['#525c3c', '#64583c', '#48543c']
     trims: ['#6a5a40', '#5a4636']
     wear: { top: { vest: 1, padded: 1 }, legs: trousers, feet: boots, back: quiver, waist: pouches, hands: bracers, head: { hood: 2, headscarf: 1 }, right: knife }
   bandit-lookout:
     label: Bandit lookout
     outlaw: true
     wealth: 0.2
+    rough: 0.8
     work: guard
-    dyes: ['#4a4438', '#40423a', '#50402e']
+    dyes: ['#665c48', '#585a4c', '#6a543a']
     trims: ['#6a5a40', '#5a4636']
     wear: { top: { padded: 1, tunic: 1 }, legs: trousers, feet: boots, back: cape, waist: belt, hands: gloves, head: wideHat, right: spear }
 

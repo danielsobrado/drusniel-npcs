@@ -32,14 +32,17 @@ function closeHands(npc: NpcObject): void {
 const euler = new THREE.Euler();
 const foot = new THREE.Vector3();
 
-const turnX = (npc: NpcObject, bone: string, degrees: number): void => void npc.bones[boneIndex(bone)]?.quaternion.setFromEuler(euler.set(THREE.MathUtils.degToRad(degrees), 0, 0));
+/** A bone by name, or none where this body has no such limb. */
+const boneOf = (npc: NpcObject, name: string): THREE.Bone | undefined => npc.bones.find((bone) => bone.name === name);
+
+const turnX = (npc: NpcObject, bone: string, degrees: number): void => void boneOf(npc, bone)?.quaternion.setFromEuler(euler.set(THREE.MathUtils.degToRad(degrees), 0, 0));
 
 /** Puts somebody into a pose that joints and cloth find hard, with the lower foot on the ground. */
 export function strain(npc: NpcObject, stress: Stress): void {
   if (stress === 'none') return;
   for (const [name, turns] of Object.entries(POSES[stress])) {
     const [x, y, z] = turns.map(THREE.MathUtils.degToRad) as [number, number, number];
-    npc.bones[boneIndex(name)]?.quaternion.setFromEuler(euler.set(x, y, z));
+    boneOf(npc, name)?.quaternion.setFromEuler(euler.set(x, y, z));
   }
   if (stress === 'fists') closeHands(npc);
   // Skirts and cloaks go with the legs and the back as they do in a movement.
@@ -50,6 +53,8 @@ export function strain(npc: NpcObject, stress: Stress): void {
   turnX(npc, 'SkirtBack', Math.max(0, ...legs) * 0.8);
   turnX(npc, 'Cape1', -back * 0.6);
   npc.updateMatrixWorld(true);
+  // Eight legs stay where the movement put them.
+  if (npc.dna.body.form === 'spider') return;
   const low = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((name) => {
     const bone = npc.bones[boneIndex(name)] as THREE.Bone;
     return foot.setFromMatrixPosition(bone.matrixWorld).y - npc.position.y - (name.endsWith('Base') ? 0.02 : 0.07) * npc.dna.body.height * 0.6;

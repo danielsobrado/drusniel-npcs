@@ -28,9 +28,9 @@ function foot(figure: Figure, side: Side, zone: Zone, thick: number, sole: boole
     return { c: [ankle[0] + outward * at(v), low + top / 2 + roll(v), at(v)], front: top / 2, side: half * l * 0.82 + thick, square: 2.7, w: footWeights(side, v), shade: 0.92 };
   });
   if (sole && !figure.far) {
-    tube(draft, { zone: 'dark', cols: figure.count(14, 6), rows: figure.count(10, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
+    tube(draft, { zone: 'leather', cols: figure.count(14, 6), rows: figure.count(10, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
       const [half = 0] = FOOT(v);
-      return { c: [ankle[0] + outward * at(v), 0.0085 + roll(v), at(v)], front: 0.0085, side: half * l * 0.84 + thick + 0.002, square: 4, w: footWeights(side, v), shade: 0.8 };
+      return { c: [ankle[0] + outward * at(v), 0.0085 + roll(v), at(v)], front: 0.0085, side: half * l * 0.84 + thick + 0.002, square: 4, w: footWeights(side, v), shade: 0.34 };
     });
   }
   if (!sole && zone === 'skin' && figure.near) {

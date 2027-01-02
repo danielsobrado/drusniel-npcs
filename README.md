@@ -15,7 +15,7 @@ Three.js games (`@drusniel/procedural-npc`) and a realtime Lab to design with it
 ![Gnomes, giants, rakhnids, serpents and the newest trades](docs/images/more-peoples.jpg)
 
 - **The same id is always the same person.** A recipe is a few lines of JSON; everything else is drawn from its id.
-- **Ten races:** human, elf, dark elf, dwarf, goblin, orc, gnome, giant, and two without legs: the eight-legged rakhnid and the serpent with its tail. They are rows in `config/races.yaml`; `form` says what is under the trunk.
+- **Ten races:** human, elf, dark elf, dwarf, goblin, orc, gnome, giant, and two without legs: the eight-legged rakhnid and the serpent with its tail. They are rows in `config/races.yaml`; `form` says what is under the trunk. A rakhnid stands on a skeleton of its own, with three bones in each leg, and every step turns those bones.
 - **63 trades** in ten kinds of dress, from the neighbour to the deep warden, as rows in `config/wardrobe.yaml`.
 - **Eleven creatures** from one kit of bones and shapes: dog, sheep, ox, horse, wolf, boar, stag, bear, warg, drake and wyvern, as rows in `config/creatures.yaml`. They stand, look up, walk, run, eat, rest and attack; winged ones fly.
 - **Seven expressions** for every face, and marks on one side only: an eye patch, a blind eye, a torn ear, a broken tusk or horn, one shoulder of armour, a face that is not its own mirror image.

@@ -10,6 +10,7 @@ import art from '../../config/appearance.generated.json';
 import { mend } from './tailoring';
 import { Cover, band, drawCover } from './Cover';
 import { lump, rod, strap } from './shapes';
+import { armRadius } from '../body/limbs';
 import { shareBones, sleeveNear } from './armhole';
 
 /** A flat piece of cloth that lies on the trunk between two angles, from one height to another. */
@@ -65,7 +66,9 @@ function shoulders(figure: Figure, cover: Cover, { zone, low, arm: reach, thick,
   // Plates stand out farther than the cloth and mail the shape of a garment is known by.
   const plate = figure.dna.wear.top === 'plate' ? 0.022 : 0;
   const middle: Vec3 = [0, torso.y(0.7), torso.ring(0.8).c[2]];
-  const sleeve = sleeveNear(figure, cover.cut.ease * k);
+  // The sleeves of a shirt are wider than its trunk.
+  const sleeve = sleeveNear(figure, Math.max(cover.cut.ease, 0.016) * k);
+  const upperArm = armRadius(figure)(reach);
   const last = figure.count(18, 6);
   const way = (p: Vec3): Vec3 => normalize(sub(p, middle));
   draft.grid({ zone, cols: figure.count(50, 14), rows: last, closed: true }, (u, v) => {
@@ -84,10 +87,12 @@ function shoulders(figure: Figure, cover: Cover, { zone, low, arm: reach, thick,
     const off = (row === last ? -0.012 : row === 0 ? 0.002 : plate + thick * (0.65 + 0.35 * Math.sin(Math.PI * t) + 0.3 * t) * smooth(-0.15, 0.3, t) + 0.004 + fold) * k;
     // Behind a bent neck the way out runs along the cloth and never leaves it, so it has an end.
     const reached = lerp(length(sub(neck, middle)), length(sub(hem, middle)), t);
+    // The way ends inside the arm, and a heavy one is thicker than the slack.
+    const limit = 1.15 * reached + (figure.dna.body.heavy ?? 0) * 0.75 * upperArm * Math.sin(angle) ** 2 * t;
     let r = reached;
     let p = along(middle, toward, r);
     for (let i = 0; i < 24; i += 1) {
-      r = clamp(r + 0.7 * (off - join(cover.near(p).d, sleeve(p).d, 0.06 * k)), 0, 1.15 * reached + Math.max(off, 0));
+      r = clamp(r + 0.7 * (off - join(cover.near(p).d, sleeve(p).d, 0.06 * k)), 0, limit + Math.max(off, 0));
       p = along(middle, toward, r);
     }
     return { p, w: shareBones(figure, torso.yoke(Math.min(0.96, torso.share(p[1])), angle), sleeve(p)), shade: inner ? 0.4 : lerp(0.82, 1, t), edge: row === 1 || row === 2 ? 1 : 0 };

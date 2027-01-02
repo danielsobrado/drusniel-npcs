@@ -758,13 +758,14 @@
       "label": "Bandit chief",
       "outlaw": true,
       "wealth": 0.45,
+      "rough": 0.5,
       "work": "guard",
       "muscle": 0.95,
       "build": 0.3,
       "dyes": [
-        "#4a2420",
-        "#2e2a30",
-        "#3c3020"
+        "#5e2e28",
+        "#46404a",
+        "#54422c"
       ],
       "trims": [
         "#6a5a40",
@@ -789,12 +790,15 @@
       "label": "Bandit bruiser",
       "outlaw": true,
       "wealth": 0.2,
+      "rough": 0.75,
+      "heavy": 0.8,
+      "build": 0.45,
       "work": "guard",
       "muscle": 0.9,
       "dyes": [
-        "#4c4030",
-        "#3f3a34",
-        "#54392c"
+        "#6a5840",
+        "#5c5044",
+        "#6e4a36"
       ],
       "trims": [
         "#6a5a40",
@@ -822,11 +826,12 @@
       "label": "Cutthroat",
       "outlaw": true,
       "wealth": 0.2,
+      "rough": 0.7,
       "work": "guard",
       "dyes": [
-        "#2f3230",
-        "#3a3036",
-        "#38342a"
+        "#4a4c46",
+        "#54444a",
+        "#544a38"
       ],
       "trims": [
         "#6a5a40",
@@ -850,11 +855,12 @@
       "label": "Bandit archer",
       "outlaw": true,
       "wealth": 0.2,
+      "rough": 0.65,
       "work": "guard",
       "dyes": [
-        "#3f4a30",
-        "#4a4230",
-        "#36402f"
+        "#525c3c",
+        "#64583c",
+        "#48543c"
       ],
       "trims": [
         "#6a5a40",
@@ -881,11 +887,12 @@
       "label": "Bandit lookout",
       "outlaw": true,
       "wealth": 0.2,
+      "rough": 0.8,
       "work": "guard",
       "dyes": [
-        "#4a4438",
-        "#40423a",
-        "#50402e"
+        "#665c48",
+        "#585a4c",
+        "#6a543a"
       ],
       "trims": [
         "#6a5a40",

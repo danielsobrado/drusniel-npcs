@@ -75,10 +75,13 @@ export function correctives(dna: NpcDna, mesh: NpcMesh): Map<Corrective, FaceShi
       // Volume-preserving PSD correctives around high-flexion joints (shoulder, elbow, hip, knee).
       addJointPreserve(`${prefix}Shoulder` as Corrective, i, p, joint(side + 'Arm'), 0.085 * frame.wide, 0.0045 * frame.wide, [sgn * 0.35, 0.45, 0]);
       addJointPreserve(`${prefix}Elbow` as Corrective, i, p, joint(side + 'ForeArm'), 0.065 * frame.wide, 0.0038 * frame.wide, [0, 0, -0.55]);
-      addJointPreserve(`${prefix}Hip` as Corrective, i, p, joint(side + 'UpLeg'), 0.095 * frame.wide, 0.0048 * frame.wide, [sgn * 0.2, 0.15, -0.35]);
-      addJointPreserve(`${prefix}Knee` as Corrective, i, p, joint(side + 'Leg'), 0.075 * frame.wide, 0.0042 * frame.wide, [0, 0, 0.55]);
+      if (!dna.body.form) {
+        addJointPreserve(`${prefix}Hip` as Corrective, i, p, joint(side + 'UpLeg'), 0.095 * frame.wide, 0.0048 * frame.wide, [sgn * 0.2, 0.15, -0.35]);
+        addJointPreserve(`${prefix}Knee` as Corrective, i, p, joint(side + 'Leg'), 0.075 * frame.wide, 0.0042 * frame.wide, [0, 0, 0.55]);
+      }
 
       const arm = y > 0;
+      if (!arm && dna.body.form) continue;
       const from = joint(side + (arm ? 'Arm' : 'Leg'));
       const axis = sub(joint(side + (arm ? 'ForeArm' : 'Foot')), from);
       const t = dot(sub(p, from), axis) / dot(axis, axis);

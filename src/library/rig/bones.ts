@@ -7,14 +7,14 @@ const hand = (side: string): string[] => FINGERS.flatMap((finger) => [`${side}Ha
 const arm = (side: string): string[] => [`${side}Shoulder`, `${side}Arm`, `${side}ForeArm`, `${side}ForeArmTwist`, `${side}Hand`];
 const leg = (side: string): string[] => [`${side}UpLeg`, `${side}Leg`, `${side}Foot`, `${side}ToeBase`];
 
-/** The one skeleton of every race: 55 bones, named as Mixamo names them where it has the bone. */
+/** The skeleton of everybody on two legs: 55 bones, named as Mixamo names them where it has the bone. */
 export const NPC_BONES: readonly string[] = [
   'Root', 'Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'Jaw', 'LeftEye', 'RightEye', 'LeftLid', 'RightLid',
   ...arm('Left'), ...arm('Right'), ...hand('Left'), ...hand('Right'), ...leg('Left'), ...leg('Right'),
   'Cape1', 'Cape2', 'Cape3', 'SkirtFront', 'SkirtBack'
 ];
 
-function parentOf(name: string): string | null {
+export function humanParent(name: string): string | null {
   const side = name.startsWith('Left') ? 'Left' : name.startsWith('Right') ? 'Right' : '';
   const rest = name.slice(side.length);
   const finger = /^Hand(Thumb|Index|Middle|Ring|Pinky)([12])$/u.exec(rest);
@@ -45,7 +45,7 @@ function parentOf(name: string): string | null {
 const MIDDLE = /^(Hips|Spine[12]?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)|Cape1|Skirt(Front|Back))$/u;
 const FAR = /^(Hips|Spine[12]?|Neck|Head|(Left|Right)(Arm|ForeArm|Hand|UpLeg|Leg|Foot)|Cape1|Skirt(Front|Back))$/u;
 
-export const HUMANOID: Rig = makeRig(NPC_BONES, parentOf, MIDDLE, FAR);
+export const HUMANOID: Rig = makeRig(NPC_BONES, humanParent, MIDDLE, FAR);
 
 export const boneIndex = (name: string): number => HUMANOID.index(name);
 

@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { TabId } from '../config/labConfig';
 import type { NpcObject } from '../library/three/index';
-import { boneIndex } from '../library/rig/bones';
 import { buildFrame, type Frame } from '../library/rig/Frame';
+import { WEAVER_LEGS } from '../library/rig/weaver';
 
 /** A control of the inspector that a drag along one axis sets. `turn` is -1 where dragging down makes more. */
 export interface Pull {
@@ -55,11 +55,11 @@ const CHEEKS = zone('cheeks', 'Cheeks', 'face', 'wear-head', 'face-width', 'face
 const EARS = zone('ears', 'Ears', 'face', 'wear-head', 'face-earSpread', 'face-ears');
 
 /** Finer or coarser: a whole head from afar, its features from close by. */
-function capsulesOf(frame: Frame, close: boolean): Capsule[] {
+function capsulesOf(frame: Frame, close: boolean, spider: boolean): Capsule[] {
   const { headHeight: h, headCentre, wide, joints } = frame;
-  const headJoint = joints[boneIndex('Head')]!;
-  const head = (x: number, y: number, z: number): Anchor => ({ bone: boneIndex('Head'), offset: new THREE.Vector3(headCentre[0] + x * h - headJoint[0], headCentre[1] + y * h - headJoint[1], headCentre[2] + z * h - headJoint[2]) });
-  const at = (bone: string): Anchor => ({ bone: boneIndex(bone), offset: new THREE.Vector3() });
+  const headJoint = joints[frame.rig.index('Head')]!;
+  const head = (x: number, y: number, z: number): Anchor => ({ bone: frame.rig.index('Head'), offset: new THREE.Vector3(headCentre[0] + x * h - headJoint[0], headCentre[1] + y * h - headJoint[1], headCentre[2] + z * h - headJoint[2]) });
+  const at = (bone: string): Anchor => ({ bone: frame.rig.index(bone), offset: new THREE.Vector3() });
   const rod = (of: Zone, from: Anchor, to: Anchor, radius: number): Capsule => ({ zone: of, from, to, radius });
   const face = close ? [
     rod(HAIR, head(0, 0.26, -0.12), head(0, 0.05, -0.2), h * 0.34),
@@ -76,13 +76,19 @@ function capsulesOf(frame: Frame, close: boolean): Capsule[] {
     rod(ARMS, at(`${side}Arm`), at(`${side}ForeArm`), wide * 0.075),
     rod(ARMS, at(`${side}ForeArm`), at(`${side}Hand`), wide * 0.065),
     rod(HANDS, at(`${side}Hand`), at(`${side}HandMiddle2`), wide * 0.065),
-    rod(LEGS, at(`${side}UpLeg`), at(`${side}Leg`), wide * 0.1),
-    rod(LEGS, at(`${side}Leg`), at(`${side}Foot`), wide * 0.085),
-    rod(FEET, at(`${side}Foot`), at(`${side}ToeBase`), wide * 0.07)
+    ...(spider ? [] : [
+      rod(LEGS, at(`${side}UpLeg`), at(`${side}Leg`), wide * 0.1),
+      rod(LEGS, at(`${side}Leg`), at(`${side}Foot`), wide * 0.085),
+      rod(FEET, at(`${side}Foot`), at(`${side}ToeBase`), wide * 0.07)
+    ])
   ]);
+  const under = spider ? [
+    ...WEAVER_LEGS.flatMap((leg) => [rod(LEGS, at(`${leg}Femur`), at(`${leg}Tibia`), wide * 0.07), rod(LEGS, at(`${leg}Tibia`), at(`${leg}Tarsus`), wide * 0.05)]),
+    rod(HIPS, at('Hips'), at('Abdomen'), wide * 0.2)
+  ] : [rod(HIPS, at('LeftUpLeg'), at('RightUpLeg'), wide * 0.13)];
   return [...face, ...limbs,
-    rod(CHEST, at('LeftArm'), at('RightArm'), wide * 0.1), rod(CHEST, at('Spine2'), { bone: boneIndex('Neck'), offset: new THREE.Vector3(0, -0.06 * wide, 0) }, wide * 0.115),
-    rod(BELLY, at('Spine'), at('Spine1'), wide * 0.155), rod(HIPS, at('LeftUpLeg'), at('RightUpLeg'), wide * 0.13)];
+    rod(CHEST, at('LeftArm'), at('RightArm'), wide * 0.1), rod(CHEST, at('Spine2'), { bone: frame.rig.index('Neck'), offset: new THREE.Vector3(0, -0.06 * wide, 0) }, wide * 0.115),
+    rod(BELLY, at('Spine'), at('Spine1'), wide * 0.155), ...under];
 }
 
 /** Farther than this from an arm, in squared radii, something is held and not worn. */
@@ -99,7 +105,7 @@ export class BodyZones {
 
   public constructor(private readonly npc: NpcObject, close: boolean) {
     const frame = buildFrame(npc.dna.body);
-    this.capsules = capsulesOf(frame, close);
+    this.capsules = capsulesOf(frame, close, npc.dna.body.form === 'spider');
     const still = ({ bone, offset }: Anchor): THREE.Vector3 => new THREE.Vector3(...frame.joints[bone]!).add(offset);
     this.rest = this.capsules.map(({ from, to }) => [still(from), still(to)] as const);
   }

@@ -1,48 +1,9 @@
 import { jointOf } from '../rig/Frame';
-import { clamp, lerp, mix3, profile, smooth, type Vec3 } from '../vec';
+import { lerp, mix3, profile, smooth, type Vec3 } from '../vec';
+import { curve } from './curve';
 import type { Figure } from './Figure';
 import { tube, type Weights } from './MeshDraft';
-
-const HIPS: Weights = [['Hips', 1]];
-
-/** A smooth way through points: Catmull and Rom's. */
-function curve(points: readonly Vec3[], v: number): Vec3 {
-  const x = clamp(v) * (points.length - 1);
-  const i = Math.min(points.length - 2, Math.floor(x));
-  const t = x - i;
-  const [a, b, c, d] = [points[Math.max(0, i - 1)]!, points[i]!, points[i + 1]!, points[Math.min(points.length - 1, i + 2)]!];
-  return [0, 1, 2].map((k) => 0.5 * (2 * b[k]! + (c[k]! - a[k]!) * t + (2 * a[k]! - 5 * b[k]! + 4 * c[k]! - d[k]!) * t * t + (3 * b[k]! - a[k]! - 3 * c[k]! + d[k]!) * t * t * t)) as unknown as Vec3;
-}
-
-/** Radians from straight ahead at which the four legs of a side stand, and how far out. */
-const LEGS = [[0.5, 0.56], [1.12, 0.5], [1.82, 0.5], [2.5, 0.6]] as const;
-const LEG_RADIUS = profile([[0, 0.028], [0.1, 0.034], [0.3, 0.027], [0.4, 0.029], [0.5, 0.021], [0.72, 0.017], [0.78, 0.019], [0.9, 0.01], [1, 0.005]]);
-const ABDOMEN = profile([[0, 0.045], [0.12, 0.1], [0.35, 0.155], [0.6, 0.168], [0.82, 0.118], [0.95, 0.055], [1, 0.03]]);
-
-/** A weaver's body: the trunk stands on its fore part, and eight legs step in two sets, as spiders' do. */
-function spider(figure: Figure): void {
-  const { frame, draft } = figure;
-  const { height: h, hipY } = frame;
-  const along = (v: number): number => lerp(0.17, -0.2, v) * h;
-  tube(draft, { zone: 'fur', cols: figure.count(28, 8), rows: figure.count(14, 4), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
-    const round = Math.sqrt(Math.max(0.05, 1 - (v * 2 - 1) ** 2));
-    return { c: [0, hipY * 0.94, along(v)], front: 0.1 * h * round, side: 0.135 * h * round, w: HIPS, shade: 0.9 };
-  });
-  tube(draft, { zone: 'fur', cols: figure.count(36, 9), rows: figure.count(24, 6), facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => {
-    const r = ABDOMEN(v)[0]! * h;
-    return { c: [0, (hipY + 0.035 * h * Math.sin(v * Math.PI)) - 0.05 * h * v, lerp(-0.18, -0.64, v) * h], front: r * 0.92, side: r, w: HIPS };
-  });
-  for (const side of [1, -1]) LEGS.forEach(([turn, out], i) => {
-    const foot = (i % 2 === 0) === (side > 0) ? 'LeftFoot' : 'RightFoot';
-    const at = (reach: number, y: number): Vec3 => [Math.sin(turn) * side * reach * h, y, Math.cos(turn) * reach * h - 0.02 * h];
-    const path = [at(0.09, hipY * 0.93), at(0.2, hipY * 1.1), at(out * 0.6, hipY * 1.24), at(out * 0.84, hipY * 0.72), at(out, 0.006 * h)];
-    tube(draft, { zone: 'fur', cols: figure.count(8, 4), rows: figure.count(22, 6), facing: [0, 1, 0.2], caps: ['round', 'round'] }, (v) => {
-      const r = LEG_RADIUS(v)[0]! * h;
-      const own = smooth(0.08, 0.85, v);
-      return { c: curve(path, v), front: r, side: r, w: [['Hips', 1 - own], [foot, own]], shade: 1 - 0.35 * Math.exp(-(((v - 0.42) / 0.05) ** 2)) - 0.3 * Math.exp(-(((v - 0.76) / 0.04) ** 2)) };
-    });
-  });
-}
+import { buildWeaverBody } from './weaverBody';
 
 /** Radius of the body of a snake from the hips to its tip, in heights. */
 const COIL = profile([[0, 0.084], [0.12, 0.098], [0.3, 0.098], [0.55, 0.078], [0.8, 0.043], [1, 0.006]]);
@@ -77,7 +38,7 @@ function coil(figure: Figure): void {
 function spiderEyes(figure: Figure): void {
   const { head, draft, frame } = figure;
   for (const [x, y, size] of [[0.05, 0.13, 0.021], [0.115, 0.17, 0.017], [0.2, 0.115, 0.018]] as const) for (const sign of [1, -1]) {
-    const c = head.world(mix3(head.before(x * sign, y), [x * sign, y, 0], 0.01));
+    const c = head.world(mix3(head.before(x * sign, y), [x * sign, y, 0], 0.035));
     const r = size * frame.headHeight;
     tube(draft, { zone: 'dark', cols: figure.count(10, 5), rows: 2, facing: [0, 1, 0], caps: ['round', 'round'] }, (v) => ({ c: [c[0], c[1], c[2] + (v - 0.5) * r * 0.2], front: r, side: r, w: [['Head', 1]] }));
   }
@@ -103,7 +64,7 @@ function cowl(figure: Figure): void {
 export function buildLowerBody(figure: Figure): void {
   figure.draft.role = 'body';
   if (figure.dna.body.form === 'spider') {
-    spider(figure);
+    buildWeaverBody(figure);
     if (!figure.far) spiderEyes(figure);
   } else {
     coil(figure);

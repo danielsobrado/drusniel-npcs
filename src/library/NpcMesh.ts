@@ -13,7 +13,7 @@ import { buildLowerBody } from './body/lowerBody';
 import { buildArms, buildOuter } from './clothes/outer';
 import { buildTop } from './clothes/tops';
 import { restOffsets } from './rig/Frame';
-import { HUMANOID, type NpcLevel } from './rig/bones';
+import type { NpcLevel } from './rig/bones';
 import type { Rig } from './rig/Rig';
 import type { Vec3 } from './vec';
 
@@ -80,9 +80,9 @@ export function buildNpcMesh(dna: NpcDna, level: NpcLevel = 'near'): NpcMesh {
   buildGear(figure);
   figure.finishGroom?.();
   shapeFace(figure);
-  const mesh = finishMesh(figure.draft, HUMANOID, level);
+  const mesh = finishMesh(figure.draft, figure.frame.rig, level);
   return dna.appearance ? { ...mesh, detail: detailOf(figure, mesh), ...(dna.appearance.revision===4 && level==='near'?{tissue:tissueOf(figure,mesh)}:{}) } : mesh;
 }
 
 /** Joints of somebody's skeleton from their parents, 3 numbers to a bone. */
-export const buildNpcRest = (dna: NpcDna): Float32Array => restOffsets(new Figure(dna, 'far').frame.joints);
+export const buildNpcRest = (dna: NpcDna): Float32Array => ((frame) => restOffsets(frame.joints, frame.rig))(new Figure(dna, 'far').frame);

@@ -19,7 +19,7 @@ it.each(['goblin','orc'] as const)('builds one rigged %s identity across three l
   const near = buildNpcMesh(dna);
   let last = Infinity;
   for (const mesh of [near,buildNpcMesh(dna,'middle'),buildNpcMesh(dna,'far')]) {
-    checkMesh(mesh,race);
+    checkMesh(mesh,race,rig);
     expect(checkRig(mesh,joints,rig)).toEqual([]);
     expect(mesh.index.length).toBeLessThan(last);
     last = mesh.index.length;

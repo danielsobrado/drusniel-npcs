@@ -1,6 +1,8 @@
 import type { NpcBody } from '../NpcDna';
 import { add, along, scale, type Vec3 } from '../vec';
-import { HUMANOID, NPC_BONES, boneIndex } from './bones';
+import { HUMANOID } from './bones';
+import { rigOf } from './rigOf';
+import { WEAVER_SEGMENTS, waistOf, weaverLegs } from './weaver';
 import type { Rig } from './Rig';
 
 /** Arms stand off by this angle at rest, half way between hanging and raised. */
@@ -25,6 +27,7 @@ export const signOf = (side: Side): 1 | -1 => (side === 'Left' ? 1 : -1);
 
 /** Where the joints of one body are at rest, in metres, and the measures everything else is cut to. */
 export interface Frame {
+  readonly rig: Rig;
   readonly joints: readonly Vec3[];
   /** Size against the canonical human, along and across. */
   readonly tall: number;
@@ -111,13 +114,18 @@ export function buildFrame(body: NpcBody): Frame {
     at.set(`${side}Foot`, [0.1 * height, 0.08 * height, -0.38 * height]);
     at.set(`${side}ToeBase`, [-0.1 * height, 0.045 * height, -0.66 * height]);
   }
+  if (body.form === 'spider') {
+    at.set('Abdomen', waistOf(height, hipY));
+    for (const { id, points } of weaverLegs(height, hipY)) WEAVER_SEGMENTS.forEach((segment, i) => at.set(id + segment, points[i]!));
+  }
+  const rig = rigOf(body.form);
   return {
-    joints: NPC_BONES.map((name) => at.get(name) as Vec3),
+    rig, joints: rig.names.map((name) => at.get(name) as Vec3),
     tall, wide, height, headHeight, headCentre, hipY, neckY, torso, hipX, shoulder, ankle, legLength, armLength, handLength, footLength
   };
 }
 
-export const jointOf = (frame: Frame, name: string): Vec3 => frame.joints[boneIndex(name)] as Vec3;
+export const jointOf = (frame: Frame, name: string): Vec3 => frame.joints[frame.rig.index(name)] as Vec3;
 
 /** Where each joint is seen from its parent, as a skeleton wants it: 3 numbers to a bone. */
 export function restOffsets(joints: readonly Vec3[], { parents }: Rig = HUMANOID): Float32Array {

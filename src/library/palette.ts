@@ -41,10 +41,12 @@ export function choosePalette({ race, culture, trade, wealth, age }: PaletteSour
   const most = chromaFor(wealth);
   const anchor = toOklch(dyes.pick(trade.dyes ?? culture.dyes));
   const main: Oklch = { l: clamp(dyes.around(anchor.l, 0.05), 0.2, 0.9), c: Math.min(most, anchor.c * dyes.between(0.8, 1.15)), h: anchor.h + dyes.around(0, 7) };
-  const turned = main.h + harmony(culture.harmony === 'close' ? 0 : wealth, dyes);
+  // Who lives hard wears what there is, near the first dye and dull.
+  const dull = clamp((race.rough ?? 0) + (trade.rough ?? 0), 0, 1);
+  const turned = main.h + harmony(culture.harmony === 'close' ? 0 : wealth, dyes) * (1 - dull);
   // The second dye stands apart in lightness as well, so that clothes read from afar.
   const lift = main.l > 0.5 ? -dyes.between(0.14, 0.24) : dyes.between(0.12, 0.24);
-  const second: Oklch = { l: clamp(main.l + lift, 0.22, 0.88), c: Math.min(most * 0.8, main.c * 0.75 + 0.012), h: turned };
+  const second: Oklch = { l: clamp(main.l + lift * (1 - dull) - 0.05 * dull, 0.22, 0.88), c: Math.min(most * 0.8, main.c * 0.75 + 0.012) * (1 - dull * 0.4), h: turned };
   const plainTrim = mixOklch(second, toOklch('#b8a888'), 0.5);
   const trim = mixOklch(plainTrim, toOklch(dyes.pick(trade.trims ?? culture.trims)), clamp(wealth * 1.5, 0, 1));
   const metal = trade.metal ?? fromOklch(mixOklch(rampAt(METAL, 0.15 + wealth * 0.75), toOklch(GILT), wealth > 0.88 ? 0.75 : 0));

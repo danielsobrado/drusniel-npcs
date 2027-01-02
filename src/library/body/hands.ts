@@ -40,7 +40,8 @@ function closeFingers({ draft, frame, dna }: Figure, side: Side, start: number):
 export function buildHands(figure: Figure, zone: Zone, thick = 1): void {
   const { draft, frame } = figure;
   const h = frame.handLength;
-  const lean = 1 - figure.dna.body.feminine * 0.12;
+  const { feminine, heavy = 0 } = figure.dna.body;
+  const lean = (1 - feminine * 0.12) * (1 + heavy * 0.24);
   for (const side of SIDES) {
     const axis = ARM_AXIS[side];
     const palm = PALM_AXIS[side];
@@ -54,7 +55,7 @@ export function buildHands(figure: Figure, zone: Zone, thick = 1): void {
       const [wide = 0, deep = 0] = blade(down);
       const close = mitten ? 1 - smooth(0.6, 1, down) * 0.55 : 1;
       const wristShare = smooth(0.06, -0.2, down);
-      return { c: at(down, 0.005, mitten ? smooth(0.5, 1, down) * 0.12 : 0), front: wide * h * thick * close, side: (deep + (figure.dna.appearance ? 0.024*Math.exp(-(((v-0.37)/0.21)**2)) : 0)) * h * 0.62 * thick * lean * close, square: 2.6, w: [[`${side}Hand`, 1 - wristShare * 0.6], [`${side}ForeArmTwist`, wristShare * 0.6]], shade: 0.95 };
+      return { c: at(down, 0.005, mitten ? smooth(0.5, 1, down) * 0.12 : 0), front: wide * h * thick * close * (1 + heavy * 0.14), side: (deep + (figure.dna.appearance ? 0.024*Math.exp(-(((v-0.37)/0.21)**2)) : 0)) * h * 0.62 * thick * lean * close, square: 2.6, w: [[`${side}Hand`, 1 - wristShare * 0.6], [`${side}ForeArmTwist`, wristShare * 0.6]], shade: 0.95 };
     });
     if (mitten) continue;
     const start = draft.vertices;

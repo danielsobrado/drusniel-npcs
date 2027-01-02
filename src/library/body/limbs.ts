@@ -6,9 +6,9 @@ import { tube, type Ring, type TubeOptions, type Weights, type Zone } from './Me
 
 /** Radius of the bare arm at a share of its length, from shoulder to wrist. */
 export function armRadius(figure: Figure, side?: Side): (v: number) => number {
-  const { muscle, build, feminine } = figure.dna.body;
+  const { muscle, build, feminine, heavy = 0 } = figure.dna.body;
   const k = figure.frame.wide * (0.9 + muscle * 0.24 + Math.max(0, build) * 0.2 + Math.min(0, build) * 0.12) * (1 - feminine * 0.1);
-  const slices = profile([[0, 0.047 * k], [0.12, 0.054 * k], [0.28, 0.048 * k * (0.94 + muscle * 0.14)], [0.5, 0.037 * k], [0.62, 0.041 * k], [0.85, 0.029 * k], [1, 0.0255 * k]]);
+  const slices = profile([[0, 0.047 * k], [0.12, 0.054 * k], [0.28, 0.048 * k * (0.94 + muscle * 0.14)], [0.5, 0.037 * k * (1 + heavy * 0.14)], [0.62, 0.041 * k * (1 + heavy * 0.28)], [0.85, 0.029 * k * (1 + heavy * 0.34)], [1, 0.0255 * k * (1 + heavy * 0.3)]]);
   if (figure.dna.appearance?.revision !== 4) return v => slices(v)[0]!;
   const tool = ['hammer','pick','fork','axe'].includes(figure.dna.wear.right);
   return v => slices(v)[0]! * (1 + (v < ARM.upper
@@ -18,9 +18,9 @@ export function armRadius(figure: Figure, side?: Side): (v: number) => number {
 
 /** Radius of the bare leg from hip to ankle. */
 export function legRadius(figure: Figure): (v: number) => number {
-  const { muscle, build, feminine } = figure.dna.body;
+  const { muscle, build, feminine, heavy = 0 } = figure.dna.body;
   const k = figure.frame.wide * (0.93 + muscle * 0.14 + Math.max(0, build) * 0.18 + Math.min(0, build) * 0.12);
-  const slices = profile([[0, 0.09 * k * (1 + feminine * 0.05)], [0.2, 0.081 * k * (1 + feminine * 0.04)], [0.42, 0.06 * k], [0.52, 0.053 * k], [0.66, 0.055 * k * (0.95 + muscle * 0.1)], [0.86, 0.037 * k], [1, 0.034 * k]]);
+  const slices = profile([[0, 0.09 * k * (1 + feminine * 0.05)], [0.2, 0.081 * k * (1 + feminine * 0.04)], [0.42, 0.06 * k], [0.52, 0.053 * k * (1 + heavy * 0.12)], [0.66, 0.055 * k * (0.95 + muscle * 0.1) * (1 + heavy * 0.14)], [0.86, 0.037 * k * (1 + heavy * 0.2)], [1, 0.034 * k * (1 + heavy * 0.2)]]);
   if (figure.dna.appearance?.revision !== 4) return v => slices(v)[0]!;
   return v => slices(v)[0]!*(1+muscle*(v<0.5 ? gains.thigh : gains.calf)*Math.sin(2*Math.PI*v)**2);
 }

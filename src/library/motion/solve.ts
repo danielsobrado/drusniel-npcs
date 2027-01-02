@@ -1,16 +1,18 @@
-import { limit, reachFor } from './jointLimits';
+import { limit } from './jointLimits';
 import art from '../../config/appearance.generated.json';
 import { boneIndex } from '../rig/bones';
 import { ARM_AXIS, PALM_AXIS, SIDES, signOf, type Side } from '../rig/Frame';
-import { NPC_BONES, NPC_PARENTS } from '../rig/bones';
+import { rigOf } from '../rig/rigOf';
 import { FINGERS, fingerTurns, type Grip } from '../rig/grip';
 import { HAMMER, holdTurn, type Hold } from '../rig/hold';
 import { swingTwist } from '../rig/swingTwist';
-import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, length, multiply, nlerp, normalize, rotate, scale, sub, type Quat, type Vec3 } from '../vec';
+import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, multiply, nlerp, normalize, rotate, scale, sub, type Quat, type Vec3 } from '../vec';
 import type { ArmAt, FootAt, Stance, Turn } from './Stance';
 import type { BodyForm } from '../forms';
+import { bend } from './twoBones';
+import { weave, type WeaverStance } from './weaver';
 
-/** Turns of all 55 bones against their parents, and how far the hips are moved, in metres. */
+/** Turns of all bones against their parents, and how far the hips are moved, in metres. */
 export interface NpcPose {
   readonly turns: Float32Array;
   readonly hip: Float32Array;
@@ -23,6 +25,8 @@ export interface Bearing {
   readonly form?: BodyForm | undefined;
   /** Where the first joint of a tail is seen from the left hip at rest, in leg lengths, and how the tail is bent. */
   readonly tail?: { readonly root: Vec3; readonly wave: readonly [number, number, number] } | undefined;
+  /** What eight legs do. They take the place of two. */
+  readonly weaver?: WeaverStance | undefined;
   readonly socketY?: number;
   readonly realistic?: boolean;
   readonly focus?: number;
@@ -47,21 +51,6 @@ const UPPER = 0.53;
 const LOWER = 0.47;
 
 export const turnOf = ([nod, turn, tilt]: Turn): Quat => multiply(axisAngle(Y, turn), multiply(axisAngle(X, nod), axisAngle(Z, tilt)));
-
-/** Two bones that reach a point: which way each of them points. The joint between them goes toward `pole`. */
-function bend(target: Vec3, pole: Vec3, first: number, second: number, hinge?:'elbow'|'knee'): { upper: Vec3; lower: Vec3; toward: Vec3 } {
-  const far = hinge ? reachFor(hinge,first,second,length(target)) : clamp(length(target), Math.abs(first - second) + 0.02, (first + second) * 0.9995);
-  const way = normalize(target);
-  let projected=along(pole,way,-dot(pole,way));
-  if (hinge && length(projected)<1e-5) {
-    const fallback=Math.abs(way[2])<0.9?Z:X;
-    projected=along(fallback,way,-dot(fallback,way));
-  }
-  const toward=normalize(projected);
-  const cos = clamp((first * first + far * far - second * second) / (2 * first * far), -1, 1);
-  const joint = add(scale(way, first * cos), scale(toward, first * Math.sqrt(1 - cos * cos)));
-  return { upper: normalize(joint), lower: normalize(sub(scale(way, far), joint)), toward };
-}
 
 /** Turns a leg bone from hanging straight down to `way`, its knee kept toward `front`. */
 function legTurn(way: Vec3, front: Vec3): Quat {
@@ -123,12 +112,15 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
   }
   let [ahead, behind] = [0.02, 0.02];
   for (const side of SIDES) {
-    const { upper } = leg(world, side, stance.feet[side], hip, hips, bearing);
-    const swing = Math.atan2(upper[2], -upper[1]);
-    ahead = Math.max(ahead, swing);
-    behind = Math.max(behind, -swing);
+    if (!bearing.weaver) {
+      const { upper } = leg(world, side, stance.feet[side], hip, hips, bearing);
+      const swing = Math.atan2(upper[2], -upper[1]);
+      ahead = Math.max(ahead, swing);
+      behind = Math.max(behind, -swing);
+    }
     arm(world, side, stance.arms[side], chest, berth, stoop, bearing.grips?.[side],bearing.realistic,bearing.holds?.[side]);
   }
+  if (bearing.weaver) weave(world, bearing.weaver, scale(hip, bearing.legLength));
   if (bearing.tail) trail(world, bearing.tail, hip[1]);
   const wind = stance.wind ?? 0;
   world.set('SkirtFront', axisAngle(X, -ahead * 0.92));
@@ -138,11 +130,12 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
   world.set('Cape2', axisAngle(X, wind * 0.62 + behind * 0.32));
   world.set('Cape3', axisAngle(X, wind * 0.8 + behind * 0.5));
 
-  const turns = new Float32Array(NPC_BONES.length * 4);
-  NPC_BONES.forEach((name, bone) => {
-    const parent = NPC_PARENTS[bone] as number;
+  const { names, parents } = rigOf(bearing.form);
+  const turns = new Float32Array(names.length * 4);
+  names.forEach((name, bone) => {
+    const parent = parents[bone] as number;
     const own = world.get(name) ?? root;
-    turns.set(parent < 0 ? own : multiply(conjugate(world.get(NPC_BONES[parent] as string) ?? root), own), bone * 4);
+    turns.set(parent < 0 ? own : multiply(conjugate(world.get(names[parent] as string) ?? root), own), bone * 4);
   });
   if (stance.over) turns.set(axisAngle(X, -stance.over));
   return { turns, hip: Float32Array.from(hip, (value) => value * bearing.legLength) };

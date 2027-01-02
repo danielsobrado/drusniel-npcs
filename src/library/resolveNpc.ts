@@ -26,12 +26,13 @@ function footed(dna: NpcDna): NpcDna {
 }
 
 /** One piece for every slot, each drawn from a stream of its own. */
-function dress({ npcId, seedSalt, context }: NpcRecipe): NpcWear {
+function dress({ npcId, seedSalt, context, race }: NpcRecipe): NpcWear {
   const trade = PROFESSIONS[context.profession] as (typeof PROFESSIONS)[string];
   const weather = CLIMATES[context.climate];
+  const people = RACES[race].wear ?? {};
   const wear: Record<string, string> = {};
   for (const slot of NPC_SLOTS) {
-    const choice: Choice = trade.wear[slot] ?? weather[slot] ?? NPC_PIECES[slot][0];
+    const choice: Choice = trade.wear[slot] ?? people[slot] ?? weather[slot] ?? NPC_PIECES[slot][0];
     wear[slot] = pieceIn(slot, typeof choice === 'string' ? choice : seedStream(npcId, `wardrobe.${slot}`, seedSalt).weighted(choice));
   }
   return settle(wear as NpcWear);
@@ -42,15 +43,15 @@ export function settle(wear: NpcWear, locks: Partial<NpcWear> = {}): NpcWear {
   return resolveWardrobeConflicts(wear, locks);
 }
 
-function faceOf(middle: FaceShape, feminine: number, age: number, random: RandomStream): FaceShape {
+function faceOf(middle: FaceShape, feminine: number, age: number, rough: number, random: RandomStream): FaceShape {
   const face = Object.fromEntries(Object.entries(middle).map(([name, value]) => [name, random.around(value, name === 'tusks' ? 0.1 : name === 'ears' ? Math.min(0.16, value * 0.4) : name === 'earSpread' ? 0.14 : FACE_SPREAD)])) as { -readonly [Key in keyof FaceShape]: number };
   if (middle.ears === 0) face.ears = 0;
   if (middle.tusks === 0) face.tusks = 0;
   face.jaw += (0.5 - feminine) * 0.32;
   face.brow += (0.5 - feminine) * 0.34;
   face.chin += (0.5 - feminine) * 0.14;
-  face.lips += (feminine - 0.5) * 0.36 - age * 0.12;
-  face.eyes += (feminine - 0.5) * 0.24 - age * 0.12;
+  face.lips += (feminine - 0.5) * 0.36 - age * 0.12 - rough * 0.3;
+  face.eyes += (feminine - 0.5) * 0.24 - age * 0.12 - rough * 0.3;
   face.tusks *= 1 - feminine * 0.45;
   // Noses and ears never stop growing.
   face.nose += (0.5 - feminine) * 0.14 + age * 0.08;
@@ -100,6 +101,8 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
   const trade = PROFESSIONS[context.profession] as (typeof PROFESSIONS)[string];
   const culture = CULTURES[context.culture];
   const age = lifeShare(recipe);
+  const rough = clamp((race.rough ?? 0) + (trade.rough ?? 0));
+  const heavy = clamp((race.heavy ?? 0) + (trade.heavy ?? 0));
   const stream = (name: string): RandomStream => seedStream(npcId, name, seedSalt);
 
   const shape = stream('proportions');
@@ -115,6 +118,7 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
     seed: stream('seed').next(),
     body: {
       ...(race.form ? { form: race.form } : {}),
+      ...(heavy ? { heavy } : {}),
       height, build, muscle, feminine,
       width: race.width * (1 + shape.around(0, 0.03)),
       shoulders: race.shoulders * (1 + (0.5 - feminine) * 0.1 + (muscle - 0.5) * 0.08) * (1 + shape.around(0, 0.03)),
@@ -127,11 +131,11 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
       head: race.head,
       neck: race.neck * (1 - feminine * 0.16)
     },
-    face: faceOf(race.face, feminine, age, stream('face')),
+    face: faceOf(race.face, feminine, age, rough, stream('face')),
     skin: {
-      wrinkles: clamp((age - 0.3) * 1.25 + stream('skin').around(0, 0.08)),
-      freckles: clamp(stream('freckles').around(-0.1, 0.4)),
-      scars: clamp(stream('scars').around(trade.work === 'guard' ? 0.25 : -0.35, 0.4))
+      wrinkles: clamp((age - 0.3) * 1.25 + stream('skin').around(0, 0.08) + rough * 0.45),
+      freckles: clamp(stream('freckles').around(-0.1, 0.4) + rough * 0.25),
+      scars: clamp(stream('scars').around(trade.work === 'guard' ? 0.25 : -0.35, 0.4) + rough * 0.3)
     },
     hair: hairOf(recipe, age, stream('hair')),
     wear: dress(recipe),
@@ -139,8 +143,8 @@ export function resolveNpc(recipe: NpcRecipe): NpcDna {
     cloth: {
       pattern: stream('pattern').weighted(culture.patterns) as ClothPattern,
       patternSize: clamp(cloth.around(1, 0.35), 0.4, 2.5),
-      wear: clamp(cloth.around(0.62 - context.wealth * 0.6, 0.14)),
-      dirt: clamp(cloth.around(0.42 - context.wealth * 0.45, 0.14))
+      wear: clamp(cloth.around(0.62 - context.wealth * 0.6, 0.14) + rough * 0.35),
+      dirt: clamp(cloth.around(0.42 - context.wealth * 0.45, 0.14) + rough * 0.45)
     },
     manner: {
       stoop: clamp(race.stoop + Math.max(0, age - 0.62) * 0.9 + manner.around(0.03, 0.06)),

@@ -21,11 +21,12 @@ import type { BodyForm } from '../forms';
 import { MOOD_BONES, type NpcMood } from '../body/faceField';
 import { ONCE } from './activities';
 import { CLIP_SECONDS, FIGHTING, NPC_CLIPS, stanceAt, type NpcClip } from './clips';
-import { RUN, WALK } from './gait';
 import { shareOf, type MoveState, type Mover } from './Mover';
 import type { Stance, Turn } from './Stance';
-import { STEP, inForm, tailWave } from './forms';
+import { STEP, gaitOf, inForm, tailWave } from './forms';
 import { jointOf } from '../rig/Frame';
+import { weaverAt } from './weaver';
+import { weaverLegs, type WeaverLeg } from '../rig/weaver';
 import { solve, type Bearing, type NpcPose } from './solve';
 
 const stays = (clip: NpcClip): clip is 'hurt' | 'fall' => ONCE.has(clip);
@@ -60,6 +61,7 @@ export class NpcMotion implements Mover<NpcClip> {
   private readonly legLength: number;
   private readonly form: BodyForm;
   private readonly tail?: Vec3;
+  private readonly legs?: readonly WeaverLeg[];
   private readonly hipX: number;
   private readonly berth: number;
   private readonly grips;
@@ -72,6 +74,7 @@ export class NpcMotion implements Mover<NpcClip> {
     this.legLength = frame.legLength;
     this.form = dna.body.form ?? 'legs';
     if (this.form === 'coil') this.tail = scale(sub(jointOf(frame, 'LeftLeg'), jointOf(frame, 'LeftUpLeg')), 1 / frame.legLength);
+    if (this.form === 'spider') this.legs = weaverLegs(frame.height, frame.hipY);
     this.hipX = frame.hipX / frame.legLength;
     const swiftness = Math.sqrt(frame.legLength / HUMAN_LEG) * energy * (1 - crouch * 0.4);
     this.pace = HUMAN_PACE * swiftness;
@@ -102,7 +105,7 @@ export class NpcMotion implements Mover<NpcClip> {
   /** Rounds of a walk or a run a second at a speed: just so many that a foot on the ground stays where it is. */
   public stepRate(clip: 'walk' | 'run', speed: number): number {
     if (this.locomotion) return this.locomotion.sample(clip,speed).rate;
-    const gait = clip === 'walk' ? WALK : RUN;
+    const gait = gaitOf(clip, this.form);
     return (speed * gait.stance) / (2 * gait.reach * this.stride(clip, speed) * this.legLength);
   }
 
@@ -156,10 +159,14 @@ export class NpcMotion implements Mover<NpcClip> {
     };
     const supported = ground && clip !== 'fall' ? grounded(looking,this.frame,clip,p,ground,this.locomotion?(gait?.stance??1):undefined) : looking;
     const tail = this.tail && { root: this.tail, wave: tailWave(this.once.has(clip) ? 0 : p, going) };
+    const weaver = this.legs && weaverAt(this.legs, jointOf(this.frame, 'Hips'), {
+      clip, phase: p, legLength: this.legLength, ground, fallen: Math.min(1, (supported.over ?? 0) / (Math.PI / 2)),
+      going: going ? { gait: gaitOf(clip, this.form), reach: gaitOf(clip, this.form).reach * stride * this.legLength } : undefined
+    });
     const live = this.bearing([-rise*0.38*attention,turn*0.3*attention,0],time+seed*97,Math.max(byMoods(moods,'lids'),clip === 'fall' ? smooth(0.4,0.7,p) : 0),focusDistance);
     const bearing: Bearing = periodic && this.locomotion ? {...live,eyes:[0,0,0] as Turn,lids:clip === 'fall' ? live.lids : 0} : live;
     const arc = portrait ? WIDEST : undefined;
-    let pose = solve(inForm(supported,this.form),{...bearing,tail},arc);
+    let pose = solve(inForm(supported,this.form),{...bearing,tail,weaver},arc);
     if (working && this.dna.wear.right === (clip==='dig' ? 'fork' : 'axe')) {
       const {soil,penetration,stumpShare} = activity.contact;
       const y = workingPoint(this.frame,this.dna.body.hands,clip,pose)[1];
@@ -167,7 +174,7 @@ export class NpcMotion implements Mover<NpcClip> {
       const weight = smooth(0.25,0.5,p)*smooth(0.85,0.5,p);
       const clearance = clip==='dig' ? penetration*2 : 0;
       const lift = Math.max(target+clearance*(1-weight)-y,(target-y)*weight)/this.frame.armLength;
-      if (lift) pose = solve(inForm({...supported,arms:{...supported.arms,Right:{...supported.arms.Right,lift}}},this.form),{...bearing,tail},arc);
+      if (lift) pose = solve(inForm({...supported,arms:{...supported.arms,Right:{...supported.arms.Right,lift}}},this.form),{...bearing,tail,weaver},arc);
     }
     return portrait ? { ...pose, jawSlide: SLIDE * (supported.jaw ?? 0) * this.frame.headHeight } : pose;
   }

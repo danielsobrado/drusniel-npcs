@@ -82,6 +82,15 @@ export class PersonScene {
     const { mesh } = built;
     this.buildMs = performance.now() - started;
     const next = new NpcObject(dna, mesh, materialPreview(this.stage));
+    // A skeleton of another size needs a pipeline of its own: nobody is shown before theirs is there.
+    if (next.bones.length !== this.npc?.bones.length) {
+      next.updateMatrixWorld(true);
+      await this.stage.renderer.compileAsync(next, this.stage.camera, this.stage.scene);
+      if (order !== this.order) {
+        next.dispose();
+        return false;
+      }
+    }
     next.visible = this.visible;
     if (this.npc) {
       next.position.copy(this.npc.position);

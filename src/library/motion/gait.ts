@@ -35,6 +35,13 @@ export function rolled(pitch: number): { z: number; y: number } {
   return { z: pivot.z + z * c + y * s, y: pivot.y + y * c - z * s };
 }
 
+/** How far ahead a foot in the air is. It leaves and lands with the speed of the ground, so that it neither drags nor stamps. */
+export function swingZ(reach: number, stance: number, w: number): number {
+  const slope = (-2 * reach * (1 - stance)) / stance;
+  const [w2, w3] = [w * w, w * w * w];
+  return -reach * (2 * w3 - 3 * w2 + 1) + slope * (w3 - 2 * w2 + w) + reach * (3 * w2 - 2 * w3) + slope * (w3 - w2);
+}
+
 function footAt(gait: Gait, phase: number, reach: number): FootAt {
   const p = phase - Math.floor(phase);
   if (p < gait.stance) {
@@ -44,10 +51,7 @@ function footAt(gait: Gait, phase: number, reach: number): FootAt {
     return { at: [0, ankle.y, reach * (1 - 2 * u) + ankle.z], pitch, out: 0.1 };
   }
   const w = (p - gait.stance) / (1 - gait.stance);
-  // Leaves and lands with the speed of the ground, so that it neither drags nor stamps.
-  const slope = (-2 * reach * (1 - gait.stance)) / gait.stance;
-  const [w2, w3] = [w * w, w * w * w];
-  const z = -reach * (2 * w3 - 3 * w2 + 1) + slope * (w3 - 2 * w2 + w) + reach * (3 * w2 - 2 * w3) + slope * (w3 - w2);
+  const z = swingZ(reach, gait.stance, w);
   const pitch = lerp(gait.heelUp, -gait.toeUp, smooth(0, 0.92, w));
   const ankle = rolled(pitch);
   return { at: [0, ankle.y + gait.lift * Math.sin(Math.PI * w) ** 1.5 * lerp(1.25, 0.75, w), z + ankle.z], pitch, out: 0.1 };

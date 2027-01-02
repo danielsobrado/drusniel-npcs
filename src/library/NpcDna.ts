@@ -10,6 +10,8 @@ export interface NpcBody {
   readonly build: number;
   /** 0 soft to 1 strong. */
   readonly muscle: number;
+  /** Bones of a heavier folk, 0 to 1: a thick waist, narrow hips, broad joints. Left out, none. */
+  readonly heavy?: number;
   /** 0 man to 1 woman. */
   readonly feminine: number;
   readonly width: number;

@@ -6,7 +6,7 @@ import { tile } from '../../config/materials.generated.json';
 import art from '../../config/appearance.generated.json';
 import { SURFACE } from '../body/detail';
 import { ZONE, type Zone } from '../body/MeshDraft';
-import { LOOK_AGE, LOOK_MARKS } from '../look';
+import { LOOK_AGE, LOOK_HIDE, LOOK_MARKS } from '../look';
 import { hideSurface } from './hideSurface';
 import { applyClothInside } from './clothInside';
 import { npcNoise } from './noise';
@@ -51,6 +51,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const own = texel(zone);
   const age = texel(LOOK_AGE);
   const marks = texel(LOOK_MARKS);
+  const pelt = texel(LOOK_HIDE);
   const [wrinkles, wear, mud, seed] = [age.x, age.y, age.z, age.w];
   const noise = npcNoise();
   const shift = vec2(seed.mul(7.3), seed.mul(3.1));
@@ -109,7 +110,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const blood = base.mul(mix(warmBlood, vec3(0.42, 0.42, 0.56), blueSkin));
   // Lips have richer muted vermilion; cheeks and nose are softer warmth, or they look like stains.
   const lipZone = smoothstep(0.5, 0.86, flush);
-  const blush = flush.mul(mix(0.34, 0.84, lipZone));
+  const blush = flush.mul(mix(0.34, 0.84, lipZone)).mul(float(1).sub(wrinkles.mul(0.55)));
   // Multi-scale capillary and melanin variation breaks up flat plastic skin tone.
   const skinMicro = read(34);
   const toneShift = mix(vec3(0.96, 0.98, 1.02), vec3(1.04, 1.01, 0.97), broad.g);
@@ -135,7 +136,20 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const weave = sin(at.x.mul(Math.PI * 2 / threads)).mul(sin(at.y.mul(Math.PI * 2 / threads)));
   // Soft folds that hang down the cloth, from the grain that is read anyway.
   const hang = strands.r.sub(0.5).mul(cloth).mul(seen(0.05));
-  const woven = faded.mul(hang.mul(0.3).add(1)).mul(weave.mul(0.07).mul(plies).add(1)).mul(fine.a.sub(0.5).mul(0.2).mul(seen(0.02)).add(1));
+  // Hard use: dark stains, and patches of other cloth sewn on with long stitches.
+  const ragged = smoothstep(0.6, 0.95, wear);
+  const sheet = at.div(0.17).add(vec2(seed.mul(7), seed.mul(13)));
+  const plot = floor(sheet) as Any;
+  const lot = fract(sin(plot.x.mul(127.1).add(plot.y.mul(311.7))).mul(43758.5));
+  const within = abs(fract(sheet).sub(0.5).sub(vec2(lot.sub(0.9).mul(0.8), 0.02))) as Any;
+  const reach = max(within.x.sub(lot.sub(0.75).mul(0.5)), within.y.mul(0.8)).sub(middle.r.sub(0.5).mul(0.16)).add(fine.r.sub(0.5).mul(0.03));
+  const sewn = step(float(1).sub(ragged.mul(0.24)), lot).mul(seen(0.03)) as Any;
+  const patched = sewn.mul(inv(0.27, 0.255, reach));
+  const thread = sewn.mul(inv(0.022, 0.012, abs(reach.sub(0.235)))).mul(step(0.45, fract(at.x.add(at.y).div(0.018)))).mul(seen(0.018));
+  const stained = smoothstep(0.35, 0.85, broad.g.mul(0.5).add(middle.g.mul(0.3)).add(fine.r.mul(0.2))).mul(ragged).mul(0.55);
+  const scrap = mix(texel(ZONE.leather).rgb, faded.mul(1.7).add(0.02), step(0.9, lot));
+  const mended = mix(mix(faded, scrap, patched.mul(0.8)), vec3(0.25, 0.21, 0.15), thread.mul(0.6)).mul(float(1).sub(stained));
+  const woven = mended.mul(hang.mul(0.3).add(1)).mul(weave.mul(0.07).mul(plies).add(1)).mul(fine.a.sub(0.5).mul(0.2).mul(seen(0.02)).add(1));
   const hide = base.mul(middle.r.mul(0.5).add(0.76)).mul(mix(1, 1.4, smoothstep(0.55, 0.8, wear.mul(0.5).add(fine.r.mul(0.6)))));
   const ring = 0.0125;
   const link = length(fract(vec2(at.x.div(ring), at.y.div(ring).add(floor(at.x.div(ring)).mul(0.5)))).sub(0.5));
@@ -150,7 +164,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const beast = max(max(fur, scales), max(membrane, horn));
   const coat = hideSurface({
     at, shift, noise, seen, coat: texel(ZONE.fur).rgb, belly: texel(ZONE.under).rgb, mark: texel(ZONE.hair).rgb, wing: texel(ZONE.membrane).rgb, horn: texel(ZONE.horn).rgb,
-    tall: wear.max(0.2), wool: wrinkles, short: is('under'), pattern: marks.z, size: marks.w.max(0.2), scars: marks.y, edge, flush
+    tall: pelt.x.max(0.2), wool: pelt.w.max(0), shell: pelt.w.negate().max(0), short: is('under'), pattern: pelt.y, size: pelt.z.max(0.2), scars: marks.y, edge, flush
   });
 
   const pick = (...rows: readonly (readonly [Any, Any])[]): Any => rows.reduce((sum, [share, value]) => sum.add(value.mul(share)), vec3(0) as Any);
@@ -211,7 +225,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const relief = pick(
     [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00018).mul(seen(0.003))).add(poreRelief).add(cut.mul(0.0009)))],
     [hair, vec3(strand.mul(mix(0.001,0.0008,kindOf(SURFACE.hair))).mul(hairSeen))],
-    [cloth, vec3(weave.mul(0.00032).mul(plies).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)).add(hang.mul(0.011)))],
+    [cloth, vec3(weave.mul(0.00032).mul(plies).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)).add(patched.mul(0.0022)).add(hang.mul(0.011)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],
     [wood, vec3(strand.mul(0.002).mul(seen(0.018)))],

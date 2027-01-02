@@ -48,9 +48,10 @@ export class FaceLayer {
       const prefix=side==='Left'?'left':'right';
       const elbow = bend(side + 'ForeArm');
       setDrive(prefix+'Arm',smooth(20,105,elbow));
-      setDrive(prefix+'Calf',smooth(0,35,bend(side+'Foot')));
       setDrive(prefix+'Elbow',smooth(35,115,elbow));
       setDrive(prefix+'Shoulder',evalShoulderRbf(quatOf(side+'Arm'),side));
+      if (this.dna.body.form) continue;
+      setDrive(prefix+'Calf',smooth(0,35,bend(side+'Foot')));
       setDrive(prefix+'Hip',evalHipRbf(quatOf(side+'UpLeg'),side));
       setDrive(prefix+'Knee',smooth(30,110,bend(side+'Leg')));
     }

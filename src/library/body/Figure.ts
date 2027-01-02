@@ -19,11 +19,12 @@ export class Figure {
   public finishGroom?:()=>void;
   public cover?: Cover;
   public readonly earBounds: { centre: Vec3; radius: number }[] = [];
-  public readonly draft = new MeshDraft();
+  public readonly draft: MeshDraft;
   public readonly fineness: number;
 
   public constructor(public readonly dna: NpcDna, public readonly level: NpcLevel) {
     ({ frame: this.frame, head: this.head } = resolveHeadLandmarks(dna));
+    this.draft = new MeshDraft(this.frame.rig.index);
     this.torso = new Torso(this.frame, dna);
     this.fineness = FINENESS[level];
   }

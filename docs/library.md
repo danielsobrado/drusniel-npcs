@@ -145,7 +145,9 @@ hand, and `shared`, which leaves out age and wealth so that people of one race, 
 ## Checking a body
 
 `checkRig(mesh, joints, rig)` lists what is wrong with a body, and `strainOf(mesh, joints, rig, pose)` says how much of its
-surface a pose tears or folds. `skeletonOf(dna)` gives `joints` and `rig`.
+surface a pose tears or folds. `skeletonOf(dna)` gives `joints` and `rig`. Ask it for the rig of the body at hand: whoever has
+`form: spider` has 67 bones, of which the first 42 are those of everybody else, and then a femur, a tibia and a tarsus for each
+of eight legs, and an abdomen.
 
 ## Costs
 

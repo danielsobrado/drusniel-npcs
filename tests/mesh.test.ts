@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CULTURE_IDS, RACE_IDS } from '../src/library/catalog';
+import { CULTURE_IDS, RACES, RACE_IDS } from '../src/library/catalog';
 import { checkMesh } from './checkMesh';
 import { buildNpcMesh, type NpcMesh } from '../src/library/NpcMesh';
 import { normalizeNpcRecipe } from '../src/library/NpcRecipe';
 import { resolveNpc } from '../src/library/resolveNpc';
+import { rigOf } from '../src/library/rig/rigOf';
 import { LEVEL_BONES, NPC_BONES, NPC_PARENTS, type NpcLevel } from '../src/library/rig/bones';
 
 const LEVELS: readonly NpcLevel[] = ['near', 'middle', 'far'];
@@ -30,7 +31,7 @@ describe('mesh', () => {
   it.each(RACE_IDS)('is whole for a %s at every level', (race) => {
     for (const sexPresentation of [0, 1]) for (const level of LEVELS) {
       const mesh = buildNpcMesh(resolveNpc(normalizeNpcRecipe({ npcId: `mesh-${race}`, race, sexPresentation })), level);
-      checkMesh(mesh, `${race} ${level}`);
+      checkMesh(mesh, `${race} ${level}`, rigOf(RACES[race].form));
       expect(volume(mesh)).toBeGreaterThan(0.01);
       expect(mesh.bounds.min[1]).toBeGreaterThan(-0.03);
     }

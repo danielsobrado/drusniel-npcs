@@ -18,13 +18,13 @@ export class Torso {
   private readonly belly: number;
 
   public constructor(private readonly frame: Frame, private readonly dna: NpcDna) {
-    const { build, muscle, feminine, hips, chest, belly } = dna.body;
+    const { build, muscle, feminine, hips, chest, belly, heavy = 0 } = dna.body;
     const w = frame.wide;
     const fat = Math.max(0, build);
     const lean = Math.max(0, -build);
-    const waist = 1 - feminine * 0.13 + fat * 0.26 - lean * 0.09;
-    const rib = 1 - feminine * 0.09 + muscle * 0.07 + fat * 0.1 - lean * 0.08;
-    const hip = hips * (1 + fat * 0.16 - lean * 0.07);
+    const waist = 1 - feminine * 0.13 + fat * 0.26 - lean * 0.09 + heavy * 0.28;
+    const rib = 1 - feminine * 0.09 + muscle * 0.07 + fat * 0.1 - lean * 0.08 + heavy * 0.1;
+    const hip = hips * (1 + fat * 0.16 - lean * 0.07 - heavy * 0.11);
     const neck = dna.body.neck * w;
     const s = Math.min(1.1, dna.body.shoulders);
     // Share of the trunk, half width, front, back, how far forward its middle is.

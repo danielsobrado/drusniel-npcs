@@ -53,9 +53,16 @@ export interface FaceShape {
 }
 
 export interface RaceRow {
+  /** How much weather and hard use show, 0 to 1. */
+  readonly rough?: number;
+  /** How much heavier than others their bones are, 0 to 1. */
+  readonly heavy?: number;
+  readonly wear?: Wardrobe;
   readonly label: string;
   /** What is under the trunk. Left out, it is two legs. */
   readonly form?: BodyForm;
+  /** Colours the markings of a shell may have. */
+  readonly markings?: readonly string[];
   readonly browShade?: number;
   readonly years: readonly [number, number];
   readonly height: readonly [number, number, number];
@@ -93,6 +100,10 @@ export interface CultureRow {
 }
 
 export interface ProfessionRow {
+  /** How much weather and hard use show, 0 to 1. */
+  readonly rough?: number;
+  /** How much heavier than others their bones are, 0 to 1. */
+  readonly heavy?: number;
   readonly label: string;
   readonly culture?: CultureId;
   readonly race?: RaceId;
