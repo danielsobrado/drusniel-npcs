@@ -14,6 +14,7 @@ export { createNpcGeometry } from './geometry';
 export { npcMaterial } from './material';
 export { CLOTH_INSIDE_SHADE, applyClothInside, clothInsideFactor, type ClothInsideResult } from './clothInside';
 export { applySkirtDrape, createSkirtBinding, updateSkirtCapsules, type SkirtCapsuleState, type SkirtRigBinding } from './skirtDrape';
+export { applyMorphAtlas, createActiveMorphState, createMorphAtlas, pushOffTuskCapsule, setActiveMorphs, MAX_ACTIVE_MORPHS, type ActiveMorphState, type MorphAtlas } from './morphTexture';
 export { TownRoutine, TOWN_ROUTINES, type RoutineName } from './TownRoutine';
 export { TownActivities } from './TownActivities';
 export { ResidentDetail } from './ResidentDetail';

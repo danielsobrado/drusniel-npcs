@@ -306,20 +306,22 @@ function ballOf(meshes: readonly NpcMesh[], motion: Float32Array, stride: number
   return { middle: ball.center, radius: ball.radius + LIMITS.margin };
 }
 
-/** The matrices of all looks: one row a moment, on as many pages side by side as they need. */
+/** The dual quaternions of all looks packed as RGBA16F (HalfFloat): 2 texels per bone, 75% smaller than 4x4 FP32 LBS. */
 function motionTexture(looks: readonly CrowdLook[], rigs: readonly Rig[], texels: number, offsets: readonly number[], rows: number): THREE.DataTexture {
   const pages = Math.ceil(rows / PAGE);
   const height = Math.min(rows, PAGE);
   const width = pages * texels;
-  const data = new Float32Array(width * height * 4);
+  const data = new Uint16Array(width * height * 4);
   looks.forEach(({ motion }, look) => {
     const own = bakedTexels(rigs[look]!) * 4;
-    for (let row = 0; row < motion.length/own; row += 1) {
+    for (let row = 0; row < motion.length / own; row += 1) {
       const at = offsets[look]! + row;
-      data.set(motion.subarray(row * own, (row + 1) * own), ((at % PAGE) * width + Math.floor(at / PAGE) * texels) * 4);
+      const srcBase = row * own;
+      const dstBase = ((at % PAGE) * width + Math.floor(at / PAGE) * texels) * 4;
+      for (let k = 0; k < own; k += 1) data[dstBase + k] = THREE.DataUtils.toHalfFloat(motion[srcBase + k]!);
     }
   });
-  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
   texture.minFilter = texture.magFilter = THREE.NearestFilter;
   texture.needsUpdate = true;
   return texture;

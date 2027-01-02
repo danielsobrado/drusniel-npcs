@@ -1,6 +1,10 @@
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { buildMesh, normalizeNpcRecipe, resolveNpc, skeletonOf } from '../src/library';
+import { bakeMotion, buildMesh, normalizeNpcRecipe, resolveNpc, skeletonOf } from '../src/library';
+import { moodShift } from '../src/library/body/faceField';
 import { portraitComboShift } from '../src/library/body/portraitShift';
+import { createMorphAtlas, createActiveMorphState, setActiveMorphs } from '../src/library/three/morphTexture';
+import { createNpcCrowd } from '../src/library/three/NpcCrowd';
 import { speechAt, speechPose, VISEMES } from '../src/library/face/speech';
 import { bakedTexels } from '../src/library/motion/bakeMotion';
 import { applyInertialOffset, captureInertialOffset, inertialDecay } from '../src/library/motion/inertialize';
@@ -8,6 +12,7 @@ import { NpcMotion } from '../src/library/motion/NpcMotion';
 import { skinDualQuats } from '../src/library/motion/skin';
 import { HUMANOID } from '../src/library/rig/bones';
 import { checkSkinClipping } from '../src/library/rig/checkClipping';
+import { computeCentersOfRotation, skinCoR } from '../src/library/rig/corSkin';
 import { evalHipRbf, evalShoulderRbf } from '../src/library/rig/rbfPose';
 import { swingTwist } from '../src/library/rig/swingTwist';
 import { axisAngle, multiply, type Quat } from '../src/library/vec';
@@ -107,5 +112,49 @@ describe('remediation phases & tier 3', () => {
     const clipReport = checkSkinClipping(mesh, joints, dst, rig);
     expect(Number.isFinite(clipReport.maxDepth)).toBe(true);
     expect(clipReport.maxDepth).toBeLessThan(0.03);
+  });
+
+  it('GPU follow-ups: RGBA16F crowd BAT cuts VRAM 75% vs 4x4 FP32 LBS and MorphAtlas packs stride-2 RGBA16F', () => {
+    const dna = resolveNpc(normalizeNpcRecipe({ npcId: 'gpu-pack', race: 'orc', revision: 4 }));
+    const middle = buildMesh(dna, 'middle');
+    const far = buildMesh(dna, 'far');
+    const motion = bakeMotion(dna);
+    const crowd = createNpcCrowd([{ dna, middle, far, motion }], { copies: 2, castShadow: false });
+    const bonesTex = (crowd as unknown as { bones: THREE.DataTexture }).bones;
+    expect(bonesTex.type).toBe(THREE.HalfFloatType);
+    expect(bonesTex.image.data).toBeInstanceOf(Uint16Array);
+    // 2x4 RGBA16F = 16 bytes/bone vs 4x4 FP32 = 64 bytes/bone (75% VRAM reduction).
+    const rows = bonesTex.image.height;
+    const bonesCount = HUMANOID.levels.middle.length;
+    const expectedBytes = rows * bonesCount * 16;
+    expect((bonesTex.image.data as Uint16Array).byteLength).toBe(expectedBytes);
+    crowd.dispose();
+
+    const near = buildMesh(dna, 'near');
+    const targets = new Map([
+      ['smile', moodShift(dna, near, 'smile')],
+      ['angry', moodShift(dna, near, 'angry')],
+      ['openRound', portraitComboShift(dna, near, 'openRound')]
+    ]);
+    const atlas = createMorphAtlas(near, targets);
+    expect(atlas.texture.type).toBe(THREE.HalfFloatType);
+    expect(atlas.layers).toEqual(['smile', 'angry', 'openRound']);
+    expect(atlas.bytes).toBeLessThan(8 * 1024 * 1024);
+    const state = createActiveMorphState();
+    setActiveMorphs(state, atlas, new Map([['smile', 0.8], ['openRound', 0.4]]));
+    expect(state.layers[0]!.x).toBe(0);
+    expect(state.weights[0]!.x).toBeCloseTo(0.8, 5);
+    expect(state.layers[0]!.y).toBe(2);
+    expect(state.weights[0]!.y).toBeCloseTo(0.4, 5);
+    atlas.dispose();
+
+    // Optimized Centers of Rotation (Le & Hodgins 2016) computes finite CoRs and posed vertices.
+    const cors = computeCentersOfRotation(middle);
+    expect(cors.length).toBe(middle.position.length);
+    expect(cors.every(Number.isFinite)).toBe(true);
+    const { joints, rig } = skeletonOf(dna);
+    const posed = skinCoR(middle, cors, joints, new NpcMotion(dna).at({ clip: 'walk', time: 0.25, phase: 0.25 }), rig);
+    expect(posed.length).toBe(middle.position.length);
+    expect(posed.every(Number.isFinite)).toBe(true);
   });
 });
