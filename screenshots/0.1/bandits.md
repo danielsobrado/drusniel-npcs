@@ -4,7 +4,7 @@
 
 An outlaw band.
 
-Version 0.1, commit ae65cdd30 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 896e3144f with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 

@@ -170,7 +170,7 @@ function jawBeard(figure: Figure, thick: number, goatee = false, covered = false
     const direction = headDirection(lerp(0.13, 0.87, u), lerp(0.03, 0.6, v));
     const p = head.cast(direction);
     // Above the mouth the moustache is all there is; blend softly around the lip corners.
-    const lip = p[1] > head.marks.mouthY - (figure.far ? 0 : 0.014) ? smooth(0.085, 0.145, Math.abs(p[0])) : 1;
+    const lip = p[1] > head.marks.mouthY - (figure.far ? 0 : 0.006) ? smooth(0.08, 0.135, Math.abs(p[0])) : 1;
     // Under a coif it ends where the cloth begins, or it grows through.
     const hem = covered ? smooth(0.05, 0.12, p[2]) : 1;
     const grown = beardMask(p) * lip * hem * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
@@ -192,11 +192,11 @@ function moustache(figure: Figure, thick: number): void {
   for (const side of SIDES) {
     const sign = signOf(side);
     const path = [0, 0.25, 0.5, 0.75, 1].map((v) => {
-      const x = lerp(0.004, mouthHalf * (tusked ? 0.48 : 1.35), v) * sign;
-      const p = head.before(x, mouthY + 0.038 - v * v * (tusked ? 0.006 : 0.068));
-      return head.world(along(p, head.normal(p), thick * lerp(0.75, 0.4, v)));
+      const x = lerp(0.004, mouthHalf * (tusked ? 0.48 : 1.14), v) * sign;
+      const p = head.before(x, mouthY + 0.036 - v * v * (tusked ? 0.006 : 0.056));
+      return head.world(along(p, head.normal(p), thick * lerp(0.58, 0.26, v)));
     });
-    lock(figure, path, { length: 0.2, width: thick * 0.85, thick, gravity: 0, taper: 0.9 }, [0, 0.4, 1]);
+    lock(figure, path, { length: 0.2, width: thick * 0.8, thick: thick * 0.82, gravity: 0, taper: 0.9 }, [0, 0.4, 1]);
   }
 }
 

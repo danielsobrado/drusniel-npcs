@@ -178,19 +178,40 @@ function sizeOf({ mesh, motion, stride, mover }: Sitter): Size {
   for (const [clip, phase] of POSES) {
     const row = (bakedRow(mover, clip) + Math.floor(phase * BAKED_FRAMES)) * stride;
     for (let i = 0; i < mesh.position.length / 3; i += 1) {
-      const p = [0, 0, 0];
+      let b0x = 0, b0y = 0, b0z = 0, b0w = 0;
+      let bex = 0, bey = 0, bez = 0, bew = 0;
+      let refX = 0, refY = 0, refZ = 0, refW = 0, hasRef = false;
       for (let k = i * 4; k < i * 4 + 4; k += 1) {
         const share = mesh.skinWeight[k]!;
         if (share === 0) continue;
-        const bone = row + mesh.skinIndex[k]! * 12;
-        for (let axis = 0; axis < 3; axis += 1) {
-          const m = bone + axis * 4;
-          p[axis]! += share * (motion[m]! * mesh.position[i * 3]! + motion[m + 1]! * mesh.position[i * 3 + 1]! + motion[m + 2]! * mesh.position[i * 3 + 2]! + motion[m + 3]!);
+        const m = row + mesh.skinIndex[k]! * 8;
+        const rx = motion[m]!, ry = motion[m + 1]!, rz = motion[m + 2]!, rw = motion[m + 3]!;
+        const dx = motion[m + 4]!, dy = motion[m + 5]!, dz = motion[m + 6]!, dw = motion[m + 7]!;
+        let w = share;
+        if (!hasRef) {
+          refX = rx; refY = ry; refZ = rz; refW = rw; hasRef = true;
+        } else if (refX * rx + refY * ry + refZ * rz + refW * rw < 0) {
+          w = -share;
         }
+        b0x += rx * w; b0y += ry * w; b0z += rz * w; b0w += rw * w;
+        bex += dx * w; bey += dy * w; bez += dz * w; bew += dw * w;
       }
-      out = Math.max(out, Math.hypot(p[0]!, p[2]!));
-      low = Math.min(low, p[1]!);
-      high = Math.max(high, p[1]!);
+      const inv = 1 / Math.max(Math.hypot(b0x, b0y, b0z, b0w), 1e-6);
+      const qx = b0x * inv, qy = b0y * inv, qz = b0z * inv, qw = b0w * inv;
+      const ex = bex * inv, ey = bey * inv, ez = bez * inv, ew = bew * inv;
+      const tx = 2 * (qw * ex - ew * qx + qy * ez - qz * ey);
+      const ty = 2 * (qw * ey - ew * qy + qz * ex - qx * ez);
+      const tz = 2 * (qw * ez - ew * qz + qx * ey - qy * ex);
+      const vx = mesh.position[i * 3]!, vy = mesh.position[i * 3 + 1]!, vz = mesh.position[i * 3 + 2]!;
+      const cx = qy * vz - qz * vy + qw * vx;
+      const cy = qz * vx - qx * vz + qw * vy;
+      const cz = qx * vy - qy * vx + qw * vz;
+      const px = vx + 2 * (qy * cz - qz * cy) + tx;
+      const py = vy + 2 * (qz * cx - qx * cz) + ty;
+      const pz = vz + 2 * (qx * cy - qy * cx) + tz;
+      out = Math.max(out, Math.hypot(px, pz));
+      low = Math.min(low, py);
+      high = Math.max(high, py);
     }
   }
   const half = (high - low) / 2;

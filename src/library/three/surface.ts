@@ -105,11 +105,11 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   // Under blue or green skin, lips and blush run dusky/earthy instead of bright pink-red.
   const blueSkin = smoothstep(1.15, 1.7, base.b.div(max(base.r, 0.001)));
   const greenSkin = smoothstep(1.08, 1.45, base.g.div(max(base.r, 0.001))).mul(float(1).sub(blueSkin));
-  const warmBlood = mix(vec3(0.86, 0.52, 0.50), vec3(0.54, 0.52, 0.40), greenSkin);
-  const blood = base.mul(mix(warmBlood, vec3(0.46, 0.46, 0.58), blueSkin));
+  const warmBlood = mix(vec3(0.82, 0.44, 0.42), vec3(0.5, 0.48, 0.36), greenSkin);
+  const blood = base.mul(mix(warmBlood, vec3(0.42, 0.42, 0.56), blueSkin));
   // Lips have richer muted vermilion; cheeks and nose are softer warmth, or they look like stains.
-  const lipZone = smoothstep(0.52, 0.88, flush);
-  const blush = flush.mul(mix(0.34, 0.76, lipZone));
+  const lipZone = smoothstep(0.5, 0.86, flush);
+  const blush = flush.mul(mix(0.34, 0.84, lipZone));
   // Multi-scale capillary and melanin variation breaks up flat plastic skin tone.
   const skinMicro = read(34);
   const toneShift = mix(vec3(0.96, 0.98, 1.02), vec3(1.04, 1.01, 0.97), broad.g);
@@ -123,7 +123,8 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const flesh = mix(mottled.mul(ageShade).mul(mix(vec3(1), vec3(0.6, 0.46, 0.4), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
   const strand = maps ? fine.b : strands.b;
   const root = kindOf(SURFACE.hair).mul(float(1).sub(smoothstep(0,0.65,detail.z)));
-  const locks = base.mul(mix(0.975,smoothstep(0.24,0.78,strand).mul(0.62).add(0.64),seen(0.012))).mul(float(1).sub(root.mul(0.18)));
+  const hairSeen = seen(0.018);
+  const locks = base.mul(mix(0.95,smoothstep(0.24,0.78,strand).mul(0.54).add(0.68),hairSeen)).mul(float(1).sub(root.mul(0.18)));
 
   // Cloth fades where it is worn, at its edges first.
   const frayed = smoothstep(0.62, 0.86, wear.mul(0.72).add(middle.r.mul(0.42)).add(edge.mul(0.12)));
@@ -202,14 +203,14 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const splash = inv(mud.mul(0.55).add(0.03), 0, height.add(middle.r.sub(0.5).mul(0.22)).add(broad.g.mul(0.05))).mul(smoothstep(0, 0.12, mud)).mul(0.85);
   const grime = float(1).sub(shade).mul(float(1).sub(skin.mul(0.7))).mul(smoothstep(0, 0.6, mud)).mul(0.35);
   const muddy = mix(plain, vec3(0.115, 0.078, 0.047).mul(broad.r.add(0.5)), clamp(splash.add(grime), 0, 0.9).mul(float(1).sub(clean)));
-  const color = muddy.mul(mix(1, shade, float(0.86).sub(skin.mul(0.26))));
+  const color = muddy.mul(mix(1, shade, float(0.86).sub(skin.mul(0.08))));
 
   const lines = abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2);
   const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00014);
   const poreRelief = skinMicro.r.sub(0.5).mul(0.00018).mul(seen(0.006)).add(middle.g.sub(0.5).mul(0.00012).mul(seen(0.02)));
   const relief = pick(
     [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00018).mul(seen(0.003))).add(poreRelief).add(cut.mul(0.0009)))],
-    [hair, vec3(strand.mul(mix(0.0016,0.0011,kindOf(SURFACE.hair))).mul(seen(0.04)))],
+    [hair, vec3(strand.mul(mix(0.001,0.0008,kindOf(SURFACE.hair))).mul(hairSeen))],
     [cloth, vec3(weave.mul(0.00032).mul(plies).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)).add(hang.mul(0.011)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],

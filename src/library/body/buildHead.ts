@@ -94,9 +94,9 @@ function neck(figure: Figure): void {
     zone: 'skin', cols: figure.count(26, 8), rows: figure.count(9, 2), facing: [0, 0, 1],
     swell: (angle, v) => cords * Math.exp(-(((Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) - 0.62 - v * 0.9) / 0.2) ** 2))
   }, (v) => {
-    const c = mix3([0, torso.y(0.96), low.c[2]], top, v);
-    // It spreads into the shoulders, as the muscles there do.
-    const wide = 0.95 + 0.62 * Math.exp(-v * 8);
+    const c = mix3([0, torso.y(0.93), low.c[2]], top, v);
+    // Gentle trapezius taper into the shoulders without flaring into a thin collar.
+    const wide = 0.96 + 0.24 * Math.exp(-v * 3.2);
     const under = lerp(thick * wide, Math.min(thick * wide, jaw), smooth(0.25, 0.85, v));
     return { c, front: under, side: under, w: [['Spine2', 1 - smooth(0.05, 0.4, v)], ['Neck', smooth(0.05, 0.4, v) * (1 - smooth(0.6, 1, v))], ['Head', smooth(0.6, 1, v)]], shade: lerp(0.95, 0.5, smooth(0.3, 0.9, v)) };
   });
@@ -130,14 +130,14 @@ function eyes(figure: Figure): void {
         const dx = Math.sin(a) * Math.cos(turn);
         const dy = Math.sin(a) * Math.sin(turn);
         const p = add(centre, scale([dx, dy, Math.cos(a)], r * out));
-        const lidShadow = smooth(-0.02, 0.42, dy);
-        const cornerAO = smooth(0.42, 0.92, Math.abs(dx));
+        const lidShadow = smooth(-0.14, 0.34, dy);
+        const cornerAO = smooth(0.24, 0.82, Math.abs(dx));
         const fibres = 0.1 * Math.sin(turn * 17 + v * 5) + 0.05 * Math.sin(turn * 29 - v * 3);
-        const collarette = 0.14 * Math.exp(-(((v - 0.24) / 0.22) ** 2));
+        const collarette = 0.15 * Math.exp(-(((v - 0.24) / 0.22) ** 2));
         const shade = zone === 'iris'
-          ? Math.max(0.24, (lerp(0.94, 0.32, smooth(0.64, 1, v)) + fibres + collarette) * (1 - lidShadow * 0.42))
+          ? Math.max(0.22, (lerp(0.95, 0.3, smooth(0.64, 1, v)) + fibres + collarette) * (1 - lidShadow * 0.46))
           : zone === 'eye'
-            ? Math.max(0.38, lerp(0.91, 0.48, v) * (1 - lidShadow * 0.46) * (1 - cornerAO * 0.24))
+            ? Math.max(0.32, lerp(0.88, 0.44, v) * (1 - lidShadow * 0.5) * (1 - cornerAO * 0.36))
             : 1;
         return { p: head.world(p), w: [[`${side}Eye`, 1]], shade, flush: zone === 'dark' ? 1 : 0 };
       });
@@ -175,7 +175,7 @@ function brows(figure: Figure): void {
   const { eyeX } = head.marks;
   const thick = 0.0095 + dna.hair.brows * 0.013;
   const angry = dna.face.brow * 0.028;
-  const shade = (RACES[dna.race].browShade ?? 1) * 0.74;
+  const shade = (RACES[dna.race].browShade ?? 1) * 0.66;
   for (const side of SIDES) {
     const sign = signOf(side);
     const h = head.frame.headHeight;

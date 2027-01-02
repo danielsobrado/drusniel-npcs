@@ -67,19 +67,23 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
 /** The neck of a hood. What lies on the shoulders goes over its lower edge: see `shoulders` in outer.ts. */
 function cowl(figure: Figure, zone: Zone): void {
   const { frame, torso, head, draft } = figure;
-  const throat = head.world([0, -0.32, -0.04]);
+  const frontTop = head.world([0, -0.3, -0.04])[1];
+  const backTop = head.world([0, -0.1, -0.04])[1];
   const seed = figure.dna.seed * 31;
-  const neck = 0.104 * frame.wide * figure.dna.body.neck ** 0.6;
-  draft.grid({ zone, cols: figure.count(48, 12), rows: figure.count(9, 4), closed: true }, (u, v) => {
+  const neck = 0.105 * frame.wide * figure.dna.body.neck ** 0.6;
+  draft.grid({ zone, cols: figure.count(48, 12), rows: figure.count(10, 4), closed: true }, (u, v) => {
     const angle = u * Math.PI * 2;
     const t = 1 - v;
-    const top: Vec3 = [Math.sin(angle) * neck, throat[1], torso.ring(0.95).c[2] + Math.cos(angle) * neck];
-    const foot = torso.at(0.93, angle, 0.016 * frame.wide);
+    const back = 0.5 - 0.5 * Math.cos(angle);
+    const topY = lerp(frontTop, backTop, back);
+    const radius = neck * lerp(0.96, 1.22, back);
+    const top: Vec3 = [Math.sin(angle) * radius, topY, torso.ring(0.95).c[2] + Math.cos(angle) * radius - back * 0.03 * frame.wide];
+    const foot = torso.at(0.92, angle, 0.016 * frame.wide);
     // It falls down the neck with soft draped cloth folds and flares gently onto the shoulders.
-    const drape = figure.far ? 0 : 0.08 * Math.sin(angle * 7 + seed) * Math.sin(Math.PI * t) + 0.04 * Math.sin(t * Math.PI * 3 + Math.sin(angle * 2));
-    const out = t ** 1.35 + drape;
+    const drape = figure.far ? 0 : 0.06 * Math.sin(angle * 7 + seed) * Math.sin(Math.PI * t) + 0.03 * Math.sin(t * Math.PI * 3 + Math.sin(angle * 2));
+    const out = t ** 1.15 + drape;
     const p: Vec3 = [lerp(top[0], foot[0], out), lerp(top[1], foot[1], t), lerp(top[2], foot[2], out)];
-    return { p, w: t < 0.4 ? [['Neck', 0.7], ['Spine2', 0.3]] : torso.yoke(0.93, angle), shade: lerp(0.52, 0.96, smooth(0.05, 0.55, t)) + (figure.far ? 0 : drape * 0.9) };
+    return { p, w: t < 0.35 ? [['Head', 0.45 * (1 - t / 0.35)], ['Neck', 0.55 + 0.15 * (t / 0.35)], ['Spine2', 0.3 * (t / 0.35)]] : torso.yoke(0.92, angle), shade: lerp(0.45, 0.96, smooth(0.08, 0.58, t)) + (figure.far ? 0 : drape * 0.9) };
   });
 }
 

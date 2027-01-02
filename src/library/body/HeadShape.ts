@@ -49,14 +49,14 @@ export class HeadShape {
 
     const chinY = -0.398 - faceLong - face.chin * 0.026;
     const chinZ = 0.205 + face.chin * 0.088;
-    const chinW = 0.078 + face.jaw * 0.085;
-    const gonialX = (0.14 + face.jaw * 0.115) * wide;
-    const gonialY = -0.268 - faceLong * 0.7;
+    const chinW = 0.078 + face.jaw * 0.074;
+    const gonialX = (0.115 + face.jaw * 0.072) * wide;
+    const gonialY = -0.264 - faceLong * 0.7;
     const skull = ellipsoid([0, 0.132, -0.065 - (face.brow - 0.5) * 0.02], [0.312 * wide, 0.358 + faceLong * 0.25, 0.385 + long * amount]);
     const front = ellipsoid([0, -0.055 - faceLong * 0.3, 0.07], [0.266 * wide, 0.352 + faceLong * 0.5 + long * 0.012, 0.274 + volume * 0.01]);
-    const jaw = ellipsoid([0, -0.252 - faceLong * 0.65, 0.055 + (face.jaw - 0.5) * 0.035], [(0.175 + face.jaw * 0.125) * wide, 0.172 + face.jaw * 0.028, 0.248 + (face.jaw - 0.5) * 0.028]);
-    // Anatomical mandible running from the jaw corner forward into the chin: square on heavy jaws, oval/heart on slender ones.
-    const mandible = paired(rod([gonialX, gonialY, 0.05], [chinW * 0.82, chinY + 0.024, chinZ - 0.02], 0.052 + face.jaw * 0.036, 0.046 + face.jaw * 0.032));
+    const jaw = ellipsoid([0, -0.252 - faceLong * 0.65, 0.055 + (face.jaw - 0.5) * 0.032], [(0.172 + face.jaw * 0.088) * wide, 0.172 + face.jaw * 0.024, 0.248 + (face.jaw - 0.5) * 0.026]);
+    // Anatomical mandible running from the jaw corner forward into the chin, staying within the zygomatic arch.
+    const mandible = paired(rod([gonialX, gonialY, 0.06], [chinW * 0.8, chinY + 0.024, chinZ - 0.02], 0.042 + face.jaw * 0.024, 0.04 + face.jaw * 0.024));
     const chin = ellipsoid([0, chinY, chinZ], [chinW, 0.068 + face.chin * 0.014, 0.072 + face.chin * 0.016]);
     const cheek = paired(ellipsoid([0.156 * wide + broad * 0.013 + (face.cheeks - 0.5) * 0.022, -0.07 + (face.cheeks - 0.5) * 0.02 - (style?.age ?? 0) * 0.017, 0.2 + (face.cheeks - 0.5) * 0.024], [0.074 + face.cheeks * 0.018, 0.054 + face.cheeks * 0.01, 0.07 + face.cheeks * 0.042]));
     const brow = ellipsoid([0, 0.083 - (face.brow - 0.5) * 0.02, 0.246 + face.brow * 0.092], [0.196 * wide, 0.038 + face.brow * 0.018, 0.058 + face.brow * 0.022]);
@@ -76,7 +76,7 @@ export class HeadShape {
     const corners = paired(ellipsoid([mouthHalf * 1.02, mouthY - 0.004, 0.348], [0.016, 0.013, 0.022]));
     const ditch = ellipsoid([0, mouthY + 0.052, 0.362], [0.012, 0.022, 0.026]);
     const nostrils = paired(ellipsoid([0.025 + face.noseWidth * 0.022, noseTip[1] - 0.024, noseTip[2] - 0.048], [0.014, 0.018, 0.024]));
-    const melt: readonly (readonly [Field, number])[] = [[front, 0.09], [jaw, 0.08], [mandible, 0.075], [chin, 0.09], [cheek, 0.082], [brow, 0.058], [muzzle, 0.1]];
+    const melt: readonly (readonly [Field, number])[] = [[front, 0.09], [jaw, 0.085], [mandible, 0.095], [chin, 0.09], [cheek, 0.085], [brow, 0.058], [muzzle, 0.1]];
     const details: readonly (readonly [Field, number])[] = [[bridgeUpper, 0.036], [bridgeLower, 0.034], [ball, 0.02], [base, 0.025], [wing, 0.02], [upper, 0.016], [lower, 0.016]];
     this.field = (p) => {
       const d = carve(melt.reduce((sum, [part, k]) => join(sum, part(p), k), skull(p)), socket(p), 0.055);

@@ -95,11 +95,11 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const dx = Math.abs(x) - centre[0], dy = y - centre[1];
         const angle = Math.atan2(dy, dx);
         const radius = Math.hypot(dy, dx) / r;
-        const lidShadow = smooth(-0.04, 0.40, dy / r) * 0.42;
-        const limbal = smooth(0.42, 0.56, radius) * 0.52;
-        const collarette = 0.14 * Math.exp(-(((radius - 0.32) / 0.08) ** 2));
+        const lidShadow = smooth(-0.14, 0.34, dy / r) * 0.46;
+        const limbal = smooth(0.42, 0.56, radius) * 0.54;
+        const collarette = 0.15 * Math.exp(-(((radius - 0.32) / 0.08) ** 2));
         const fibres = 0.09 * Math.sin(17 * angle + radius * 7) + 0.05 * Math.sin(29 * angle - radius * 5);
-        return { p,w,shade: Math.max(0.24, (0.94 + fibres + collarette - limbal) * (1 - lidShadow)) };
+        return { p,w,shade: Math.max(0.22, (0.95 + fibres + collarette - limbal) * (1 - lidShadow)) };
       }
       if (part === 'pupil' && !blind) {
         return { p,w,shade: 1,flush: 1 };
@@ -110,9 +110,9 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const dx = Math.abs(Math.abs(x) - centre[0]) / r;
         const dy = (y - centre[1]) / r;
         // Sclera sits in soft shadow under the upper lid and in the eye corners.
-        const lidShadow = smooth(0.0, 0.48, dy) * 0.44;
-        const cornerShadow = smooth(0.42, 0.92, dx) * 0.26;
-        return { p,w,shade: Math.max(0.40, 0.91 * (1 - lidShadow) * (1 - cornerShadow)) };
+        const lidShadow = smooth(-0.12, 0.38, dy) * 0.48;
+        const cornerShadow = smooth(0.24, 0.82, dx) * 0.36;
+        return { p,w,shade: Math.max(0.34, 0.88 * (1 - lidShadow) * (1 - cornerShadow)) };
       }
       if (part === 'ear') return { p,w,shade: 0.72+0.26*smooth(0.24,0.4,Math.abs(x)),flush: 0.6 };
       if (role === 'mouth') return { p,w,shade: part === 'lining' ? 0.14 : 0.46,flush: 1 };

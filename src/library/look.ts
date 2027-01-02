@@ -17,7 +17,7 @@ const ROUGH: Readonly<Record<Zone, number>> = {
 };
 const FIXED: Readonly<Record<Zone, string>> = {
   skin: '#8a6a58', hair: '#3a2a1e', iris: '#5a4030', main: '#6a5a48', second: '#6a5a48', trim: '#6a5a48', leather: '#5a4030', metal: '#8a8a8a',
-  wood: '#7a5a3a', eye: '#e2dbcf', dark: '#120e0d', glow: '#ffca78', straw: '#c8a460', linen: '#cdbf9f',
+  wood: '#7a5a3a', eye: '#cdc4b8', dark: '#120e0d', glow: '#ffca78', straw: '#c8a460', linen: '#cdbf9f',
   fur: '#7a6a58', under: '#b8a88e', scale: '#5a5a48', membrane: '#7a5248', horn: '#b8a888'
 };
 

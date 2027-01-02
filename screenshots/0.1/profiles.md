@@ -4,7 +4,7 @@
 
 Front and side profiles across sexes, ages and peoples.
 
-Version 0.1, commit ae65cdd30 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 19664e85c with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 
