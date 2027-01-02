@@ -4,7 +4,7 @@
 
 Rakhnids on the bones of eight legs: a walk, a blow and a fall.
 
-Version 0.1, commit a52e08d45 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 7fe43a273 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 

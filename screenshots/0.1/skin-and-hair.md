@@ -4,7 +4,7 @@
 
 Skin, hair, brows and beards on detailed heads, from close by.
 
-Version 0.1, commit a52e08d45 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 7fe43a273 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 
