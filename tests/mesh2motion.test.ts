@@ -4,10 +4,13 @@ import { HUMANOID } from '../src/library/rig/bones';
 import {
   mapMesh2MotionBone,
   MESH2MOTION_BONE_MAP,
+  MESH2MOTION_CLIP_IDS,
+  mesh2MotionDuration,
   retargetMesh2MotionTracks,
+  sampleMesh2MotionClip,
   sampleRetargetedClip
 } from '../src/library/motion/mesh2motion';
-import { retargetThreeClip } from '../src/library/three/mesh2motionLoader';
+import { createMesh2MotionClip, retargetThreeClip } from '../src/library/three/mesh2motionLoader';
 import { axisAngle } from '../src/library/vec';
 
 describe('Mesh2Motion retargeting adapter', () => {
@@ -61,5 +64,26 @@ describe('Mesh2Motion retargeting adapter', () => {
     expect(clip.tracks.map((t) => t.name)).toEqual(['RightArm.quaternion', 'Hips.position']);
     expect(retargeted.rotations).toHaveLength(1);
     expect(retargeted.hipTrack).toBeDefined();
+  });
+
+  it('samples all 20 baked CC0 Mesh2Motion clips cleanly with proportion scaling and builds Three.js clips', () => {
+    expect(MESH2MOTION_CLIP_IDS).toHaveLength(20);
+    for (const id of MESH2MOTION_CLIP_IDS) {
+      const dur = mesh2MotionDuration(id);
+      expect(dur, id).toBeGreaterThan(0);
+      const human = sampleMesh2MotionClip(id, dur * 0.5, 0.92);
+      const dwarf = sampleMesh2MotionClip(id, dur * 0.5, 0.62);
+      expect(human.turns.every(Number.isFinite), id).toBe(true);
+      expect(human.hip.every(Number.isFinite), id).toBe(true);
+      // Unit quaternions across all 55 bones.
+      for (let b = 0; b < 55; b += 1) {
+        const len = Math.hypot(human.turns[b * 4]!, human.turns[b * 4 + 1]!, human.turns[b * 4 + 2]!, human.turns[b * 4 + 3]!);
+        expect(len, `${id}:bone${b}`).toBeCloseTo(1, 3);
+      }
+      // Proportion-scaled hip motion: dwarf hip displacement <= human hip displacement.
+      expect(Math.abs(dwarf.hip[1]!)).toBeLessThanOrEqual(Math.abs(human.hip[1]!) + 1e-6);
+      const threeClip = createMesh2MotionClip(id, 0.92);
+      expect(threeClip.tracks.length, id).toBeGreaterThan(5);
+    }
   });
 });

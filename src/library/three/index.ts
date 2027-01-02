@@ -16,7 +16,7 @@ export { CLOTH_INSIDE_SHADE, applyClothInside, clothInsideFactor, type ClothInsi
 export { applySkirtDrape, createSkirtBinding, updateSkirtCapsules, type SkirtCapsuleState, type SkirtRigBinding } from './skirtDrape';
 export { applyMorphAtlas, createActiveMorphState, createMorphAtlas, pushOffTuskCapsule, setActiveMorphs, MAX_ACTIVE_MORPHS, type ActiveMorphState, type MorphAtlas } from './morphTexture';
 export { applyCoRSkinning, attachCentersOfRotation, createHeroCoRState, updateHeroCoRState, type HeroCoRState } from './heroSkin';
-export { loadMesh2MotionGlb, retargetThreeClip, type LoadedMesh2Motion } from './mesh2motionLoader';
+export { createMesh2MotionClip, loadMesh2MotionGlb, retargetThreeClip, type LoadedMesh2Motion } from './mesh2motionLoader';
 export { TownRoutine, TOWN_ROUTINES, type RoutineName } from './TownRoutine';
 export { TownActivities } from './TownActivities';
 export { ResidentDetail } from './ResidentDetail';

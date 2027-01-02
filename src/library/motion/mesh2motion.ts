@@ -1,3 +1,4 @@
+import mesh2motionData from '../../config/mesh2motion.generated.json';
 import { HUMANOID, NPC_BONES } from '../rig/bones';
 import { swingTwist } from '../rig/swingTwist';
 import { axisAngle, clamp, conjugate, multiply, nlerp, type Quat, type Vec3 } from '../vec';
@@ -200,4 +201,61 @@ export function sampleRetargetedClip(clip: RetargetedClip, time: number, loop = 
     }
   }
   return { turns, hip };
+}
+
+type BakedClipRecord = {
+  readonly duration: number;
+  readonly samples: number;
+  readonly tracks: Readonly<Record<string, readonly number[]>>;
+  readonly hip?: readonly number[];
+};
+
+const BAKED_CLIPS = mesh2motionData.clips as Readonly<Record<string, BakedClipRecord>>;
+
+/** All 20 built-in CC0 Mesh2Motion animation clips baked into the library. */
+export const MESH2MOTION_CLIP_IDS = [
+  'cheer', 'clap', 'bow', 'angry', 'confused', 'defend', 'dodgeLeft', 'dodgeRight', 'dodgeBack',
+  'daggerStab', 'bowPull', 'bowRelease', 'farmHarvest', 'farmWater', 'fishingCast', 'fishingReel',
+  'dance', 'drunkWalk', 'crouchIdle', 'crouchWalk'
+] as const;
+export type Mesh2MotionClipId = (typeof MESH2MOTION_CLIP_IDS)[number];
+
+const bakedCache = new Map<string, RetargetedClip>();
+
+/** Returns the cached `RetargetedClip` for a built-in CC0 Mesh2Motion clip (normalized to 1 m hip height). */
+export function getMesh2MotionClip(id: Mesh2MotionClipId): RetargetedClip {
+  const cached = bakedCache.get(id);
+  if (cached) return cached;
+  const raw = BAKED_CLIPS[id];
+  if (!raw) throw new Error(`Unknown Mesh2Motion clip: ${String(id)}.`);
+  const times = new Float32Array(raw.samples);
+  for (let i = 0; i < raw.samples; i += 1) times[i] = (i / Math.max(1, raw.samples - 1)) * raw.duration;
+  const rotations: RetargetedQuatTrack[] = Object.entries(raw.tracks).map(([boneName, values]) => ({
+    boneIndex: HUMANOID.index(boneName),
+    boneName,
+    times,
+    values: Float32Array.from(values)
+  }));
+  const hipTrack = raw.hip ? { times, values: Float32Array.from(raw.hip) } : undefined;
+  const clip: RetargetedClip = { name: id, duration: raw.duration, rotations, ...(hipTrack ? { hipTrack } : {}) };
+  bakedCache.set(id, clip);
+  return clip;
+}
+
+export function mesh2MotionDuration(id: Mesh2MotionClipId): number {
+  return getMesh2MotionClip(id).duration;
+}
+
+/**
+ * Samples any built-in CC0 Mesh2Motion clip into a proportion-scaled `NpcPose` for any Drusniel race
+ * (`legLength` scales normalized hip displacement cleanly for dwarfs, goblins, humans, elves, and giants).
+ */
+export function sampleMesh2MotionClip(id: Mesh2MotionClipId, time: number, legLength = 0.92, loop = true): NpcPose {
+  const pose = sampleRetargetedClip(getMesh2MotionClip(id), time, loop);
+  if (legLength !== 1) {
+    pose.hip[0]! *= legLength;
+    pose.hip[1]! *= legLength;
+    pose.hip[2]! *= legLength;
+  }
+  return pose;
 }

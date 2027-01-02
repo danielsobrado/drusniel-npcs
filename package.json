@@ -56,6 +56,7 @@
     "clay": "node scripts/clay.mjs",
     "lab:check": "node scripts/check-lab.mjs",
     "mesh2motion": "node scripts/mesh2motion.mjs",
+    "bake:mesh2motion": "node scripts/bake-mesh2motion.mjs",
     "test": "npm run generate:config && vitest run",
     "verify": "npm run check:config && npm run check:layers && npm run test && npm run build:app && npm run build:lib",
     "pack:check": "npm run build:lib && node scripts/verify-packed-package.mjs",

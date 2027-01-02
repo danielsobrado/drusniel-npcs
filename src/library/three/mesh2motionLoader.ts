@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
+  getMesh2MotionClip,
   retargetMesh2MotionTracks,
+  type Mesh2MotionClipId,
   type RawBoneTrack,
   type RetargetedClip,
   type RetargetOptions
@@ -46,15 +48,29 @@ export function retargetThreeClip(
   return { clip: new THREE.AnimationClip(retargeted.name, retargeted.duration, outTracks), retargeted };
 }
 
+/** Builds a native Three.js `AnimationClip` for any built-in CC0 Mesh2Motion clip, scaled to `legLength`. */
+export function createMesh2MotionClip(id: Mesh2MotionClipId, legLength = 0.92): THREE.AnimationClip {
+  const clip = getMesh2MotionClip(id);
+  const tracks: THREE.KeyframeTrack[] = clip.rotations.map(
+    (r) => new THREE.QuaternionKeyframeTrack(`${r.boneName}.quaternion`, r.times, r.values)
+  );
+  if (clip.hipTrack) {
+    const scaled = clip.hipTrack.values.map((v) => v * legLength);
+    tracks.push(new THREE.VectorKeyframeTrack('Hips.position', clip.hipTrack.times, scaled));
+  }
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
 /**
  * Loads a Mesh2Motion `.glb` animation bundle (URL or ArrayBuffer) via `GLTFLoader`
  * and retargets all contained clips onto Drusniel's canonical 55-bone `HUMANOID` rig.
  */
 export async function loadMesh2MotionGlb(
   source: string | ArrayBuffer,
-  options?: RetargetOptions
+  options?: RetargetOptions & { readonly meshoptDecoder?: unknown }
 ): Promise<LoadedMesh2Motion> {
   const loader = new GLTFLoader();
+  if (options?.meshoptDecoder) loader.setMeshoptDecoder(options.meshoptDecoder as never);
   const gltf = typeof source === 'string'
     ? await loader.loadAsync(source)
     : await new Promise<{ animations: THREE.AnimationClip[] }>((resolve, reject) => loader.parse(source, '', resolve, reject));

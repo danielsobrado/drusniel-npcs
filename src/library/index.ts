@@ -25,10 +25,15 @@ export { checkSkinClipping, type ClippingReport } from './rig/checkClipping';
 export { computeCentersOfRotation, skinCoR } from './rig/corSkin';
 export { resolveWardrobeConflicts, WARDROBE_EXCLUSIONS, type WardrobeTag } from './clothes/wardrobeRules';
 export {
+  getMesh2MotionClip,
   mapMesh2MotionBone,
   MESH2MOTION_BONE_MAP,
+  MESH2MOTION_CLIP_IDS,
+  mesh2MotionDuration,
   retargetMesh2MotionTracks,
+  sampleMesh2MotionClip,
   sampleRetargetedClip,
+  type Mesh2MotionClipId,
   type RawBoneTrack,
   type RetargetedClip,
   type RetargetedQuatTrack,
