@@ -23,8 +23,10 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
   const realistic = dna.appearance?.revision === 4;
   const foot = neckFoot(figure);
   const stubble = dna.hair.beard === 'stubble' ? 0.52 : 0;
-  const fullBeard = dna.hair.beard !== 'none' && dna.hair.beard !== 'stubble' ? 0.16 : 0;
-  const scalpAo = dna.hair.style !== 'bald' ? 0.2 : 0;
+  const fullBeard = dna.hair.beard !== 'none' && dna.hair.beard !== 'stubble' ? 0.26 : 0;
+  const scalpAo = dna.hair.style !== 'bald' ? 0.24 : 0;
+  const hooded = dna.wear.head === 'hood';
+  const browBand = dna.wear.head === 'circlet' || dna.wear.head === 'cap' || dna.wear.head === 'helmet' || dna.wear.head === 'minerHelmet';
   rest.parts.forEach(({ part, net, jaw }, piece) => {
     const [role, zone] = MATERIAL[part];
     const soft = part === 'skin' || part === 'lining';
@@ -64,9 +66,11 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const upperLip = dyM >= 0 ? smooth(upH * 1.06, upH * 0.72, dyM) * smooth(1.04, 0.84, ms) * lipFront : 0;
         const lowerLip = dyM < 0 ? smooth(loH * 1.06, loH * 0.72, -dyM) * smooth(1.02, 0.82, ms) * lipFront : 0;
         const lip = Math.max(upperLip, lowerLip) * 0.92;
-        const underLip = Math.exp(-(((dyM + mouth.lower * 1.45) / 0.022) ** 2)) * smooth(0.9, 0.3, ms) * lipFront * 0.13;
-        const orbit = realistic ? Math.exp(-(((ax-globe[0])/0.105)**2 + ((y-globe[1])/0.07)**2))*smooth(0,0.2,z) : 0;
-        const warmth = (realistic ? surface.warmth : 0.14)*smooth(0.12,0.28,z)*Math.exp(-((y+0.10)**2)/0.042);
+        const underLip = Math.exp(-(((dyM + mouth.lower * 1.45) / 0.022) ** 2)) * smooth(0.9, 0.3, ms) * lipFront * 0.18;
+        const mouthCorner = Math.exp(-(((ax - mouth.half * 1.0) / 0.02) ** 2 + ((dyM + 0.004) / 0.016) ** 2)) * lipFront * 0.22;
+        const orbit = Math.exp(-(((ax-globe[0])/0.105)**2 + ((y-globe[1])/0.072)**2))*smooth(0,0.2,z) * (realistic ? surface.shadow : 0.2);
+        const browUnder = Math.exp(-(((ax - globe[0] * 0.96) / 0.095) ** 2 + ((y - (globe[1] + eye.radius * 1.15)) / 0.028) ** 2)) * smooth(0.14, 0.3, z) * 0.16;
+        const warmth = (realistic ? surface.warmth : 0.16)*smooth(0.12,0.28,z)*Math.exp(-((y+0.10)**2)/0.042);
         // Upper lash line, inner-canthus shadow, and soft orbital crease frame the eyes with real depth.
         const ex = (ax - globe[0]) / Math.max(0.01, eye.long);
         const ey = y - globe[1];
@@ -74,19 +78,22 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const upperArc = eye.open * LIDS[0] * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
         const lowerArc = -eye.open * LIDS[1] * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
         const lashSpan = smooth(1.08, 0.82, Math.abs(ex)) * eyeFront;
-        const upperLash = Math.exp(-(((ey - upperArc) / (eye.radius * 0.14)) ** 2)) * lashSpan * 0.62;
-        const lowerLash = Math.exp(-(((ey - lowerArc) / (eye.radius * 0.13)) ** 2)) * lashSpan * smooth(-0.15, 0.55, ex) * 0.22;
-        const crease = Math.exp(-(((ey - (upperArc + eye.radius * 0.32)) / (eye.radius * 0.26)) ** 2)) * smooth(1.25, 0.55, Math.abs(ex)) * eyeFront * 0.17;
-        const innerSocket = Math.exp(-(((ax - (globe[0] - eye.long * 0.82)) / (eye.radius * 0.7)) ** 2 + ((ey - eye.radius * 0.22) / (eye.radius * 0.65)) ** 2)) * eyeFront * 0.14;
-        const alar = Math.exp(-(((ax - (nose.wing[0] + nose.wing[1] * 0.65)) / 0.022) ** 2 + ((y - (nose.tip[0] - 0.008)) / 0.024) ** 2)) * smooth(0.22, 0.36, z) * 0.14;
+        const upperLash = Math.exp(-(((ey - upperArc) / (eye.radius * 0.14)) ** 2)) * lashSpan * 0.64;
+        const lowerLash = Math.exp(-(((ey - lowerArc) / (eye.radius * 0.13)) ** 2)) * lashSpan * smooth(-0.15, 0.55, ex) * 0.24;
+        const crease = Math.exp(-(((ey - (upperArc + eye.radius * 0.32)) / (eye.radius * 0.26)) ** 2)) * smooth(1.25, 0.55, Math.abs(ex)) * eyeFront * 0.2;
+        const innerSocket = Math.exp(-(((ax - (globe[0] - eye.long * 0.82)) / (eye.radius * 0.72)) ** 2 + ((ey - eye.radius * 0.22) / (eye.radius * 0.68)) ** 2)) * eyeFront * 0.18;
+        const alar = Math.exp(-(((ax - (nose.wing[0] + nose.wing[1] * 0.65)) / 0.024) ** 2 + ((y - (nose.tip[0] - 0.008)) / 0.026) ** 2)) * smooth(0.22, 0.36, z) * 0.18;
+        // Hood casts deep soft shadow over the forehead, temples and outer jaw; circlets/caps cast a subtle brow-band shadow.
+        const hoodAo = hooded ? Math.min(0.42, (smooth(0.06, 0.24, y) * 0.36 + smooth(0.18, 0.3, ax) * 0.26) * smooth(0.05, 0.28, z)) : 0;
+        const bandAo = browBand ? Math.exp(-(((y - 0.21) / 0.036) ** 2)) * smooth(0.1, 0.28, z) * 0.22 : 0;
         // Cheekbone warmth and gentle hollow definition.
         const cheekWarmth = skin.flush * smooth(0.14, 0.3, z) * Math.exp(-(((y - cheek.at[1]) ** 2) + ((ax - cheek.at[0]) ** 2)) / 0.011);
-        const noseWarmth = 0.16 * smooth(0.26, 0.42, z) * Math.exp(-(((y - nose.tip[0]) / 0.06) ** 2 + (ax / 0.055) ** 2));
+        const noseWarmth = 0.18 * smooth(0.26, 0.42, z) * Math.exp(-(((y - nose.tip[0]) / 0.06) ** 2 + (ax / 0.055) ** 2));
         // Only the chin darkens the throat: further down it is as bright as the chest it runs into.
-        const featureShade = Math.min(0.68, upperLash + lowerLash + crease + innerSocket + alar + upperLip * 0.14 + underLip);
+        const featureShade = Math.min(0.72, upperLash + lowerLash + crease + innerSocket + browUnder + alar + upperLip * 0.18 + underLip + mouthCorner + hoodAo + bandAo);
         const shade = lerp(head.shade(local),0.95,smooth(-0.48,-0.66,y)) * (1 - featureShade);
         const hairShadow = (1 - scalpAo * scalpMask(local, 0)) * (1 - (stubble + fullBeard) * beardMask(local));
-        return { p,w,shade: shade*(1-orbit*surface.shadow)*hairShadow,flush: Math.min(1, Math.max(lip, head.flush(local)*0.7 + warmth + cheekWarmth + noseWarmth)),edge: scar(local) };
+        return { p,w,shade: shade*(1-orbit)*hairShadow,flush: Math.min(1, Math.max(lip, head.flush(local)*0.7 + warmth + cheekWarmth + noseWarmth)),edge: scar(local) };
       }
       if (part === 'iris' && !blind) {
         const centre = rest.form.globe;

@@ -212,7 +212,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const use = fabric.mul(detail.y).mul(middle.b.mul(0.35).add(0.42));
   const dyedSurface = mix(raw, vec3(0.33,0.31,0.27), kindOf(SURFACE.repair).mul(0.26));
   const plain = mix(dyedSurface, vec3(0.5,0.46,0.4), grey)
-    .mul(iris.add(1).add(accent).sub(use).sub(lidShade.mul(0.14)).sub(folds.mul(complexion.shade)))
+    .mul(iris.add(1).add(accent).sub(use).sub(lidShade.mul(0.16)).sub(folds.mul(complexion.shade * 1.45)))
     .add(fabric.mul(detail.z).mul(fine.r).mul(0.12));
 
   // Mud from the ground up, and dirt in every fold.

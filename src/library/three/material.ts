@@ -64,6 +64,13 @@ export function npcMaterial(): THREE.MeshPhysicalNodeMaterial {
   const row = uniform(0).onObjectUpdate(({ object }: { object: THREE.Object3D | null }) => (object?.userData.npcRow as number | undefined) ?? 0);
   shared = dressMaterial(new SkinMaterial(), row);
   shared.name = 'npc';
+  const lease = acquireTiles(shared);
+  shared.addEventListener('dispose', () => lease.release());
+  void lease.ready.then((tiles) => {
+    if (!shared || !tiles) return;
+    dressMaterial(shared, row, tiles);
+    shared.needsUpdate = true;
+  });
   return shared;
 }
 

@@ -4,7 +4,7 @@
 
 Faces of several peoples from close by.
 
-Version 0.1, commit 9eb6ad99c, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 777d98ce7 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 
@@ -18,22 +18,46 @@ By hand: give this to the tool `npc_render` of `mcp/server.mjs`, or set the same
 {
   "subjects": [
     {
-      "preset": "innkeeper"
+      "preset": "innkeeper",
+      "set": {
+        "detailed": true,
+        "anatomy": true
+      }
     },
     {
-      "preset": "seed-keeper"
+      "preset": "seed-keeper",
+      "set": {
+        "detailed": true,
+        "anatomy": true
+      }
     },
     {
-      "preset": "venemora-acolyte"
+      "preset": "venemora-acolyte",
+      "set": {
+        "detailed": true,
+        "anatomy": true
+      }
     },
     {
-      "preset": "vault-councillor"
+      "preset": "vault-councillor",
+      "set": {
+        "detailed": true,
+        "anatomy": true
+      }
     },
     {
-      "preset": "salvage-ironsmith"
+      "preset": "salvage-ironsmith",
+      "set": {
+        "detailed": true,
+        "anatomy": true
+      }
     },
     {
-      "preset": "elder"
+      "preset": "elder",
+      "set": {
+        "detailed": true,
+        "anatomy": true
+      }
     }
   ],
   "views": [

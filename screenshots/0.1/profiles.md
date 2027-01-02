@@ -4,7 +4,7 @@
 
 Front and side profiles across sexes, ages and peoples.
 
-Version 0.1, commit 9eb6ad99c, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 777d98ce7 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 
@@ -21,6 +21,8 @@ By hand: give this to the tool `npc_render` of `mcp/server.mjs`, or set the same
       "preset": "smith",
       "npcId": "div-1",
       "set": {
+        "detailed": true,
+        "anatomy": true,
         "sex": 0,
         "age": 24
       }
@@ -29,6 +31,8 @@ By hand: give this to the tool `npc_render` of `mcp/server.mjs`, or set the same
       "preset": "innkeeper",
       "npcId": "div-2",
       "set": {
+        "detailed": true,
+        "anatomy": true,
         "sex": 1,
         "age": 26
       }
@@ -37,6 +41,8 @@ By hand: give this to the tool `npc_render` of `mcp/server.mjs`, or set the same
       "preset": "elder",
       "npcId": "div-3",
       "set": {
+        "detailed": true,
+        "anatomy": true,
         "sex": 0,
         "age": 66
       }
@@ -45,6 +51,8 @@ By hand: give this to the tool `npc_render` of `mcp/server.mjs`, or set the same
       "preset": "chartered-burgher",
       "npcId": "div-4",
       "set": {
+        "detailed": true,
+        "anatomy": true,
         "sex": 1,
         "age": 42
       }
@@ -53,6 +61,8 @@ By hand: give this to the tool `npc_render` of `mcp/server.mjs`, or set the same
       "preset": "salvage-ironsmith",
       "npcId": "div-5",
       "set": {
+        "detailed": true,
+        "anatomy": true,
         "sex": 0,
         "age": 38
       }
@@ -61,6 +71,8 @@ By hand: give this to the tool `npc_render` of `mcp/server.mjs`, or set the same
       "preset": "venemora-acolyte",
       "npcId": "div-6",
       "set": {
+        "detailed": true,
+        "anatomy": true,
         "sex": 1,
         "age": 180
       }
