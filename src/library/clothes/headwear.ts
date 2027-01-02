@@ -1,6 +1,7 @@
 import art from '../../config/appearance.generated.json';
 import type { HairRoom } from '../body/hair';
 import type { Figure } from '../body/Figure';
+import { outsideNeck } from '../body/neck';
 import type { Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
 import { along, length, lerp, normalize, profile, scale, smooth, type Vec3 } from '../vec';
@@ -64,26 +65,38 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
   });
 }
 
+/** Metres between a throat and the neck of a hood, for a middling breadth: the few rows of a neck cut its curve short. */
+const CLEAR = 0.02;
+
+/** How steeply below the middle of the head the neck of a hood begins: under the chin before, at the nape behind. */
+const TUCK = profile([[0, 2.4], [Math.PI / 2, 1.25], [Math.PI, 0.6]]);
+
 /** The neck of a hood. What lies on the shoulders goes over its lower edge: see `shoulders` in outer.ts. */
 function cowl(figure: Figure, zone: Zone): void {
   const { frame, torso, head, draft } = figure;
-  const frontTop = head.world([0, -0.3, -0.04])[1];
-  const backTop = head.world([0, -0.1, -0.04])[1];
   const seed = figure.dna.seed * 31;
-  const neck = 0.105 * frame.wide * figure.dna.body.neck ** 0.6;
+  const k = frame.wide;
+  const clear = outsideNeck(figure);
   draft.grid({ zone, cols: figure.count(48, 12), rows: figure.count(10, 4), closed: true }, (u, v) => {
     const angle = u * Math.PI * 2;
     const t = 1 - v;
-    const back = 0.5 - 0.5 * Math.cos(angle);
-    const topY = lerp(frontTop, backTop, back);
-    const radius = neck * lerp(0.96, 1.22, back);
-    const top: Vec3 = [Math.sin(angle) * radius, topY, torso.ring(0.95).c[2] + Math.cos(angle) * radius - back * 0.03 * frame.wide];
-    const foot = torso.at(0.92, angle, 0.016 * frame.wide);
-    // It falls down the neck with soft draped cloth folds and flares gently onto the shoulders.
-    const drape = figure.far ? 0 : 0.05 * Math.sin(angle * 7 + seed) * Math.sin(Math.PI * t) + 0.025 * Math.sin(t * Math.PI * 3 + Math.sin(angle * 2));
+    // It begins on the skin inside the hood, whatever the size of the head, so that no edge of it stands free.
+    const down = normalize([Math.sin(angle), -TUCK(Math.abs(angle > Math.PI ? angle - 2 * Math.PI : angle))[0]!, Math.cos(angle)]);
+    const skin = head.cast(down);
+    const top = head.world(along(scale(skin, Math.min(1, UNDER_CHIN / length(skin))), down, 0.02));
+    const foot = torso.at(0.92, angle, 0.016 * k);
+    // A chin can hang as low as the shoulders.
+    const low = Math.min(foot[1], top[1] - 0.02 * k);
+    const drape = figure.far ? 0 : (0.05 * Math.sin(angle * 7 + seed) + 0.025 * Math.sin(t * Math.PI * 2 + Math.sin(angle * 2))) * Math.sin(Math.PI * t);
     const out = t ** 1.75 + drape;
-    const p: Vec3 = [lerp(top[0], foot[0], out), lerp(top[1], foot[1], t), lerp(top[2], foot[2], out)];
-    return { p, w: t < 0.35 ? [['Head', 0.45 * (1 - t / 0.35)], ['Neck', 0.55 + 0.15 * (t / 0.35)], ['Spine2', 0.3 * (t / 0.35)]] : torso.yoke(0.92, angle), shade: lerp(0.45, 0.96, smooth(0.08, 0.58, t)) + (figure.far ? 0 : drape * 0.9) };
+    let p: Vec3 = [lerp(top[0], foot[0], out), lerp(top[1], low, t), lerp(top[2], foot[2], out)];
+    // A throat stands out before the line from chin to chest.
+    for (let i = 0; i < 4; i += 1) p = along(p, [Math.sin(angle), 0, Math.cos(angle)], Math.max(0, (figure.far ? 1.5 : 1) * CLEAR * k - head.distance(p)) * smooth(0, 0.1, t) * smooth(1, 0.6, t));
+    p = clear(p, (figure.far ? 1.5 : 1) * CLEAR * k);
+    // Its top turns with the hood it is tucked into.
+    const own = smooth(0.45, 0, t);
+    const w = [['Head', own] as const, ...torso.yoke(lerp(1, 0.92, smooth(0.3, 0.8, t)), angle).map(([bone, part]) => [bone, part * (1 - own)] as const)];
+    return { p, w, shade: lerp(0.45, 0.96, smooth(0.08, 0.58, t)) + drape * 0.9 };
   });
 }
 

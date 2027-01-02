@@ -34,6 +34,17 @@ export function shareBones(figure: Figure, own: Weights, other: Near): Weights {
   return [...sum];
 }
 
+/** The most a cloth over the shoulders goes with an arm: less and it stands off one that hangs, more and it tears under one that is raised. */
+const CARRIED = 0.85;
+
+/** Bones of a point that lies over trunk and sleeve: mostly those of the one it is nearer to. */
+export function overBones(figure: Figure, trunk: Weights, away: number, sleeve: Near): Weights {
+  const arm = clamp(0.5 + (away - sleeve.d) / (2 * SPREAD * figure.frame.wide), 0, CARRIED);
+  const sum = new Map<string, number>();
+  for (const [list, share] of [[trunk, 1 - arm], [sleeve.w(), arm]] as const) if (share > 0) for (const [bone, part] of list) sum.set(bone, (sum.get(bone) ?? 0) + part * share);
+  return [...sum];
+}
+
 /** The sleeve of a side as a surface, `ease` metres off the arm, for the trunk to run into. */
 export function sleeveNear(figure: Figure, ease: number): (p: Vec3) => Near {
   const radii = { Left: armRadius(figure, 'Left'), Right: armRadius(figure, 'Right') };

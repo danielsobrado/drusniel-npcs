@@ -11,7 +11,7 @@ import { mend } from './tailoring';
 import { Cover, band, drawCover } from './Cover';
 import { lump, rod, strap } from './shapes';
 import { armRadius } from '../body/limbs';
-import { shareBones, sleeveNear } from './armhole';
+import { overBones, shareBones, sleeveNear } from './armhole';
 
 /** A flat piece of cloth that lies on the trunk between two angles, from one height to another. */
 function panel(figure: Figure, cover: Cover, zone: Zone, middle: number, half: (t: number) => number, from: number, to: number, lift = 0.008): void {
@@ -87,15 +87,15 @@ function shoulders(figure: Figure, cover: Cover, { zone, low, arm: reach, thick,
     const off = (row === last ? -0.012 : row === 0 ? 0.002 : plate + thick * (0.65 + 0.35 * Math.sin(Math.PI * t) + 0.3 * t) * smooth(-0.15, 0.3, t) + 0.004 + fold) * k;
     // Behind a bent neck the way out runs along the cloth and never leaves it, so it has an end.
     const reached = lerp(length(sub(neck, middle)), length(sub(hem, middle)), t);
-    // The way ends inside the arm, and a heavy one is thicker than the slack.
-    const limit = 1.15 * reached + (figure.dna.body.heavy ?? 0) * 0.75 * upperArm * Math.sin(angle) ** 2 * t;
+    // The way ends inside the arm, and a strong one is thicker than the slack.
+    const limit = 1.15 * reached + 0.7 * upperArm * Math.sin(angle) ** 2 * t;
     let r = reached;
     let p = along(middle, toward, r);
     for (let i = 0; i < 24; i += 1) {
       r = clamp(r + 0.7 * (off - join(cover.near(p).d, sleeve(p).d, 0.06 * k)), 0, limit + Math.max(off, 0));
       p = along(middle, toward, r);
     }
-    return { p, w: shareBones(figure, torso.yoke(Math.min(0.96, torso.share(p[1])), angle), sleeve(p)), shade: inner ? 0.4 : lerp(0.82, 1, t), edge: row === 1 || row === 2 ? 1 : 0 };
+    return { p, w: overBones(figure, torso.yoke(Math.min(0.96, torso.share(p[1])), angle), cover.near(p).d, sleeve(p)), shade: inner ? 0.4 : lerp(0.82, 1, t), edge: row === 1 || row === 2 ? 1 : 0 };
   });
 }
 

@@ -123,7 +123,9 @@ export function buildTop(figure: Figure): { cover: Cover; bareArm: number } {
   }
   if (!top.under || top.sleeve.zone !== top.under.sleeve.zone) sleeves(figure, reach, 0.02, sewnEase(top) === undefined ? undefined : cover);
   const { shoulder } = figure.dna.marks;
-  if (shoulder !== 'none' && wear.top !== 'plate') pauldron(figure, shoulder === 'left' ? 'Left' : 'Right', 'leather', 0.012);
+  // It is buckled over a cape, a fur or the collar of a hood.
+  const caped = wear.head === 'hood' || wear.back === 'cape' || wear.over === 'mantle' || wear.over === 'shawl';
+  if (shoulder !== 'none' && wear.top !== 'plate') pauldron(figure, shoulder === 'left' ? 'Left' : 'Right', 'leather', caped ? 0.05 : 0.012);
   if (Math.max(top.cut.drop, top.under?.cut.drop ?? 0) > 0.03) throat(figure);
   return { cover: wear.top === 'plate' ? plates(figure, cover) : cover, bareArm };
 }

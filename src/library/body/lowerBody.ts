@@ -1,3 +1,4 @@
+import { HAIR_UNDER } from '../clothes/headwear';
 import { jointOf } from '../rig/Frame';
 import { lerp, mix3, profile, smooth, type Vec3 } from '../vec';
 import { curve } from './curve';
@@ -68,7 +69,8 @@ export function buildLowerBody(figure: Figure): void {
     if (!figure.far) spiderEyes(figure);
   } else {
     coil(figure);
-    cowl(figure);
+    // Under cloth round the whole head it is folded away.
+    if (HAIR_UNDER[figure.dna.wear.head] !== 'covered') cowl(figure);
   }
   figure.draft.role = 'garment';
 }

@@ -8,6 +8,7 @@ import { lerp, mix3, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
 import { beardMask, scalpMask } from './hairline';
 import type { Role, Zone, Weights } from './MeshDraft';
+import { neckFoot, sunk } from './neck';
 import { netCharts } from './netCharts';
 
 const MATERIAL: Record<BustPart, [Role, Zone]> = {
@@ -16,16 +17,11 @@ const MATERIAL: Record<BustPart, [Role, Zone]> = {
 };
 
 export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (mark: string) => number): void {
-  const { draft, head, torso, frame, dna, level } = figure;
+  const { draft, head, frame, dna, level } = figure;
   const { rest } = portraitOf(dna,level);
   const { neck, mouth, nose } = rest.form.anatomy;
-  const base = torso.ring(1.02).c;
   const realistic = dna.appearance?.revision === 4;
-  const baseY = torso.y(0.945) - (realistic ? 0.003 : 0);
-  const radius = 0.084 * frame.wide * dna.body.neck;
-  // Its rim stays inside the shoulders, however thick the neck.
-  const yoke = torso.ring(0.96, -0.012);
-  const rim = Math.min(radius * 1.35, yoke.side);
+  const foot = neckFoot(figure);
   const stubble = dna.hair.beard === 'stubble' ? 0.52 : 0;
   const fullBeard = dna.hair.beard !== 'none' && dna.hair.beard !== 'stubble' ? 0.16 : 0;
   const scalpAo = dna.hair.style !== 'bald' ? 0.2 : 0;
@@ -36,8 +32,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
     const blind = role === 'eye' && dna.marks.eye.startsWith('blind') && side(dna.marks.eye) === sign;
     if (part === 'tusk' && level !== 'near') net = thinTusks(net,level);
     if (part === 'ear') {
-      // Cloth round the whole head lies over ears, unless they end in a long point.
-      if (HAIR_UNDER[dna.wear.head] === 'covered' && rest.form.anatomy.ear.point < 0.1) return;
+      // Cloth round the whole head lies over ears, long ones too.
+      if (HAIR_UNDER[dna.wear.head] === 'covered') return;
       const stride = Math.max(1, Math.floor(net.points.length / 16));
       for (let i = 0; i < net.points.length; i += stride) {
         figure.earBounds.push({ centre: head.world(net.points[i]!), radius: frame.headHeight * 0.045 });
@@ -48,13 +44,11 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
       const [x,y,z] = local;
       const jawShare = typeof jaw === 'number' ? jaw : jaw[i]!;
       const throat = soft ? smooth(-0.36,-0.6,y) * smooth(0.27,0.12,z) : 0;
-      const collar = soft ? smooth(-0.53,-0.86,y) : 0;
+      const collar = soft ? sunk(y) : 0;
       const w: Weights = role === 'eye' ? [[sign > 0 ? 'LeftEye' : 'RightEye',1]] :
         [['Jaw',jawShare*(1-throat)],['Head',(1-jawShare)*(1-throat)],['Neck',throat*(1-collar)],['Spine2',throat*collar]];
       // It spreads sideways into the shoulders, as the muscles there do.
-      const spread = lerp(radius, rim, collar**4);
-      const deep = lerp(radius, Math.min(radius, z > -0.115 ? yoke.front : yoke.back ?? yoke.front), collar**4);
-      const p = mix3(head.world(local), [x*spread/neck[0],baseY,base[2]+(z+0.115)*deep/neck[1]], collar);
+      const p = mix3(head.world(local), [x*foot.side(collar)/neck[0],foot.y,foot.z+(z+0.115)*foot.deep(collar,z > -0.115)/neck[1]], collar);
       if (part === 'skin') {
         const { eye, cheek } = rest.form.anatomy;
         const globe = rest.form.globe;
