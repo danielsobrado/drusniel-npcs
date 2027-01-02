@@ -38,6 +38,8 @@ export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unk
   }:undefined);
   material.anisotropyNode = surface.flow;
   material.colorNode = surface.color;
+  material.opacityNode = surface.opacity;
+  material.alphaTest = 0.45;
   material.aoNode = surface.occlusion;
   material.roughnessNode = surface.roughness;
   material.metalnessNode = surface.metalness;
@@ -46,7 +48,7 @@ export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unk
   // Both are directions in the view, so pores add only how far they lean from the bare surface. Laid on as if they were
   // in the map's space, they would double every slope of a face.
   material.normalNode = surface.poreNormal
-    ? normalize(heightNormal.add((normalMap(surface.poreNormal) as unknown as typeof heightNormal).sub(normalViewGeometry).mul(surface.poreMask.mul(0.65))))
+    ? normalize(heightNormal.add((normalMap(surface.poreNormal) as unknown as typeof heightNormal).sub(normalViewGeometry).mul(surface.poreMask.mul(0.9))))
     : heightNormal;
   material.diffuseRoughnessNode = surface.nap;
   material.sheenNode = surface.sheen;

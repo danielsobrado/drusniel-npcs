@@ -24,7 +24,7 @@ export interface Anatomy {
 }
 
 /** How far the upper and the lower lid stand open at rest, against `eye.open`. */
-export const LIDS = [0.92, 0.96] as const;
+export const LIDS = [0.89, 0.94] as const;
 
 export type AnatomyId = RaceId;
 export const ANATOMY_IDS = Object.keys(rows) as readonly AnatomyId[];

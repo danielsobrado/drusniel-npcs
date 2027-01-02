@@ -19,7 +19,7 @@ function lying({ draft, head, near }: Figure, path: (v: number) => Vec3, width: 
     const across = u * 2 - 1;
     const half = width * (0.35 + 0.65 * smooth(0, 0.3, v)) * (1 - 0.96 * smooth(0.35, 1, v));
     const out = along(along(p, cross(normal, way), across * half), normal, rise(v, p) - Math.abs(across) * half * 0.45);
-    return { p: head.world(out), w: weights(p), shade: tone * lerp(0.72, 1, smooth(0, 0.5, v)) * (1 - 0.12 * Math.abs(across)) };
+    return { p: head.world(out), w: weights(p), shade: tone * lerp(0.7, 1, smooth(0, 0.5, v)) * (1 - 0.16 * Math.abs(across)) };
   });
 }
 

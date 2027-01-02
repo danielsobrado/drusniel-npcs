@@ -111,8 +111,12 @@ export function lock(figure: Figure, path: readonly Vec3[], shape: LockShape, fa
     const c = at(v);
     const end = shape.taper ?? 1;
     // Away from near by its root is under the hair anyway, and its last ring closes the tip.
-    const size = lerp(0.7, 1, smooth(0, 0.18, v)) * (1 - end * smooth(0.35, 1, v) * 0.88) * (figure.near || v < 1 ? 1 : 0.12);
-    return { c, front: shape.thick * h * size, side: shape.width * h * size, w: hairWeights(figure, c[1], root), shade: lerp(0.62, 1, smooth(0, 0.4, v)) };
+    const size = lerp(0.7, 1, smooth(0, 0.18, v)) * (1 - end * smooth(0.35, 1, v) * 0.84) * (figure.near || v < 1 ? 1 : 0.12);
+    const tipFade = smooth(0.58, 1, v);
+    const feather = zone === 'hair' && !shape.plaits && !figure.far && tipFade > 0.02
+      ? (angle: number) => clamp(0.12 + 0.72 * tipFade + 0.36 * Math.abs(Math.sin(angle)) ** 1.6 * smooth(0.45, 0.85, v), 0, 1)
+      : 0;
+    return { c, front: shape.thick * h * size, side: shape.width * h * size, w: hairWeights(figure, c[1], root), shade: lerp(0.62, 1, smooth(0, 0.4, v)), edge: feather };
   });
 }
 

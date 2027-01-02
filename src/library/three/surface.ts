@@ -17,6 +17,7 @@ type Any = any;
 
 export interface Surface {
   readonly color: Any;
+  readonly opacity: Any;
   readonly occlusion: Any;
   readonly flow: Any;
   readonly roughness: Any;
@@ -115,19 +116,30 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const blush = flush.mul(mix(0.34, 0.84, lipZone)).mul(float(1).sub(wrinkles.mul(0.55)));
   // Multi-scale capillary and melanin variation breaks up flat plastic skin tone.
   const skinMicro = read(34);
-  const toneShift = mix(vec3(0.96, 0.98, 1.02), vec3(1.04, 1.01, 0.97), broad.g);
-  const mottled = mix(base, blood, clamp(blush.add(middle.r.sub(0.5).mul(0.3)).add(skinMicro.g.sub(0.5).mul(0.14)), 0, 1))
+  const skinGrain = read(78);
+  const lipLines = abs(texture(noise, vec2(at.x.mul(36), at.y.mul(4)).add(shift)).b.sub(0.5)).mul(2).mul(lipZone).mul(seen(0.004));
+  const toneShift = mix(vec3(0.95, 0.98, 1.03), vec3(1.05, 1.01, 0.96), broad.g);
+  const mottled = mix(base, blood, clamp(blush.add(middle.r.sub(0.5).mul(0.32)).add(skinMicro.g.sub(0.5).mul(0.18)), 0, 1))
     .mul(toneShift)
-    .mul(middle.r.sub(0.5).mul(mix(0.07, 0.15, wrinkles)).add(1))
-    .mul(skinMicro.r.sub(0.5).mul(0.1).mul(seen(0.008)).add(1));
-  const spots = inv(0.24, 0.09, read(9).g).mul(smoothstep(0.38, 0.62, broad.r)).mul(marks.x).mul(0.62);
+    .mul(middle.r.sub(0.5).mul(mix(0.09, 0.17, wrinkles)).add(1))
+    .mul(skinMicro.r.sub(0.5).mul(0.14).mul(seen(0.008)).add(1))
+    .mul(skinGrain.a.sub(0.5).mul(0.11).mul(seen(0.004)).add(1))
+    .mul(float(1).sub(lipLines.mul(0.14)));
+  const spots = inv(0.24, 0.09, read(9).g).mul(smoothstep(0.38, 0.62, broad.r)).mul(marks.x).mul(0.68);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
-  const ageShade = float(1).sub(abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2).sub(0.3).negate().clamp(0, 1).mul(wrinkles).mul(seen(0.02)).mul(0.14));
-  const flesh = mix(mottled.mul(ageShade).mul(mix(vec3(1), vec3(0.6, 0.46, 0.4), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
+  const ageShade = float(1).sub(abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2).sub(0.3).negate().clamp(0, 1).mul(wrinkles).mul(seen(0.02)).mul(0.16));
+  const flesh = mix(mottled.mul(ageShade).mul(mix(vec3(1), vec3(0.58, 0.44, 0.38), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
   const strand = maps ? fine.b : strands.b;
+  const fineStrand = texture(noise, vec2(at.x.mul(18), at.y.mul(1.8)).add(shift)).b;
+  const microStrand = texture(noise, vec2(at.x.mul(42), at.y.mul(3.2)).add(shift.mul(1.7))).b;
+  const cardStrand = fineStrand.mul(0.62).add(microStrand.mul(0.38));
+  const cardMask = hair.mul(step(0.05, edge));
+  const cardAlpha = smoothstep(edge.sub(0.3), edge.add(0.16), cardStrand.mul(0.92).add(0.08));
+  const opacity = mix(float(1), cardAlpha, cardMask);
   const root = kindOf(SURFACE.hair).mul(float(1).sub(smoothstep(0,0.65,detail.z)));
   const hairSeen = seen(0.018);
-  const locks = base.mul(mix(0.95,smoothstep(0.24,0.78,strand).mul(0.54).add(0.68),hairSeen)).mul(float(1).sub(root.mul(0.18)));
+  const hairFiber = mix(strand, cardStrand, cardMask.mul(0.55).add(0.25));
+  const locks = base.mul(mix(0.94, smoothstep(0.18, 0.84, hairFiber).mul(0.68).add(0.56), hairSeen)).mul(float(1).sub(root.mul(0.26)));
 
   // Cloth fades where it is worn, at its edges first.
   const frayed = smoothstep(0.62, 0.86, wear.mul(0.72).add(middle.r.mul(0.42)).add(edge.mul(0.12)));
@@ -225,10 +237,13 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
 
   const lines = abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2);
   const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00014);
-  const poreRelief = skinMicro.r.sub(0.5).mul(0.00018).mul(seen(0.006)).add(middle.g.sub(0.5).mul(0.00012).mul(seen(0.02)));
+  const poreRelief = skinMicro.r.sub(0.5).mul(0.00026).mul(seen(0.006))
+    .add(skinGrain.a.sub(0.5).mul(0.00018).mul(seen(0.003)))
+    .add(middle.g.sub(0.5).mul(0.00014).mul(seen(0.02)))
+    .sub(lipLines.mul(0.00018));
   const relief = pick(
-    [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00018).mul(seen(0.003))).add(poreRelief).add(cut.mul(0.0009)))],
-    [hair, vec3(strand.mul(mix(0.001,0.0008,kindOf(SURFACE.hair))).mul(hairSeen))],
+    [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00024).mul(seen(0.003))).add(poreRelief).add(cut.mul(0.0009)))],
+    [hair, vec3(hairFiber.mul(mix(0.0012,0.001,kindOf(SURFACE.hair))).mul(hairSeen))],
     [cloth, vec3(weave.mul(0.00032).mul(plies).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)).add(patched.mul(0.0022)).add(hang.mul(0.011)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],
@@ -241,7 +256,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   // Pupils carry flush=1 on the cornea so they stay glassy while mouth lining (flush=0) stays matte.
   const pupilCornea = is('dark').mul(step(0.5, flush));
   const baseRough = mix(own.a, float(0.04), pupilCornea);
-  const roughness = clamp(baseRough.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.18).mul(float(1).sub(eye))).add(skinMicro.r.sub(0.5).mul(0.08).mul(skin)).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.09)).sub(lipZone.mul(skin).mul(0.04)), 0.04, 1);
+  const roughness = clamp(baseRough.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.18).mul(float(1).sub(eye))).add(skinMicro.r.sub(0.5).mul(0.11).mul(skin)).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.09)).sub(lipZone.mul(skin).mul(0.06)), 0.04, 1);
   let dye:Any=maps ? color.mul(fine.r.sub(0.5).mul(fleshMask).mul(0.18).add(1)) : color;
   let finish:Any=maps ? clamp((roughness as Any).add(pores.b.sub(0.54).mul(fleshMask)).sub(fine.g.mul(skinOil).mul(0.08)),0.06,1) : roughness;
   let wetness: Any = float(0);
@@ -277,12 +292,12 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const inside = applyClothInside(cloth, dye, sheen, finish);
   dye = inside.color;
   finish = inside.roughness;
-  // Dual-lobe specular: oil/sebum & tear-line clearcoat on skin; Callisto thin-film wet reflectance on eyes (boosted by emotion).
-  const skinCoat = skin.mul(skinOil.mul(0.18).add(0.05).add(wetness.mul(0.25))).add(tearWet.mul(0.35));
-  const eyeMoisture = activity ? eye.mul(activity.y.mul(0.18).add(0.68)) : eye.mul(0.68);
+  // Dual-lobe specular: oil/sebum, moist lips & tear-line clearcoat on skin; Callisto thin-film wet reflectance on eyes.
+  const skinCoat = skin.mul(skinOil.mul(0.2).add(lipZone.mul(0.14)).add(0.05).add(wetness.mul(0.25))).add(tearWet.mul(0.35));
+  const eyeMoisture = activity ? eye.mul(activity.y.mul(0.12).add(0.9)) : eye.mul(0.9);
   const glassy = eyeMoisture.mul(float(1).sub(lining));
   const clearcoat = clamp(max(skinCoat, glassy), 0, 1);
-  const clearcoatRoughness = clamp(mix(mix(skinLight.oil[0]!, skinLight.oil[1]!, max(wetness, tearWet)), 0.05, eye), 0.04, 0.5);
+  const clearcoatRoughness = clamp(mix(mix(skinLight.oil[0]!, skinLight.oil[1]!, max(wetness, tearWet)), 0.025, eye), 0.025, 0.5);
   // Warm dermal Color-Bleed AO on sclera/iris under closing eyelids so lid shadows never turn muddy gray.
   const blinkAmt = activity ? activity.w : float(0);
   const eyeLidAo = clamp(float(1).sub(eye.mul(blinkAmt).mul(0.38)), 0.35, 1) as Any;
@@ -294,6 +309,7 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   return {
     flow: vec2(0, hairAniso),
     color: dye,
+    opacity,
     roughness: finish,
     height: maps ? relief.add(pores.a.sub(1).mul(tile.relief/tile.cavity).mul(fleshMask)) : relief,
     poreNormal,

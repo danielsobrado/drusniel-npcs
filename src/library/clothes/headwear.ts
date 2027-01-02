@@ -48,19 +48,21 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
     const skin = head.cast(direction);
     // Under the chin it closes across the throat instead of running down the neck.
     const p = scale(skin, Math.min(1, UNDER_CHIN / length(skin)));
-    const fold = figure.far ? 0 : 0.012 * Math.sin(away * 9 + Math.sin(round * 2 + seed) * 1.4) * smooth(0, 0.3, t);
-    const drapeFolds = peak > 0 && !figure.far ? 0.01 * Math.sin(round * 6 + t * 5 + seed) * smooth(0.05, 0.35, t) * smooth(0.95, 0.45, t) : 0;
-    const crown = peak * Math.exp(-(((away - 1.95) / 0.55) ** 2)) * Math.max(0, Math.cos(round)) ** 1.6;
-    // A hood hangs loosely off the temples and brow with forward overhang and a deep shaded interior rim.
-    const browOverhang = peak > 0 ? smooth(0.45, 0, t) : 0;
-    const templeLoft = peak > 0 ? 0.042 * (0.45 + 0.55 * Math.sin(Math.abs(round)) ** 2) * smooth(0.75, 0.08, t) : 0;
-    const topLoft = peak > 0 ? 0.036 * Math.max(0, Math.cos(round)) ** 1.5 * smooth(0.7, 0.05, t) : 0;
-    const off = row === 0 ? 0.008 : lift + templeLoft + topLoft + fold + drapeFolds + crown + (row === 1 ? lift * 0.06 : 0);
+    const fold = figure.far ? 0 : 0.015 * Math.sin(away * 8 + Math.sin(round * 2 + seed) * 1.5) * smooth(0, 0.32, t);
+    const drapeFolds = peak > 0 && !figure.far ? (0.014 * Math.sin(round * 5 + t * 4.5 + seed) + 0.006 * Math.cos(round * 9 - t * 6 + seed * 1.7)) * smooth(0.05, 0.35, t) * smooth(0.95, 0.4, t) : 0;
+    const crown = peak * Math.exp(-(((away - 1.9) / 0.52) ** 2)) * Math.max(0, Math.cos(round)) ** 1.45;
+    // A medieval hood hangs loosely off the temples, cheeks and brow with a rolled rim, gravity folds and deep shaded interior.
+    const browOverhang = peak > 0 ? smooth(0.48, 0, t) : 0;
+    const sideDrape = peak > 0 ? 0.036 * (0.35 + 0.65 * Math.sin(Math.abs(round)) ** 1.8) * smooth(0.78, 0.06, t) : 0;
+    const jawBillow = peak > 0 ? 0.026 * smooth(0.55, 1.9, Math.abs(round)) * smooth(2.65, 1.5, Math.abs(round)) * smooth(0.65, 0.04, t) : 0;
+    const topLoft = peak > 0 ? 0.022 * Math.max(0, Math.cos(round)) ** 1.4 * smooth(0.7, 0.04, t) : 0;
+    const rimRoll = peak > 0 && row === 1 ? 0.008 : 0;
+    const off = row === 0 ? 0.005 : lift + sideDrape + jawBillow + topLoft + rimRoll + fold + drapeFolds + crown;
     const moved = along(p, direction, off);
     // Project the upper/side opening of a hood forward into shadow, tapering cleanly to zero at the chin.
-    const forward = peak > 0 && row > 0 ? 0.058 * browOverhang * Math.max(0, 0.5 + 0.5 * Math.cos(round)) ** 1.25 : 0;
+    const forward = peak > 0 && row > 0 ? 0.072 * browOverhang * Math.max(0, 0.52 + 0.48 * Math.cos(round)) ** 1.15 : 0;
     const placed: Vec3 = [moved[0], moved[1], moved[2] + forward];
-    const shade = row === 0 ? 0.14 : row === 1 ? 0.66 : row === 2 ? 0.88 : 0.95 + (fold + drapeFolds) * 14;
+    const shade = row === 0 ? 0.1 : row === 1 ? 0.62 : row === 2 ? 0.88 : 0.94 + (fold + drapeFolds) * 14;
     return { p: head.world(placed), w: HEAD, shade, edge: row === 1 ? 1 : 0 };
   });
 }
@@ -83,12 +85,13 @@ function cowl(figure: Figure, zone: Zone): void {
     // It begins on the skin inside the hood, whatever the size of the head, so that no edge of it stands free.
     const down = normalize([Math.sin(angle), -TUCK(Math.abs(angle > Math.PI ? angle - 2 * Math.PI : angle))[0]!, Math.cos(angle)]);
     const skin = head.cast(down);
-    const top = head.world(along(scale(skin, Math.min(1, UNDER_CHIN / length(skin))), down, 0.02));
-    const foot = torso.at(0.92, angle, 0.016 * k);
+    const sideLoft = 0.02 + 0.036 * Math.abs(Math.sin(angle)) ** 1.4;
+    const top = head.world(along(scale(skin, Math.min(1, UNDER_CHIN / length(skin))), down, sideLoft));
+    const foot = torso.at(0.92, angle, 0.018 * k);
     // A chin can hang as low as the shoulders.
     const low = Math.min(foot[1], top[1] - 0.02 * k);
-    const drape = figure.far ? 0 : (0.05 * Math.sin(angle * 7 + seed) + 0.025 * Math.sin(t * Math.PI * 2 + Math.sin(angle * 2))) * Math.sin(Math.PI * t);
-    const out = t ** 1.75 + drape;
+    const drape = figure.far ? 0 : (0.068 * Math.sin(angle * 6 + seed) + 0.03 * Math.sin(t * Math.PI * 2 + Math.sin(angle * 2))) * Math.sin(Math.PI * t);
+    const out = t ** 1.18 + drape;
     let p: Vec3 = [lerp(top[0], foot[0], out), lerp(top[1], low, t), lerp(top[2], foot[2], out)];
     // A throat stands out before the line from chin to chest.
     for (let i = 0; i < 4; i += 1) p = along(p, [Math.sin(angle), 0, Math.cos(angle)], Math.max(0, (figure.far ? 1.5 : 1) * CLEAR * k - head.distance(p)) * smooth(0, 0.1, t) * smooth(1, 0.6, t));
@@ -138,7 +141,7 @@ const HATS: Readonly<Record<Hat, (figure: Figure) => void>> = {
     for (const x of figure.far ? [] : [-1, 1]) rod(figure, 'second', [figure.head.world([0, nape[1], nape[2] - 0.03]), figure.head.world([x * 0.05, nape[1] - 0.14, nape[2] - 0.07]), figure.head.world([x * 0.08, nape[1] - 0.3, nape[2] - 0.05])], (v) => (0.02 + v * 0.035) * figure.frame.headHeight, HEAD, { flat: 0.35, facing: [1, 0, 0] });
   },
   hood: (figure) => {
-    wrap(figure, 'second', [0.7, 1.0, 1.36], 0.07, 0.09);
+    wrap(figure, 'second', [0.74, 1.04, 1.42], 0.066, 0.095);
     cowl(figure, 'second');
   },
   strawHat: (figure) => lathe(figure, 'straw', [...BRIM(0.86, 0.2, 0.05), [0.345, 0.24, 1], [0.335, 0.31, 1], [0.335, 0.32], [0.315, 0.44], [0.25, 0.5], [0.12, 0.525], [0, 0.53]], { droop: 0.03 }),

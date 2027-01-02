@@ -78,19 +78,21 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const upperArc = eye.open * LIDS[0] * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
         const lowerArc = -eye.open * LIDS[1] * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
         const lashSpan = smooth(1.08, 0.82, Math.abs(ex)) * eyeFront;
-        const upperLash = Math.exp(-(((ey - upperArc) / (eye.radius * 0.14)) ** 2)) * lashSpan * 0.64;
-        const lowerLash = Math.exp(-(((ey - lowerArc) / (eye.radius * 0.13)) ** 2)) * lashSpan * smooth(-0.15, 0.55, ex) * 0.24;
-        const crease = Math.exp(-(((ey - (upperArc + eye.radius * 0.32)) / (eye.radius * 0.26)) ** 2)) * smooth(1.25, 0.55, Math.abs(ex)) * eyeFront * 0.2;
-        const innerSocket = Math.exp(-(((ax - (globe[0] - eye.long * 0.82)) / (eye.radius * 0.72)) ** 2 + ((ey - eye.radius * 0.22) / (eye.radius * 0.68)) ** 2)) * eyeFront * 0.18;
-        const alar = Math.exp(-(((ax - (nose.wing[0] + nose.wing[1] * 0.65)) / 0.024) ** 2 + ((y - (nose.tip[0] - 0.008)) / 0.026) ** 2)) * smooth(0.22, 0.36, z) * 0.18;
+        const upperLash = Math.exp(-(((ey - upperArc) / (eye.radius * 0.14)) ** 2)) * lashSpan * 0.72;
+        const lowerLash = Math.exp(-(((ey - lowerArc) / (eye.radius * 0.13)) ** 2)) * lashSpan * smooth(-0.15, 0.55, ex) * 0.26;
+        const crease = Math.exp(-(((ey - (upperArc + eye.radius * 0.32)) / (eye.radius * 0.26)) ** 2)) * smooth(1.25, 0.55, Math.abs(ex)) * eyeFront * 0.22;
+        const innerSocket = Math.exp(-(((ax - (globe[0] - eye.long * 0.82)) / (eye.radius * 0.72)) ** 2 + ((ey - eye.radius * 0.22) / (eye.radius * 0.68)) ** 2)) * eyeFront * 0.2;
+        const tearTrough = Math.exp(-(((ey + eye.radius * 1.15) / (eye.radius * 0.42)) ** 2)) * smooth(1.15, 0.3, Math.abs(ex)) * eyeFront * 0.11;
+        const philtrum = Math.exp(-((ax / 0.022) ** 2 + ((y - (mouth.at[0] + mouth.upper * 1.9)) / 0.032) ** 2)) * lipFront * 0.12;
+        const alar = Math.exp(-(((ax - (nose.wing[0] + nose.wing[1] * 0.65)) / 0.024) ** 2 + ((y - (nose.tip[0] - 0.008)) / 0.026) ** 2)) * smooth(0.22, 0.36, z) * 0.2;
         // Hood casts deep soft shadow over the forehead, temples and outer jaw; circlets/caps cast a subtle brow-band shadow.
-        const hoodAo = hooded ? Math.min(0.42, (smooth(0.06, 0.24, y) * 0.36 + smooth(0.18, 0.3, ax) * 0.26) * smooth(0.05, 0.28, z)) : 0;
+        const hoodAo = hooded ? Math.min(0.52, (smooth(0.02, 0.22, y) * 0.44 + smooth(0.15, 0.29, ax) * 0.34) * smooth(0.02, 0.26, z)) : 0;
         const bandAo = browBand ? Math.exp(-(((y - 0.21) / 0.036) ** 2)) * smooth(0.1, 0.28, z) * 0.22 : 0;
         // Cheekbone warmth and gentle hollow definition.
         const cheekWarmth = skin.flush * smooth(0.14, 0.3, z) * Math.exp(-(((y - cheek.at[1]) ** 2) + ((ax - cheek.at[0]) ** 2)) / 0.011);
         const noseWarmth = 0.18 * smooth(0.26, 0.42, z) * Math.exp(-(((y - nose.tip[0]) / 0.06) ** 2 + (ax / 0.055) ** 2));
         // Only the chin darkens the throat: further down it is as bright as the chest it runs into.
-        const featureShade = Math.min(0.72, upperLash + lowerLash + crease + innerSocket + browUnder + alar + upperLip * 0.18 + underLip + mouthCorner + hoodAo + bandAo);
+        const featureShade = Math.min(0.76, upperLash + lowerLash + crease + innerSocket + tearTrough + philtrum + browUnder + alar + upperLip * 0.18 + underLip + mouthCorner + hoodAo + bandAo);
         const shade = lerp(head.shade(local),0.95,smooth(-0.48,-0.66,y)) * (1 - featureShade);
         const hairShadow = (1 - scalpAo * scalpMask(local, 0)) * (1 - (stubble + fullBeard) * beardMask(local));
         return { p,w,shade: shade*(1-orbit)*hairShadow,flush: Math.min(1, Math.max(lip, head.flush(local)*0.7 + warmth + cheekWarmth + noseWarmth)),edge: scar(local) };
@@ -101,9 +103,9 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const dx = Math.abs(x) - centre[0], dy = y - centre[1];
         const angle = Math.atan2(dy, dx);
         const radius = Math.hypot(dy, dx) / r;
-        const lidShadow = smooth(-0.14, 0.34, dy / r) * 0.46;
-        const limbal = smooth(0.42, 0.56, radius) * 0.54;
-        const collarette = 0.15 * Math.exp(-(((radius - 0.32) / 0.08) ** 2));
+        const lidShadow = smooth(-0.14, 0.3, dy / r) * 0.52;
+        const limbal = smooth(0.36, 0.48, radius) * 0.66;
+        const collarette = 0.17 * Math.exp(-(((radius - 0.27) / 0.07) ** 2));
         const fibres = 0.09 * Math.sin(17 * angle + radius * 7) + 0.05 * Math.sin(29 * angle - radius * 5);
         return { p,w,shade: Math.max(0.22, (0.95 + fibres + collarette - limbal) * (1 - lidShadow)) };
       }
