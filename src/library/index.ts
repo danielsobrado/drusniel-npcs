@@ -24,7 +24,19 @@ export { checkRig, strainOf, type Strain } from './rig/checkRig';
 export { checkSkinClipping, type ClippingReport } from './rig/checkClipping';
 export { computeCentersOfRotation, skinCoR } from './rig/corSkin';
 export { resolveWardrobeConflicts, WARDROBE_EXCLUSIONS, type WardrobeTag } from './clothes/wardrobeRules';
+export {
+  mapMesh2MotionBone,
+  MESH2MOTION_BONE_MAP,
+  retargetMesh2MotionTracks,
+  sampleRetargetedClip,
+  type RawBoneTrack,
+  type RetargetedClip,
+  type RetargetedQuatTrack,
+  type RetargetOptions
+} from './motion/mesh2motion';
 export { armClearance } from './rig/armClearance';
+export { refineSkinWeights, packSkinWeights, unpackSkinWeights, type RefineSkinOptions } from './rig/skinRefine';
+export { auditSkinning, compareSkinWeights, type SkinAudit, type SkinDiff } from './rig/skinAudit';
 export type { MoveState, Mover } from './motion/Mover';
 export type { Rig } from './rig/Rig';
 export { seedStream } from './random';

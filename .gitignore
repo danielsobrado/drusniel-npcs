@@ -9,3 +9,4 @@ package-dist/
 .history/
 renders/
 artifacts/realism/
+.tools/
