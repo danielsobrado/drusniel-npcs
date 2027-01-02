@@ -77,7 +77,7 @@ export function buildBust(anatomy: Anatomy, { plain = false, torn = 0, level, fo
     if (!plain && tusks.triangles.length > 0) parts.push({ part: 'tusk', net: tusks, jaw: 1 });
   }
   for (const sign of [1, -1] as const) {
-    parts.push(...([['pupil', 0, 0.2, 1], ['iris', 0.2, 0.5, sampling?.irisRows ?? 3], ['eye', 0.5, 1.7, sampling?.eyeRows ?? 8]] as const).map(([part, from, to, rows]) => ({ part, net: ball(form, sign, from, to, rows, sampling?.eye), jaw: 0 })));
+    parts.push(...([['pupil', 0, 0.24, 1], ['iris', 0.24, 0.58, sampling?.irisRows ?? 3], ['eye', 0.58, 1.7, sampling?.eyeRows ?? 8]] as const).map(([part, from, to, rows]) => ({ part, net: ball(form, sign, from, to, rows, sampling?.eye), jaw: 0 })));
     if (!plain) parts.push({ part: 'ear', net: buildEar(form, sign, level, torn === sign), jaw: 0 });
   }
   const uneven = unevenness(anatomy);

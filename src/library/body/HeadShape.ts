@@ -120,22 +120,32 @@ export class HeadShape {
   /** How red the skin is: lips most, then cheeks and the tip of the nose. */
   public flush(p: Vec3): number {
     const { mouthY, mouthHalf, noseTip } = this.marks;
-    const full = 0.012 + this.face.lips * 0.013;
+    const full = 0.013 + this.face.lips * 0.014;
     const across = Math.abs(p[0]) / mouthHalf;
     const open = Math.sqrt(Math.max(0, 1 - across * across));
-    const lips = p[2] > 0.2 ? smooth(1.25, 0.8, Math.abs(p[1] - mouthY + full * 0.15) / (full * 1.9 * open + 0.002)) * smooth(1.06, 0.9, across) : 0;
-    const cheek = Math.exp(-(((Math.abs(p[0]) - 0.165 * this.wide) / 0.06) ** 2) - ((p[1] + 0.11) / 0.065) ** 2) * (p[2] > 0 ? 0.28 : 0);
-    const nose = Math.exp(-((length(sub(p, noseTip)) / 0.05) ** 2)) * 0.26;
+    const bow = 1 - 0.14 * Math.exp(-((across / 0.22) ** 2)) + 0.08 * Math.exp(-(((across - 0.35) / 0.22) ** 2));
+    const dy = p[1] - mouthY;
+    const lipH = (dy >= 0 ? full * 1.95 * bow : full * 2.05) * open + 0.0025;
+    const lips = p[2] > 0.2 ? smooth(1.22, 0.72, Math.abs(dy) / lipH) * smooth(1.06, 0.88, across) * 0.92 : 0;
+    const cheek = Math.exp(-(((Math.abs(p[0]) - 0.165 * this.wide) / 0.068) ** 2) - ((p[1] + 0.105) / 0.072) ** 2) * (p[2] > 0 ? 0.32 : 0);
+    const nose = Math.exp(-((length(sub(p, noseTip)) / 0.055) ** 2)) * 0.28;
     return clamp(Math.max(lips, cheek + nose));
   }
 
   /** Light lost in the sockets, beside the nose, between the lips and under the jaw. */
   public shade(p: Vec3): number {
-    const { eyeX, mouthY, mouthHalf, noseTip } = this.marks;
-    const socket = Math.exp(-(((Math.abs(p[0]) - eyeX) / 0.07) ** 2) - ((p[1] - 0.02) / 0.04) ** 2) * (p[2] > 0 ? 0.24 : 0);
-    const slit = p[2] > 0.2 ? Math.exp(-(((p[1] - mouthY) / 0.0075) ** 2)) * smooth(1.1, 0.9, Math.abs(p[0]) / mouthHalf) * 0.75 : 0;
+    const { eyeX, eyeY, mouthY, mouthHalf, noseTip } = this.marks;
+    const ax = Math.abs(p[0]);
+    const socket = Math.exp(-(((ax - eyeX) / 0.075) ** 2) - ((p[1] - (eyeY + 0.02)) / 0.044) ** 2) * (p[2] > 0 ? 0.28 : 0);
+    const innerSocket = Math.exp(-(((ax - eyeX * 0.52) / 0.042) ** 2) - ((p[1] - (eyeY + 0.015)) / 0.042) ** 2) * (p[2] > 0.18 ? 0.14 : 0);
+    const alar = Math.exp(-(((ax - 0.052) / 0.024) ** 2) - ((p[1] - (noseTip[1] - 0.01)) / 0.026) ** 2) * (p[2] > 0.22 ? 0.13 : 0);
+    const dyM = p[1] - mouthY;
+    const ms = ax / mouthHalf;
+    const slit = p[2] > 0.2 ? Math.exp(-((dyM / 0.007) ** 2)) * smooth(1.08, 0.88, ms) * 0.54 : 0;
+    const upperLip = p[2] > 0.2 && dyM > 0 ? smooth(0.024, 0.005, dyM) * smooth(1.02, 0.82, ms) * 0.13 : 0;
+    const underLip = p[2] > 0.2 ? Math.exp(-(((dyM + 0.036) / 0.02) ** 2)) * smooth(0.92, 0.35, ms) * 0.14 : 0;
     const under = smooth(-0.4, -0.52, p[1]) * 0.5;
-    const nostril = Math.exp(-((Math.abs(p[0]) - 0.03) ** 2 + (p[1] - noseTip[1] + 0.036) ** 2) / 0.0004) * (p[2] > 0.3 ? 0.55 : 0);
-    return 1 - Math.min(0.85, socket + slit + under + nostril);
+    const nostril = Math.exp(-((ax - 0.03) ** 2 + (p[1] - noseTip[1] + 0.036) ** 2) / 0.0004) * (p[2] > 0.3 ? 0.52 : 0);
+    return 1 - Math.min(0.85, socket + innerSocket + alar + slit + upperLip + underLip + under + nostril);
   }
 }

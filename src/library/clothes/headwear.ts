@@ -47,38 +47,31 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
     const skin = head.cast(direction);
     // Under the chin it closes across the throat instead of running down the neck.
     const p = scale(skin, Math.min(1, UNDER_CHIN / length(skin)));
-    const fold = figure.far ? 0 : 0.008 * Math.sin(away * 9 + Math.sin(round * 2 + seed) * 1.4) * smooth(0, 0.3, t);
+    const fold = figure.far ? 0 : 0.01 * Math.sin(away * 9 + Math.sin(round * 2 + seed) * 1.4) * smooth(0, 0.3, t);
     const crown = peak * Math.exp(-(((away - 2.0) / 0.5) ** 2)) * Math.max(0, Math.cos(round)) ** 2;
-    const off = row === 0 ? 0.004 : lift + fold + crown + (row === 1 ? lift * 0.3 : 0);
-    return { p: head.world(along(p, direction, off)), w: HEAD, shade: row === 0 ? 0.3 : 0.95 + fold * 14, edge: row <= 2 ? 1 : 0 };
+    // A hood drapes slightly off the brow and cheeks with a shaded inner rim, not a puffy scuba ring.
+    const drape = peak > 0 ? 0.024 * smooth(0.45, 0, t) * (0.65 + 0.35 * Math.cos(round)) : 0;
+    const off = row === 0 ? 0.008 : lift + drape + fold + crown + (row === 1 ? lift * 0.08 : 0);
+    const shade = row === 0 ? 0.24 : row === 1 ? 0.76 : 0.95 + fold * 14;
+    return { p: head.world(along(p, direction, off)), w: HEAD, shade, edge: row === 1 ? 1 : 0 };
   });
 }
 
-/** The part of a hood that lies on the shoulders. */
-function cowl(figure: Figure, zone: Zone, reach: number): void {
+/** The neck of a hood. What lies on the shoulders goes over its lower edge: see `shoulders` in outer.ts. */
+function cowl(figure: Figure, zone: Zone): void {
   const { frame, torso, head, draft } = figure;
   const throat = head.world([0, -0.4, -0.04]);
-  const last = figure.count(14, 5);
   const seed = figure.dna.seed * 31;
-  draft.grid({ zone, cols: figure.count(48, 12), rows: last, closed: true }, (u, v) => {
+  const neck = 0.084 * frame.wide * figure.dna.body.neck ** 0.6;
+  draft.grid({ zone, cols: figure.count(48, 12), rows: figure.count(9, 4), closed: true }, (u, v) => {
     const angle = u * Math.PI * 2;
     const t = 1 - v;
-    const share = lerp(1.0, 0.92 - reach * 0.24, t);
-    const y = lerp(throat[1], torso.y(share), smooth(0, 0.35, t));
-    const neck = 0.084 * frame.wide * figure.dna.body.neck ** 0.6;
-    const wide = smooth(0, 0.7, t) * reach;
-    const shoulder = frame.shoulder[0] * wide * 0.98;
-    const fold = figure.far ? 0 : 0.005 * frame.wide * Math.sin(angle * 9 + seed) * t;
-    // It lies over whatever is worn beneath.
-    const body = torso.ring(Math.min(1, share), 0.036 * frame.wide);
-    const over = smooth(0.1, 0.5, t);
-    const side = Math.max(neck + shoulder, lerp(neck, body.side, over)) + fold;
-    const below = Math.cos(angle) >= 0 ? body.front : body.back ?? body.front;
-    const deep = Math.max(neck, lerp(neck, below + torso.swell(angle, share), over)) + fold;
-    return {
-      p: [Math.sin(angle) * side, y, torso.ring(0.95).c[2] + Math.cos(angle) * deep],
-      w: t < 0.25 ? [['Neck', 0.7], ['Spine2', 0.3]] : torso.yoke(Math.min(0.96, share), angle), shade: lerp(0.6, 1, smooth(0.05, 0.5, t)), edge: v < 0.12 ? 1 : 0
-    };
+    const top: Vec3 = [Math.sin(angle) * neck, throat[1], torso.ring(0.95).c[2] + Math.cos(angle) * neck];
+    const foot = torso.at(0.93, angle, 0.012 * frame.wide);
+    // It falls down the neck and runs out over the shoulders.
+    const out = t ** 1.7 + (figure.far ? 0 : 0.05 * Math.sin(angle * 9 + seed) * Math.sin(Math.PI * t));
+    const p: Vec3 = [lerp(top[0], foot[0], out), lerp(top[1], foot[1], t), lerp(top[2], foot[2], out)];
+    return { p, w: t < 0.4 ? [['Neck', 0.7], ['Spine2', 0.3]] : torso.yoke(0.93, angle), shade: lerp(0.6, 1, smooth(0.05, 0.5, t)) };
   });
 }
 
@@ -121,7 +114,7 @@ const HATS: Readonly<Record<Hat, (figure: Figure) => void>> = {
   },
   hood: (figure) => {
     wrap(figure, 'second', [0.7, 1.0, 1.36], 0.07, 0.09);
-    cowl(figure, 'second', 0.95);
+    cowl(figure, 'second');
   },
   strawHat: (figure) => lathe(figure, 'straw', [...BRIM(0.86, 0.2, 0.05), [0.345, 0.24, 1], [0.335, 0.31, 1], [0.335, 0.32], [0.315, 0.44], [0.25, 0.5], [0.12, 0.525], [0, 0.53]], { droop: 0.03 }),
   wideHat: (figure) => lathe(figure, 'main', [...BRIM(0.76, 0.21, 0.03), [0.35, 0.25, 1], [0.345, 0.31, 1], [0.34, 0.32], [0.32, 0.45], [0.27, 0.53], [0.14, 0.545], [0, 0.52]], { droop: 0.05 }),

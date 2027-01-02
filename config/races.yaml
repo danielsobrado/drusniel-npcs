@@ -29,7 +29,7 @@ races:
     face: { width: 0.5, jaw: 0.5, chin: 0.5, cheeks: 0.5, brow: 0.45, nose: 0.5, noseWidth: 0.45, eyes: 0.5, mouth: 0.5, lips: 0.45, ears: 0, earSpread: 0.2, tusks: 0 }
     skin: ['#f0c8a8', '#e3b08a', '#d39a72', '#bd8158', '#9c6440', '#74462c', '#523022']
     hair: ['#221c1a', '#3a2a20', '#5c3d26', '#7c5430', '#a87c48', '#c8a468', '#8a3f20']
-    iris: ['#4a3020', '#6a4a2a', '#5f6e44', '#4f7488', '#6f8f9c']
+    iris: ['#3c2618', '#5c3e24', '#4d5c38', '#3c5b70', '#547080']
     styles: { cropped: 2, short: 5, swept: 4, bob: 3, long: 3, ponytail: 3, braid: 2, bun: 2, bald: 1 }
     beards: { none: 5, stubble: 3, short: 3, full: 2, moustache: 1 }
     beardedWomen: 0
@@ -51,7 +51,7 @@ races:
     face: { width: 0.34, jaw: 0.3, chin: 0.42, cheeks: 0.72, brow: 0.28, nose: 0.4, noseWidth: 0.25, eyes: 0.68, mouth: 0.42, lips: 0.5, ears: 0.55, earSpread: 0.25, tusks: 0 }
     skin: ['#f3d8bd', '#e6c2a0', '#d6aa82', '#bd8c62', '#9a6e4a']
     hair: ['#4a3424', '#8a5a30', '#c8a868', '#e2d2a4', '#e8e2d0']
-    iris: ['#5c7a3a', '#4f8a6a', '#5a8aa8', '#a08a3a']
+    iris: ['#486630', '#3d6e56', '#466c88', '#8a7230']
     styles: { long: 6, braid: 4, ponytail: 3, swept: 2, bun: 1, short: 1 }
     beards: { none: 1 }
     beardedWomen: 0

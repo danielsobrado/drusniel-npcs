@@ -53,11 +53,15 @@ interface Shoulders {
   readonly lumps?: number;
 }
 
+/** That of a cape or a hood. */
+const COLLAR: Shoulders = { zone: 'second', low: 0.77, arm: 0.2, thick: 0.022 };
+
 /** What lies over the shoulders, from the neck down: the collar of a cape, a shawl, a fur. It rests on trunk and sleeves as on one body. */
 function shoulders(figure: Figure, cover: Cover, { zone, low, arm: reach, thick, lumps = 0 }: Shoulders): void {
   const { frame, torso, draft } = figure;
   const k = frame.wide;
   const seed = figure.dna.seed * 13;
+  const hooded = figure.dna.wear.head === 'hood';
   // Plates stand out farther than the cloth and mail the shape of a garment is known by.
   const plate = figure.dna.wear.top === 'plate' ? 0.022 : 0;
   const middle: Vec3 = [0, torso.y(0.7), torso.ring(0.8).c[2]];
@@ -73,7 +77,8 @@ function shoulders(figure: Figure, cover: Cover, { zone, low, arm: reach, thick,
     const side = Math.sin(angle) >= 0 ? 'Left' : 'Right';
     const arm = along(jointOf(frame, `${side}Arm`), ARM_AXIS[side], reach * frame.armLength);
     const hem = mix3(cover.at(torso.y(low), angle), arm, Math.sin(angle) ** 2);
-    const neck = cover.at(cover.collar(angle), angle);
+    // Under a hood it closes round the neck, whatever the neckline beneath.
+    const neck = cover.at(hooded ? torso.y(0.955) : cover.collar(angle), angle);
     const toward = normalize(mix3(way(neck), way(hem), t));
     const fold = figure.far ? 0 : lumps ? lumps * (Math.sin(angle * 17 + row * 1.9 + seed) + Math.sin(angle * 11 - row * 2.7)) : 0.005 * Math.sin(angle * 9 + seed) * t;
     const off = (row === last ? -0.012 : row === 0 ? 0.002 : plate + thick * (0.65 + 0.35 * Math.sin(Math.PI * t) + 0.3 * t) * smooth(-0.15, 0.3, t) + 0.004 + fold) * k;
@@ -155,7 +160,7 @@ function cape(figure: Figure, cover: Cover): void {
     return { p: [laid[0], laid[1] + out * 0.004, laid[2]], w: shareBones(figure, capeWeights(figure, laid[1]), sleeve(laid)), shade: lerp(0.8, 0.95, smooth(0, 0.3, s)), edge: 0 };
   });
   if (figure.dna.wear.over === 'mantle' || figure.dna.wear.over === 'shawl') return;
-  shoulders(figure, cover, { zone: 'second', low: 0.77, arm: 0.2, thick: 0.015 });
+  shoulders(figure, cover, COLLAR);
   if (figure.far) return;
   const clasp = cover.at(torso.y(0.925), 0, 0.014 * k);
   lump(figure, { zone: 'metal', c: clasp, up: [0, 0, 1], facing: [0, 1, 0], half: [0.02 * k, 0.009, 0.02 * k], square: 2, w: [['Spine2', 1]], cols: 12, rows: 2 });
@@ -257,6 +262,8 @@ export function buildOuter(figure: Figure, cover: Cover): void {
   OVERS[wear.over](figure, cover);
   WAISTS[wear.waist](figure, cover);
   BACKS[wear.back](figure, cover);
+  // A hood has a collar of its own, unless one is there already.
+  if (wear.head === 'hood' && wear.back !== 'cape' && wear.over !== 'mantle' && wear.over !== 'shawl') shoulders(figure, cover, COLLAR);
 }
 
 /** Hands, or gloves in their place, and the bare part of the arms. */

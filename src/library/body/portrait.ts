@@ -49,18 +49,63 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
       const spread = radius*(1+0.35*collar**4);
       const p = mix3(head.world(local), [x*spread/neck[0],baseY,base[2]+(z+0.115)*radius/neck[1]], collar);
       if (part === 'skin') {
-        const lip = smooth(mouth.half*1.1,mouth.half*0.8,Math.abs(x))*smooth(0.044,0.012,Math.abs(y-mouth.at[0]))*smooth(0.16,0.28,z);
-        const orbit = realistic ? Math.exp(-(((Math.abs(x)-rest.form.globe[0])/0.105)**2 + ((y-rest.form.globe[1])/0.07)**2))*smooth(0,0.2,z) : 0;
-        const warmth = realistic ? surface.warmth*smooth(0.12,0.27,z)*Math.exp(-((y+0.10)**2)/0.035) : 0;
+        const { eye, nose, cheek } = rest.form.anatomy;
+        const globe = rest.form.globe;
+        const ax = Math.abs(x);
+        // Sculpted lip silhouette with a subtle cupid's bow, upper-lip plane shade, and soft chin dip.
+        const ms = ax / Math.max(0.01, mouth.half);
+        const bow = 1 - 0.14 * Math.exp(-((ms / 0.2) ** 2)) + 0.08 * Math.exp(-(((ms - 0.34) / 0.22) ** 2));
+        const lipSpan = Math.sqrt(Math.max(0, 1 - Math.min(1, ms) ** 2.2));
+        const lipFront = smooth(0.18, 0.3, z);
+        const dyM = y - mouth.at[0];
+        const upH = mouth.upper * 1.15 * bow * lipSpan + 0.003;
+        const loH = mouth.lower * 1.15 * lipSpan + 0.003;
+        const upperLip = dyM >= 0 ? smooth(upH * 1.18, upH * 0.45, dyM) * smooth(1.04, 0.84, ms) * lipFront : 0;
+        const lowerLip = dyM < 0 ? smooth(loH * 1.18, loH * 0.45, -dyM) * smooth(1.02, 0.82, ms) * lipFront : 0;
+        const lip = Math.max(upperLip, lowerLip) * 0.92;
+        const underLip = Math.exp(-(((dyM + mouth.lower * 1.45) / 0.022) ** 2)) * smooth(0.9, 0.3, ms) * lipFront * 0.13;
+        const orbit = realistic ? Math.exp(-(((ax-globe[0])/0.105)**2 + ((y-globe[1])/0.07)**2))*smooth(0,0.2,z) : 0;
+        const warmth = (realistic ? surface.warmth : 0.14)*smooth(0.12,0.28,z)*Math.exp(-((y+0.10)**2)/0.042);
+        // Upper lash line, inner-canthus shadow, and soft orbital crease frame the eyes with real depth.
+        const ex = (ax - globe[0]) / Math.max(0.01, eye.long);
+        const ey = y - globe[1];
+        const eyeFront = smooth(globe[2] + eye.radius * 0.35, globe[2] + eye.radius * 0.85, z);
+        const upperArc = eye.open * 0.70 * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
+        const lowerArc = -eye.open * 0.82 * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
+        const lashSpan = smooth(1.08, 0.82, Math.abs(ex)) * eyeFront;
+        const upperLash = Math.exp(-(((ey - upperArc) / (eye.radius * 0.14)) ** 2)) * lashSpan * 0.62;
+        const lowerLash = Math.exp(-(((ey - lowerArc) / (eye.radius * 0.13)) ** 2)) * lashSpan * smooth(-0.15, 0.55, ex) * 0.22;
+        const crease = Math.exp(-(((ey - (upperArc + eye.radius * 0.32)) / (eye.radius * 0.26)) ** 2)) * smooth(1.25, 0.55, Math.abs(ex)) * eyeFront * 0.17;
+        const innerSocket = Math.exp(-(((ax - (globe[0] - eye.long * 0.82)) / (eye.radius * 0.7)) ** 2 + ((ey - eye.radius * 0.22) / (eye.radius * 0.65)) ** 2)) * eyeFront * 0.14;
+        const alar = Math.exp(-(((ax - (nose.wing[0] + nose.wing[1] * 0.65)) / 0.022) ** 2 + ((y - (nose.tip[0] - 0.008)) / 0.024) ** 2)) * smooth(0.22, 0.36, z) * 0.14;
+        // Cheekbone warmth and gentle hollow definition.
+        const cheekWarmth = skin.flush * smooth(0.14, 0.3, z) * Math.exp(-(((y - cheek.at[1]) ** 2) + ((ax - cheek.at[0]) ** 2)) / 0.011);
+        const noseWarmth = 0.16 * smooth(0.26, 0.42, z) * Math.exp(-(((y - nose.tip[0]) / 0.06) ** 2 + (ax / 0.055) ** 2));
         // Only the chin darkens the throat: further down it is as bright as the chest it runs into.
-        const shade = lerp(head.shade(local),0.95,smooth(-0.48,-0.66,y));
-        return { p,w,shade: shade*(1-orbit*surface.shadow)*(1-stubble*beardMask(local)),flush: Math.max(lip,head.flush(local)+warmth+skin.flush*smooth(0.14,0.3,z)*Math.exp(-((y+0.105)**2+(Math.abs(x)-0.165)**2)/0.008)),edge: scar(local) };
+        const featureShade = Math.min(0.68, upperLash + lowerLash + crease + innerSocket + alar + upperLip * 0.14 + underLip);
+        const shade = lerp(head.shade(local),0.95,smooth(-0.48,-0.66,y)) * (1 - featureShade);
+        return { p,w,shade: shade*(1-orbit*surface.shadow)*(1-stubble*beardMask(local)),flush: Math.min(1, Math.max(lip, head.flush(local)*0.7 + warmth + cheekWarmth + noseWarmth)),edge: scar(local) };
       }
-      if (realistic && part === 'iris' && !blind) {
+      if (part === 'iris' && !blind) {
         const centre = rest.form.globe;
-        const angle = Math.atan2(y-centre[1],Math.abs(x)-centre[0]);
-        const radius = Math.hypot(y-centre[1],Math.abs(x)-centre[0])/rest.form.anatomy.eye.radius;
-        return { p,w,shade: 0.93+0.07*Math.sin(11*angle+radius*7)-0.36*smooth(0.37,0.48,radius) };
+        const r = rest.form.anatomy.eye.radius;
+        const dx = Math.abs(x) - centre[0], dy = y - centre[1];
+        const angle = Math.atan2(dy, dx);
+        const radius = Math.hypot(dy, dx) / r;
+        const lidShadow = smooth(-0.02, 0.42, dy / r) * 0.34;
+        const limbal = smooth(0.42, 0.56, radius) * 0.42;
+        const fibres = 0.08 * Math.sin(13 * angle + radius * 7);
+        return { p,w,shade: Math.max(0.32, (0.94 + fibres - limbal) * (1 - lidShadow)) };
+      }
+      if (part === 'eye') {
+        const centre = rest.form.globe;
+        const r = rest.form.anatomy.eye.radius;
+        const dx = Math.abs(Math.abs(x) - centre[0]) / r;
+        const dy = (y - centre[1]) / r;
+        // Sclera sits in soft shadow under the upper lid and in the eye corners.
+        const lidShadow = smooth(0.02, 0.52, dy) * 0.36;
+        const cornerShadow = smooth(0.45, 0.95, dx) * 0.2;
+        return { p,w,shade: Math.max(0.48, 0.93 * (1 - lidShadow) * (1 - cornerShadow)) };
       }
       if (part === 'ear') return { p,w,shade: 0.72+0.26*smooth(0.24,0.4,Math.abs(x)),flush: 0.6 };
       if (role === 'mouth') return { p,w,shade: part === 'lining' ? 0.14 : 0.46,flush: 1 };

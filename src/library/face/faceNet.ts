@@ -295,9 +295,10 @@ function lidEdge({ anatomy: { eye: { radius: r, long, open, tilt } }, globe }: F
     const upper = turn <= 0.5;
     const s = Math.cos(turn * Math.PI * 2);
     // The upper lid is highest toward the nose, the lower lowest away from it.
-    const skew = upper ? s + 0.2 * (1 - s * s) : s - 0.24 * (1 - s * s);
-    const arc = Math.max(0, 1 - Math.abs(skew) ** 2.1) ** 0.85;
-    const y = (upper ? open * 0.94 : -open) * arc + tilt * s;
+    // Rest with the upper lid naturally draping the top of the iris and the lower meeting its edge.
+    const skew = upper ? s + 0.22 * (1 - s * s) : s - 0.24 * (1 - s * s);
+    const arc = Math.max(0, 1 - Math.abs(skew) ** 2.15) ** 0.85;
+    const y = (upper ? open * 0.70 : -open * 0.82) * arc + tilt * s;
     const x = long * s;
     const depth = Math.sqrt(Math.max(0.05, 1 - (x / (r * 1.38)) ** 2 - (y / (r * 1.16)) ** 2));
     return add(globe, [x, y, r * 1.13 * depth * out]);
