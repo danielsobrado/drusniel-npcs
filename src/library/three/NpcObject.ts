@@ -1,3 +1,4 @@
+import type * as THREE from 'three/webgpu';
 import { usesAnatomy } from '../NpcRecipe';
 import { speech, speechAt, VISEME_TABLE, type VisemeId } from '../face/speech';
 import type { Footing } from '../motion/contacts';
@@ -44,10 +45,25 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
   private acceleration=0;
   private lastGaze?: readonly [number,number];
 
+  private readonly ownMaterial?: THREE.MeshPhysicalNodeMaterial;
+
   public constructor(dna: NpcDna, mesh: NpcMesh, options?: NpcObjectOptions) {
     super(dna, mesh, options);
     this.name = 'npc';
-    this.face = new FaceLayer(dna, mesh, this.mesh.geometry);
+    let gpuMat: THREE.MeshPhysicalNodeMaterial | undefined;
+    if (options?.gpuMorphs && mesh.level === 'near') {
+      gpuMat = (this.mesh.material as THREE.MeshPhysicalNodeMaterial).clone();
+      this.mesh.material = gpuMat;
+      this.ownMaterial = gpuMat;
+    }
+    this.face = new FaceLayer(dna, mesh, this.mesh.geometry, gpuMat);
+    if (this.face.morphState) this.mesh.userData.npcMorphs = this.face.morphState;
+  }
+
+  public override dispose(): void {
+    this.face.dispose();
+    this.ownMaterial?.dispose();
+    super.dispose();
   }
 
   /** New colours, wear and skin on the same body. The shape stays as it was built. */

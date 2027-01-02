@@ -80,8 +80,8 @@ function cowl(figure: Figure, zone: Zone): void {
     const top: Vec3 = [Math.sin(angle) * radius, topY, torso.ring(0.95).c[2] + Math.cos(angle) * radius - back * 0.03 * frame.wide];
     const foot = torso.at(0.92, angle, 0.016 * frame.wide);
     // It falls down the neck with soft draped cloth folds and flares gently onto the shoulders.
-    const drape = figure.far ? 0 : 0.06 * Math.sin(angle * 7 + seed) * Math.sin(Math.PI * t) + 0.03 * Math.sin(t * Math.PI * 3 + Math.sin(angle * 2));
-    const out = t ** 1.15 + drape;
+    const drape = figure.far ? 0 : 0.05 * Math.sin(angle * 7 + seed) * Math.sin(Math.PI * t) + 0.025 * Math.sin(t * Math.PI * 3 + Math.sin(angle * 2));
+    const out = t ** 1.75 + drape;
     const p: Vec3 = [lerp(top[0], foot[0], out), lerp(top[1], foot[1], t), lerp(top[2], foot[2], out)];
     return { p, w: t < 0.35 ? [['Head', 0.45 * (1 - t / 0.35)], ['Neck', 0.55 + 0.15 * (t / 0.35)], ['Spine2', 0.3 * (t / 0.35)]] : torso.yoke(0.92, angle), shade: lerp(0.45, 0.96, smooth(0.08, 0.58, t)) + (figure.far ? 0 : drape * 0.9) };
   });

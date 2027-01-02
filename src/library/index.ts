@@ -21,6 +21,9 @@ export { CREATURE_CLIPS, CreatureMotion, type CreatureClip } from './creatures/C
 export { normalizeCreatureRecipe, parseCreatureRecipe, resolveCreature, serializeCreatureRecipe, type CreatureRecipe, type CreatureRecipeInput } from './creatures/CreatureRecipe';
 export { buildMesh, isCreature, isCreatureRecipe, moverOf, parseBeing, resolveBeing, serializeBeing, skeletonOf, type BeingClip, type BeingDna, type BeingRecipe, type BeingRecipeInput } from './Being';
 export { checkRig, strainOf, type Strain } from './rig/checkRig';
+export { checkSkinClipping, type ClippingReport } from './rig/checkClipping';
+export { computeCentersOfRotation, skinCoR } from './rig/corSkin';
+export { resolveWardrobeConflicts, WARDROBE_EXCLUSIONS, type WardrobeTag } from './clothes/wardrobeRules';
 export { armClearance } from './rig/armClearance';
 export type { MoveState, Mover } from './motion/Mover';
 export type { Rig } from './rig/Rig';

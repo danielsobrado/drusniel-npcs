@@ -30,6 +30,9 @@ type Profile = Record<
 export class LocomotionProfile {
   private readonly scale: number;
   private readonly tempo: number;
+  /** Laban Effort traits: weight [-1 light..1 heavy], flow [-1 bound..1 free]. */
+  private readonly effortWeight: number;
+  private readonly effortFlow: number;
   public readonly speeds;
   public readonly baked;
   public constructor(
@@ -43,10 +46,14 @@ export class LocomotionProfile {
         0.2 * Number(wear.back === 'backpack') +
         0.12 * (Number(wear.left !== 'none') + Number(wear.right !== 'none'))
     );
-    const style = seedStream(dna.appearance!.identity!, 'realism.1.stride', 0).between(-1, 1);
+    const strideStream = seedStream(dna.appearance!.identity!, 'realism.1.stride', 0);
+    const style = strideStream.between(-1, 1);
+    const effortStream = seedStream(dna.appearance!.identity!, 'realism.1.laban', 0);
+    this.effortWeight = clamp(effortStream.between(-0.6, 0.6) + load * 0.5 + manner.crouch * 0.4, -1, 1);
+    this.effortFlow = clamp(effortStream.between(-0.6, 0.6) + (manner.energy - 1) * 0.6 - load * 0.35, -1, 1);
     const q = leg / 0.809;
-    this.scale = q * clamp((1 - 0.16 * manner.crouch - 0.08 * load) * (1 + 0.04 * style), 0.78, 1.06);
-    this.tempo = (clamp(manner.energy, 0.72, 1.25) * (1 - 0.1 * load)) / Math.sqrt(q);
+    this.scale = q * clamp((1 - 0.16 * manner.crouch - 0.08 * load) * (1 + 0.04 * style + 0.03 * this.effortFlow), 0.78, 1.06);
+    this.tempo = (clamp(manner.energy, 0.72, 1.25) * (1 - 0.1 * load - 0.03 * this.effortWeight)) / Math.sqrt(q);
     const speed = (g: Profile) => (g.cadence * this.tempo * g.stride * this.scale) / 120;
     this.speeds = Object.freeze({
       slow: speed(gaits.slow),
@@ -66,7 +73,13 @@ export class LocomotionProfile {
     const a = clip === 'walk' ? 'slow' : 'run',
       b = clip === 'walk' ? 'walk' : 'sprint';
     const mix = smooth(this.speeds[a], this.speeds[b], speed);
-    const value = (k: keyof Profile) => lerp(gaits[a][k], gaits[b][k], mix);
+    const value = (k: keyof Profile) => {
+      const base = lerp(gaits[a][k], gaits[b][k], mix);
+      if (k === 'arm') return base * (1 + 0.12 * this.effortFlow);
+      if (k === 'sway') return base * (1 + 0.14 * this.effortWeight);
+      if (k === 'bob') return base * (1 + 0.1 * this.effortWeight);
+      return base;
+    };
     const reference = lerp(this.speeds[a], this.speeds[b], mix);
     const stance = value('stance');
     const stride = Math.min(

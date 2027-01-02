@@ -33,12 +33,14 @@ export function activityAt(name: Activity, p: number, base: Stance, held: Readon
       right = hand([-0.35+0.78*reach,-0.48-0.18*reach,0.33+0.26*reach],0.89-0.76*hit);
       break;
     case 'harvest':
-      lean = 0.83*reach;
-      drop = 0.32*reach;
-      nod = 0.26+0.38*reach;
+      lean = 0.46*reach;
+      drop = 0.22*reach;
+      nod = 0.22+0.28*reach;
       turn = -0.22*beat;
-      left = hand([-0.12,-0.5-0.23*reach,0.34+0.17*reach]);
-      right = hand([-0.21+0.21*reach,-0.42-0.44*reach,0.31+0.09*reach],0.22+0.62*pulse(0.4,0.56,0.91));
+      rightActive = true;
+      left = hand([0.04,-0.42-0.16*reach,0.44+0.14*reach],0.62);
+      right = {...hand([0.06,-0.32-0.24*reach,0.42+0.16*reach],0.88,'swing'),
+        toolPitch:0.78+0.42*reach};
       break;
     case 'dig':
     case 'chop': {
@@ -51,7 +53,7 @@ export function activityAt(name: Activity, p: number, base: Stance, held: Readon
       rightActive = true;
       right = {...hand([0.06,-0.25+(chop ? 0.96 : 0.64)*gather-(chop ? 0.32 : 0.02)*hit,0.46+0.24*hit],0.92,'swing'),
         toolPitch:chop ? 0.3-0.8*gather+0.9*hit : Math.PI-0.36-0.22*gather+0.13*hit};
-      left = chop ? hand([-0.08,-0.39,0.36],0.68) : hand([-0.38,-0.08+0.4*gather-0.35*hit,0.55+0.19*hit],0.84);
+      left = chop ? hand([-0.08,-0.39,0.36],0.68) : hand([-0.24,-0.29+0.56*gather-0.08*hit,0.45+0.22*hit],0.9,'carry');
       break;
     }
     case 'craft':

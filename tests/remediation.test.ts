@@ -4,6 +4,9 @@ import { bakeMotion, buildMesh, normalizeNpcRecipe, resolveNpc, skeletonOf } fro
 import { moodShift } from '../src/library/body/faceField';
 import { portraitComboShift } from '../src/library/body/portraitShift';
 import { createMorphAtlas, createActiveMorphState, setActiveMorphs } from '../src/library/three/morphTexture';
+import { resolveWardrobeConflicts } from '../src/library/clothes/wardrobeRules';
+import { springsOf } from '../src/library/springsOf';
+import { NpcObject } from '../src/library/three/NpcObject';
 import { createNpcCrowd } from '../src/library/three/NpcCrowd';
 import { speechAt, speechPose, VISEMES } from '../src/library/face/speech';
 import { bakedTexels } from '../src/library/motion/bakeMotion';
@@ -156,5 +159,26 @@ describe('remediation phases & tier 3', () => {
     const posed = skinCoR(middle, cors, joints, new NpcMotion(dna).at({ clip: 'walk', time: 0.25, phase: 0.25 }), rig);
     expect(posed.length).toBe(middle.position.length);
     expect(posed.every(Number.isFinite)).toBe(true);
+  });
+
+  it('Items 1-6: gpuMorphs, flowing skirt springs, and declarative wardrobe tag exclusions work cleanly', () => {
+    const dna = resolveNpc(normalizeNpcRecipe({ npcId: 'robed-hero', race: 'human', revision: 4, overrides: { wear: { top: 'robe', back: 'none' } } }));
+    // Item 3: flowing robe gets SkirtFront & SkirtBack secondary Verlet springs.
+    expect(springsOf(dna)).toHaveLength(2);
+
+    // Item 5: declarative wardrobe tag graph resolves plate + apron and shawl + backpack conflicts.
+    const conflict = resolveWardrobeConflicts({ ...dna.wear, top: 'plate', over: 'apron', back: 'backpack' });
+    expect(conflict.over).toBe('none');
+    const shawlPack = resolveWardrobeConflicts({ ...dna.wear, over: 'shawl', back: 'backpack' });
+    expect(shawlPack.over).toBe('none');
+
+    // Item 1: NpcObject with gpuMorphs attaches ActiveMorphState and leaves geometry position untouched.
+    const near = buildMesh(dna, 'near');
+    const hero = new NpcObject(dna, near, { gpuMorphs: true });
+    hero.play({ clip: 'talk', mood: { name: 'smile', strength: 0.9 } });
+    hero.update(0.3);
+    expect(hero.mesh.userData.npcMorphs).toBeDefined();
+    expect(hero.mesh.geometry.getAttribute('position').array).toBe(near.position);
+    hero.dispose();
   });
 });

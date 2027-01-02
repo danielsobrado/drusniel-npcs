@@ -22,9 +22,9 @@ export function fingerTurns(side: Side, curl: number, grip?: Grip, realistic = f
     return [first, multiply(first, axisAngle(axis, grip?.[i]?.[1] ?? own * 1.7))];
   };
   const across = normalize(add(ARM_AXIS[side], scale(axis, 0.6)));
-  const inward = signOf(side) * (grip?.[4]?.[0] ?? lerp(0.1,0.75,curl));
-  const thumb = multiply(axisAngle(across, -inward), axisAngle(axis, grip?.[4]?.[1] ?? curl * 0.35));
-  return { Thumb: [thumb, multiply(thumb, axisAngle(across, -inward * 0.8))], Index: link(0), Middle: link(1), Ring: link(2), Pinky: link(3) };
+  const inward = signOf(side) * (grip?.[4]?.[0] ?? lerp(0.08, 0.34, curl));
+  const thumb = multiply(axisAngle(across, -inward), axisAngle(axis, grip?.[4]?.[1] ?? curl * 1.12));
+  return { Thumb: [thumb, multiply(thumb, axisAngle(axis, curl * 0.55))], Index: link(0), Middle: link(1), Ring: link(2), Pinky: link(3) };
 }
 
 function gap(start: Vec3, end: Vec3, radius: number): number {

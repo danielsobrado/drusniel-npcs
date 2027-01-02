@@ -225,7 +225,7 @@ const OVERS: Readonly<Record<NpcWear['over'], (figure: Figure, cover: Cover) => 
     for (const middle of [0, Math.PI]) panel(figure, cover, 'second', middle, (t) => lerp(0.78, 1.0, smooth(0.6, 1, t)), cover.below(0.5), cover.y(0.85), 0.014);
   },
   shawl: (figure, cover) => shoulders(figure, cover, { zone: 'second', low: 0.56, arm: 0.3, thick: 0.018 }),
-  mantle: (figure, cover) => shoulders(figure, cover, { zone: 'leather', low: 0.66, arm: 0.26, thick: 0.045, lumps: 0.006 })
+  mantle: (figure, cover) => shoulders(figure, cover, { zone: 'leather', low: 0.68, arm: 0.19, thick: 0.026, lumps: 0.0035 })
 };
 
 const WAISTS: Readonly<Record<NpcWear['waist'], (figure: Figure, cover: Cover) => void>> = {

@@ -35,19 +35,23 @@ export interface Seen {
 
 const [WIDE, TALL] = [48, 64];
 const BEARINGS = 12;
-/** From where the pictures are taken: at eye level and from a roof. */
-const LIFTS = [0.05, 0.62] as const;
+/** From where the pictures are taken: eye level, roof level, and high top-down/isometric elevation. */
+const LIFTS = [0.05, 0.62, 1.18] as const;
 /** Higher than this the ground plan shows, which no picture has. */
-const HIGHEST = 0.95;
-/** Standing, one leg ahead, the other leg ahead. */
-const POSES: readonly (readonly [clip: string, phase: number])[] = [['idle', 0], ['walk', 0], ['walk', 0.5]];
+const HIGHEST = 1.4;
+/** Standing, left stride, right stride, and gesturing/activity pose. */
+const POSES: readonly (readonly [clip: string, phase: number])[] = [['idle', 0], ['walk', 0], ['walk', 0.5], ['talk', 0.25]];
 const STEPS = [1, 0, 2, 0] as const;
-const STANDING: ReadonlySet<string> = new Set(['idle', 'guard', 'talk', 'alert']);
+const STANDING: ReadonlySet<string> = new Set(['idle', 'guard', 'alert']);
+const GESTURING: ReadonlySet<string> = new Set(['talk', 'work', 'farm', 'hammer', 'dig', 'chop', 'sit']);
 const STRIP = [BEARINGS * LIFTS.length * WIDE, POSES.length * TALL] as const;
 /** Strips of looks above one another: old graphics cards end at 8192. */
 const COLUMN = Math.floor(8192 / STRIP[1]);
 
-const poseOf = (clip: string, phase: number): number => (STANDING.has(clip) ? 0 : clip === 'walk' || clip === 'run' ? STEPS[Math.floor(phase * 4 + 0.5) % 4]! : -1);
+const poseOf = (clip: string, phase: number): number =>
+  STANDING.has(clip) ? 0 : GESTURING.has(clip) ? 3 : clip === 'walk' || clip === 'run' ? STEPS[Math.floor(phase * 4 + 0.5) % 4]! : -1;
+
+const resolvedClip = (mover: Mover, clip: string): string => (mover.clips.includes(clip) ? clip : 'idle');
 
 /** Half the width and half the height of the pictures of a look, and the height of their middle, in metres. */
 type Size = readonly [across: number, up: number, middle: number];
@@ -115,7 +119,7 @@ export class CrowdPictures {
     const views: number[] = [];
     POSES.forEach(([clip, phase], pose) => LIFTS.forEach((lift, l) => {
       for (let b = 0; b < BEARINGS; b += 1) {
-        const row = this.offsets[look]! + bakedRow(mover, clip) + Math.floor(phase * BAKED_FRAMES);
+        const row = this.offsets[look]! + bakedRow(mover, resolvedClip(mover, clip)) + Math.floor(phase * BAKED_FRAMES);
         shots.push(row, ...cornerOf(look, pose, l * BEARINGS + b), middle);
         views.push((b / BEARINGS) * Math.PI * 2, lift, across, up);
       }
@@ -142,7 +146,7 @@ export class CrowdPictures {
     if (lift > HIGHEST || lift < -0.4) return false;
     const turn = Math.atan2(dx, dz) - yaw;
     const bearing = ((Math.round((turn / (Math.PI * 2)) * BEARINGS) % BEARINGS) + BEARINGS) % BEARINGS;
-    const level = lift > (LIFTS[0] + LIFTS[1]) / 2 ? 1 : 0;
+    const level = lift > (LIFTS[1] + LIFTS[2]) / 2 ? 2 : lift > (LIFTS[0] + LIFTS[1]) / 2 ? 1 : 0;
     const at = this.count * 4;
     this.lists.place.array.set([x, y + middle, z, yaw], at);
     this.lists.tile.array.set([...cornerOf(look, pose, level * BEARINGS + bearing), palette, 0], at);
@@ -176,7 +180,7 @@ const cornerOf = (look: number, pose: number, view: number): [number, number] =>
 function sizeOf({ mesh, motion, stride, mover }: Sitter): Size {
   let [out, low, high] = [0, Infinity, -Infinity];
   for (const [clip, phase] of POSES) {
-    const row = (bakedRow(mover, clip) + Math.floor(phase * BAKED_FRAMES)) * stride;
+    const row = (bakedRow(mover, resolvedClip(mover, clip)) + Math.floor(phase * BAKED_FRAMES)) * stride;
     for (let i = 0; i < mesh.position.length / 3; i += 1) {
       let b0x = 0, b0y = 0, b0z = 0, b0w = 0;
       let bex = 0, bey = 0, bez = 0, bew = 0;

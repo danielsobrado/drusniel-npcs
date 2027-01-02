@@ -48,6 +48,9 @@ export function choosePalette({ race, culture, trade, wealth, age }: PaletteSour
   const plainTrim = mixOklch(second, toOklch('#b8a888'), 0.5);
   const trim = mixOklch(plainTrim, toOklch(dyes.pick(trade.trims ?? culture.trims)), clamp(wealth * 1.5, 0, 1));
   const metal = trade.metal ?? fromOklch(mixOklch(rampAt(METAL, 0.15 + wealth * 0.75), toOklch(GILT), wealth > 0.88 ? 0.75 : 0));
+  // Ground leather boots/belts slightly darker when the upper garment is light for clear top-to-bottom value hierarchy.
+  const leatherRaw = rampAt(LEATHER, dyes.next());
+  const leather: Oklch = main.l > 0.55 ? { ...leatherRaw, l: clamp(leatherRaw.l * 0.88, 0.16, 0.52) } : leatherRaw;
   return {
     skin: fromOklch({ ...skin, l: skin.l + body.around(0, 0.012) }),
     hair: fromOklch(mixOklch(natural, WHITE_HAIR, grey)),
@@ -55,7 +58,7 @@ export function choosePalette({ race, culture, trade, wealth, age }: PaletteSour
     main: fromOklch(main),
     second: fromOklch(second),
     trim: fromOklch(trim),
-    leather: fromOklch(rampAt(LEATHER, dyes.next())),
+    leather: fromOklch(leather),
     metal
   };
 }

@@ -93,7 +93,10 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
   // The head stays level: it takes back what the trunk leans, but not all of a bent back.
   const bowed = nod * 0.12 + stoop * 0.26;
   const head = turnOf(bearing.realistic ? [limit('head',stance.head[0]+bowed),limit('yaw',stance.head[1]),limit('roll',stance.head[2])] : [stance.head[0] + bowed, stance.head[1], stance.head[2]]);
-  world.set('Neck', nlerp(chest, head, 0.42));
+  // Progressive neck swing-twist: distribute axial yaw (0.45) and pitch/roll swing (0.38) cleanly across Neck and Head.
+  const headDelta = multiply(conjugate(chest), head);
+  const { swing: neckSwing, twist: neckTwist } = swingTwist(headDelta, Y);
+  world.set('Neck', multiply(chest, multiply(nlerp(root, neckSwing, 0.38), nlerp(root, neckTwist, 0.45))));
   world.set('Head', head);
   world.set('Jaw', multiply(head, axisAngle(X, (stance.jaw ?? 0) * jawArc)));
   const eyes = turnOf(bearing.eyes);
@@ -186,7 +189,10 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
   const upperTurn = armTurn(side, upper, front);
   const lowerFront = normalize(sub(scale(front, dot(upper, lower)), scale(upper, dot(front, lower))));
   const lowerTurn = armTurn(side, lower, lowerFront);
-  world.set(`${side}Shoulder`, multiply(chest, axisAngle(Z, sign * clamp(at.reach[1] + 0.35, 0, 0.6) * 0.5)));
+  // Couple shoulder/clavicle lift with vertical reach and high overhead abduction (> 0.25) without perturbing tool-contact poses.
+  const overhead = at.lift === undefined ? clamp(upper[1] - 0.25, 0, 0.75) * 0.22 : 0;
+  const elev = clamp(at.reach[1] + 0.35, 0, 0.6) * 0.5 + overhead;
+  world.set(`${side}Shoulder`, multiply(chest, axisAngle(Z, sign * elev)));
   world.set(`${side}Arm`, upperTurn);
   world.set(`${side}ForeArm`, lowerTurn);
   let hand = at.wrist === undefined ? lowerTurn : multiply(lowerTurn,turnOf([limit('wrist',at.wrist),0,sign*limit('deviation',at.wrist*.25)]));

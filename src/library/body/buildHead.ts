@@ -95,10 +95,10 @@ function neck(figure: Figure): void {
     swell: (angle, v) => cords * Math.exp(-(((Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) - 0.62 - v * 0.9) / 0.2) ** 2))
   }, (v) => {
     const c = mix3([0, torso.y(0.93), low.c[2]], top, v);
-    // Gentle trapezius taper into the shoulders without flaring into a thin collar.
-    const wide = 0.96 + 0.24 * Math.exp(-v * 3.2);
-    const under = lerp(thick * wide, Math.min(thick * wide, jaw), smooth(0.25, 0.85, v));
-    return { c, front: under, side: under, w: [['Spine2', 1 - smooth(0.05, 0.4, v)], ['Neck', smooth(0.05, 0.4, v) * (1 - smooth(0.6, 1, v))], ['Head', smooth(0.6, 1, v)]], shade: lerp(0.95, 0.5, smooth(0.3, 0.9, v)) };
+    // Trapezius blends sideways into the shoulders while front/back stay trim without a sharp collar flare.
+    const frontR = lerp(thick * (0.94 + 0.14 * Math.exp(-v * 3.0)), Math.min(thick * 0.96, jaw), smooth(0.25, 0.85, v));
+    const sideR = lerp(thick * (0.98 + 0.34 * Math.exp(-v * 2.4)), Math.min(thick * 0.98, jaw), smooth(0.25, 0.85, v));
+    return { c, front: frontR, side: sideR, w: [['Spine2', 1 - smooth(0.05, 0.4, v)], ['Neck', smooth(0.05, 0.4, v) * (1 - smooth(0.6, 1, v))], ['Head', smooth(0.6, 1, v)]], shade: lerp(0.95, 0.5, smooth(0.3, 0.9, v)) };
   });
 }
 
@@ -108,8 +108,8 @@ function eyes(figure: Figure): void {
   const baseTilt = figure.dna.race === 'human' || dna.race === 'dwarf' ? 0.02 : 0.14;
   // Individual eye slant varies from subtly hooded/level to upswept almond.
   const tilt = baseTilt + (dna.face.cheeks - 0.5) * 0.12 - (dna.face.brow - 0.5) * 0.08;
-  // Relaxed upper-eyelid drape covering the top ~28% of the iris for a calm, grounded gaze.
-  const open = 0.195 + dna.face.eyes * 0.125;
+  // Relaxed upper-eyelid drape covering the top ~35% of the iris for a calm, grounded gaze.
+  const open = 0.155 + dna.face.eyes * 0.105;
   for (const side of SIDES) {
     const sign = signOf(side);
     draft.role = 'eye';
@@ -130,40 +130,40 @@ function eyes(figure: Figure): void {
         const dx = Math.sin(a) * Math.cos(turn);
         const dy = Math.sin(a) * Math.sin(turn);
         const p = add(centre, scale([dx, dy, Math.cos(a)], r * out));
-        const lidShadow = smooth(-0.14, 0.34, dy);
+        const lidShadow = smooth(-0.22, 0.28, dy);
         const cornerAO = smooth(0.24, 0.82, Math.abs(dx));
         const fibres = 0.1 * Math.sin(turn * 17 + v * 5) + 0.05 * Math.sin(turn * 29 - v * 3);
         const collarette = 0.15 * Math.exp(-(((v - 0.24) / 0.22) ** 2));
         const shade = zone === 'iris'
-          ? Math.max(0.22, (lerp(0.95, 0.3, smooth(0.64, 1, v)) + fibres + collarette) * (1 - lidShadow * 0.46))
+          ? Math.max(0.18, (lerp(0.98, 0.22, smooth(0.58, 1, v)) + fibres + collarette) * (1 - lidShadow * 0.56))
           : zone === 'eye'
-            ? Math.max(0.32, lerp(0.88, 0.44, v) * (1 - lidShadow * 0.5) * (1 - cornerAO * 0.36))
+            ? Math.max(0.28, lerp(0.88, 0.44, v) * (1 - lidShadow * 0.58) * (1 - cornerAO * 0.4))
             : 1;
         return { p: head.world(p), w: [[`${side}Eye`, 1]], shade, flush: zone === 'dark' ? 1 : 0 };
       });
     };
-    const iris = 0.54 + dna.face.eyes * 0.05;
+    const iris = 0.55 + dna.face.eyes * 0.05;
     const { eye } = dna.marks;
     // A blind eye is milk white from rim to rim.
     const blind = eye.startsWith('blind') && sideOf(eye) === sign;
-    ball(0, iris * 0.42, blind ? 'eye' : 'dark', 1, 1.004);
-    ball(iris * 0.42, iris, blind ? 'eye' : 'iris', figure.near ? 3 : 1, 1.004);
+    ball(0, iris * 0.45, blind ? 'eye' : 'dark', 1, 1.004);
+    ball(iris * 0.45, iris, blind ? 'eye' : 'iris', figure.near ? 3 : 1, 1.004);
     ball(iris, 1.75, 'eye', figure.count(7, 3));
     draft.role = 'lid';
     for (const upper of [true, false]) {
       draft.grid({ zone: 'skin', cols: figure.count(16, 6), rows: figure.count(9, 3), inside: head.world(centre) }, (u, v) => {
         const a = lerp(-1.32, 1.32, u);
         const lid = open * Math.cos(a * 1.16) ** 0.8 + tilt * Math.sin(a) * sign;
-        const edge = upper ? lid : -open * 0.9 * Math.cos(a * 1.16) + tilt * Math.sin(a) * sign;
+        const edge = upper ? lid : -open * 0.88 * Math.cos(a * 1.16) + tilt * Math.sin(a) * sign;
         const b = upper ? lerp(edge, 1.9, v) : lerp(-1.9, edge, v);
         const rim = upper ? v : 1 - v;
         const fold = upper ? Math.exp(-(((rim - 0.42) / 0.11) ** 2)) : 0;
-        const thick = 1.07 + smooth(0, 0.3, rim) * 0.055 - fold * 0.028;
+        const thick = (upper ? 1.08 : 1.068) + smooth(0, 0.25, rim) * 0.055 - fold * 0.032;
         const p = add(centre, scale([Math.sin(a), Math.cos(a) * Math.sin(b), Math.cos(a) * Math.cos(b)], r * thick));
         const lidShade = upper
-          ? lerp(0.12, 0.9, smooth(0, 0.28, rim)) * (1 - fold * 0.26)
-          : lerp(0.54, 0.94, smooth(0, 0.26, rim));
-        return { p: head.world(p), w: [[upper ? `${side}Lid` : 'Head', 1]], shade: lidShade, flush: 0.08 };
+          ? lerp(0.03, 0.9, smooth(0, 0.22, rim)) * (1 - fold * 0.3)
+          : lerp(0.44, 0.95, smooth(0, 0.24, rim));
+        return { p: head.world(p), w: [[upper ? `${side}Lid` : 'Head', 1]], shade: lidShade, flush: upper ? 0.08 : 0.16 };
       });
     }
   }
@@ -180,15 +180,15 @@ function brows(figure: Figure): void {
     const sign = signOf(side);
     const h = head.frame.headHeight;
     tube(draft, {
-      zone: 'hair', cols: 6, rows: figure.near ? 11 : figure.count(9, 4), facing: [0, 1, 0], caps: ['round', 'round'],
-      swell: (angle, v) => figure.near ? 0.0014 * h * Math.sin(angle * 3 + v * 26) * Math.sin(Math.PI * v) : 0
+      zone: 'hair', cols: 6, rows: figure.near ? 15 : figure.count(9, 4), facing: [0, 1, 0], caps: ['round', 'round'],
+      swell: (angle, v) => figure.near ? 0.0026 * h * (Math.sin(angle * 3 + v * 34) + 0.45 * Math.sin(angle * 5 - v * 22)) * Math.sin(Math.PI * v) : 0
     }, (v) => {
       const x = lerp(eyeX * 0.36, eyeX * 1.66, v);
       const y = head.form ? browLine(figure,v) : 0.082 - angry * (1 - v) + Math.sin(v * Math.PI * 0.8) * 0.018 - v * v * 0.028;
       const p = head.before(x * sign, y);
-      const taper = Math.sin(Math.PI * clamp(v * 0.84 + 0.14)) ** 0.55 * lerp(1.08, 0.68, smooth(0.55, 1, v));
-      const rootShade = shade * lerp(0.76, 1, Math.sin(Math.PI * clamp(v * 0.88 + 0.06)) ** 0.45);
-      return { c: head.world(along(p, head.normal(p), thick * 0.06)), front: thick * taper * h, side: thick * 0.44 * taper * h, w: HEAD, shade: rootShade };
+      const taper = Math.sin(Math.PI * clamp(v * 0.86 + 0.12)) ** 0.55 * lerp(1.06, 0.44, smooth(0.48, 1, v));
+      const rootShade = shade * lerp(0.68, 1, Math.sin(Math.PI * clamp(v * 0.88 + 0.06)) ** 0.45);
+      return { c: head.world(along(p, head.normal(p), thick * 0.01)), front: thick * taper * h, side: thick * 0.34 * taper * h, w: HEAD, shade: rootShade };
     });
     if (head.form && figure.near) browLocks(figure,sign,thick);
   }

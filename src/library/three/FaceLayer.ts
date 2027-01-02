@@ -5,6 +5,7 @@ import { evalHipRbf, evalShoulderRbf } from '../rig/rbfPose';
 import { clamp, smooth, type Quat } from '../vec';
 import art from '../../config/appearance.generated.json';
 import { braidShift, followThrough } from '../motion/secondary';
+import { applyMorphAtlas, createActiveMorphState, createMorphAtlas, setActiveMorphs, type ActiveMorphState, type MorphAtlas } from './morphTexture';
 import { normalPatch } from './faceNormals';
 import * as THREE from 'three/webgpu';
 import { NPC_MOODS, closureShift, moodShift, type FaceShift, type NpcMood } from '../body/faceField';
@@ -100,13 +101,40 @@ export class FaceLayer {
   }
 
   private lists: { readonly position: THREE.BufferAttribute; readonly normal: THREE.BufferAttribute } | null = null;
+  private readonly gpuAtlas?: MorphAtlas;
+  private readonly gpuState?: ActiveMorphState;
 
-  public constructor(private readonly dna: NpcDna, private readonly mesh: NpcMesh, private readonly geometry: THREE.BufferGeometry) {
+  public constructor(
+    private readonly dna: NpcDna,
+    private readonly mesh: NpcMesh,
+    private readonly geometry: THREE.BufferGeometry,
+    gpuMaterial?: THREE.MeshPhysicalNodeMaterial
+  ) {
     if(mesh.tissue) for(const [key,shift] of correctives(dna,mesh)){
       this.shifts.set(key,shift);
       this.drives.set(key,0);
     }
     if (mesh.level === 'near' && mesh.charts.some(chart => chart.role === 'tied')) this.shifts.set('tied',braidShift(mesh));
+    if (gpuMaterial && mesh.level === 'near') {
+      for (const mood of NPC_MOODS) if (mood !== 'calm') this.shifts.set(mood, moodShift(dna, mesh, mood));
+      if (dna.appearance) this.shifts.set('blink', closureShift(dna, mesh));
+      if (usesAnatomy(dna.appearance?.revision)) {
+        this.shifts.set('openRound', portraitComboShift(dna, mesh, 'openRound'));
+        this.shifts.set('gazeUp', portraitComboShift(dna, mesh, 'gazeUp'));
+        this.shifts.set('gazeDown', portraitComboShift(dna, mesh, 'gazeDown'));
+      }
+      this.gpuAtlas = createMorphAtlas(mesh, this.shifts);
+      this.gpuState = createActiveMorphState();
+      applyMorphAtlas(gpuMaterial, this.gpuAtlas);
+    }
+  }
+
+  public get morphState(): ActiveMorphState | undefined {
+    return this.gpuState;
+  }
+
+  public dispose(): void {
+    this.gpuAtlas?.dispose();
   }
 
   /** Goes toward a face by up to `step`. Returns whether anything changed. */
@@ -131,6 +159,17 @@ export class FaceLayer {
   private pull(): void {
     const { mesh, geometry } = this;
     if (usesAnatomy(this.dna.appearance?.revision) && mesh.level !== 'near') return;
+    // GPU DataArrayTexture path: zero per-frame CPU vertex mutation or normalPatch.
+    if (this.gpuAtlas && this.gpuState) {
+      const active = new Map<string, number>();
+      if (this.swing) active.set('tied', this.swing);
+      if (this.blink) active.set('blink', this.blink);
+      for (const [k, v] of this.drives) if (v) active.set(k, v);
+      for (const [k, v] of this.combos) if (v) active.set(k, v);
+      for (const [k, v] of this.weights) if (v) active.set(k, v);
+      setActiveMorphs(this.gpuState, this.gpuAtlas, active);
+      return;
+    }
     if (!this.lists) {
       this.lists = { position: new THREE.BufferAttribute(mesh.position.slice(), 3), normal: new THREE.BufferAttribute(mesh.normal.slice(), 3) };
       for (const [name, list] of Object.entries(this.lists)) geometry.setAttribute(name, list.setUsage(THREE.DynamicDrawUsage));

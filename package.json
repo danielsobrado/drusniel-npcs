@@ -41,6 +41,7 @@
     "check:config": "node scripts/generate-config.mjs --check",
     "check:layers": "node scripts/check-layers.mjs",
     "check:uv": "npm run build:lib --silent && node scripts/check-uv.mjs",
+    "check:clipping": "npm run build:lib --silent && node scripts/check-clipping.mjs",
     "check:locomotion": "node scripts/check-locomotion.mjs",
     "dev": "npm run generate:config && vite",
     "build": "npm run build:app",

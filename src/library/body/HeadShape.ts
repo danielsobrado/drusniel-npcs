@@ -157,9 +157,9 @@ export class HeadShape {
     const alar = Math.exp(-(((ax - 0.052) / 0.025) ** 2) - ((p[1] - (noseTip[1] - 0.01)) / 0.028) ** 2) * (p[2] > 0.22 ? 0.16 : 0);
     const dyM = p[1] - mouthY;
     const ms = ax / mouthHalf;
-    const slit = p[2] > 0.2 ? Math.exp(-((dyM / 0.0068) ** 2)) * smooth(1.06, 0.85, ms) * 0.52 : 0;
-    const upperLip = p[2] > 0.2 && dyM > 0 ? smooth(0.03, 0.006, dyM) * smooth(1.02, 0.78, ms) * 0.2 : 0;
-    const underLip = p[2] > 0.2 ? Math.exp(-(((dyM + 0.042) / 0.022) ** 2)) * smooth(0.92, 0.3, ms) * 0.2 : 0;
+    const slit = p[2] > 0.2 ? Math.exp(-((dyM / 0.0068) ** 2)) * smooth(1.06, 0.85, ms) * 0.56 : 0;
+    const upperLip = p[2] > 0.2 && dyM > 0 ? smooth(0.03, 0.006, dyM) * smooth(1.02, 0.78, ms) * 0.24 : 0;
+    const underLip = p[2] > 0.2 ? Math.exp(-(((dyM + 0.042) / 0.022) ** 2)) * smooth(0.92, 0.3, ms) * 0.28 : 0;
     const mouthCorner = p[2] > 0.22 ? Math.exp(-(((ax - mouthHalf * 1.0) / 0.018) ** 2 + ((dyM + 0.004) / 0.015) ** 2)) * 0.22 : 0;
     const under = smooth(-0.4, -0.52, p[1]) * 0.52;
     const nostril = Math.exp(-((ax - 0.03) ** 2 + (p[1] - noseTip[1] + 0.036) ** 2) / 0.0004) * (p[2] > 0.3 ? 0.54 : 0);

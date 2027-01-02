@@ -133,9 +133,16 @@ export class Cover {
 
   private bare(y: number, angle: number, lift = 0): Vec3 {
     const ring = this.ring(y, lift);
-    const swell = this.figure.torso.swell(angle, Math.max(0.02, this.figure.torso.share(y)));
+    const share = Math.max(0.02, this.figure.torso.share(y));
+    const swell = this.figure.torso.swell(angle, share);
     const fold=this.fold(y,angle);
-    const offset=this.finish?Math.max(.001-this.gap,fold+this.finish(y,angle)):fold;
+    // Subtle cross-body strap indentation on soft tunics/robes when wearing a quiver or backpack.
+    const { wear } = this.figure.dna;
+    const strapped = !this.cut.mail && !this.cut.ridges && (wear.back === 'quiver' || wear.back === 'backpack');
+    const strapIndent = strapped && share > 0.15 && share < 0.92
+      ? -0.0045 * this.figure.frame.wide * Math.exp(-(((share - 0.54 - 0.26 * Math.sin(angle)) / 0.065) ** 2))
+      : 0;
+    const offset=(this.finish?Math.max(.001-this.gap,fold+this.finish(y,angle)):fold) + strapIndent;
     const [forward, side] = ringPoint(ring, angle, swell + offset);
     return [side, y, ring.c[2] + forward];
   }

@@ -121,13 +121,18 @@ try {
   const plaza = await page.evaluate(async () => {
     const { plaza: scene, stage } = window.npcLab.tools;
     const { crowd, close } = scene.town;
-    const result = { frames: 0, people: crowd.people.length, lost: 0, mostClose: 0, pictures: 0, culled: 0, unmatched: 0, apart: 0 };
+    const result = { frames: 0, people: crowd.people.length, lost: 0, mostClose: 0, pictures: 0, culled: 0, unmatched: 0, apart: 0, p50Ms: 0, p95Ms: 0 };
+    const deltas = [];
     const begun = performance.now();
+    let lastNow = begun;
     stage.controls.enabled = false;
     await new Promise((done) => {
       const step = () => {
-        const t = (performance.now() - begun) / 12_000;
+        const now = performance.now();
+        const t = (now - begun) / 12_000;
         if (t >= 1) return done();
+        if (result.frames > 0) deltas.push(now - lastNow);
+        lastNow = now;
         const angle = t * Math.PI * 4;
         const reach = 3 + 45 * Math.abs(Math.sin(t * Math.PI * 2));
         stage.camera.position.set(Math.sin(angle) * reach, 1.7, Math.cos(angle) * reach);
@@ -147,6 +152,11 @@ try {
       };
       requestAnimationFrame(step);
     });
+    deltas.sort((a, b) => a - b);
+    if (deltas.length) {
+      result.p50Ms = Number(deltas[Math.floor(deltas.length * 0.5)].toFixed(2));
+      result.p95Ms = Number(deltas[Math.floor(deltas.length * 0.95)].toFixed(2));
+    }
     return result;
   });
   check(plaza.frames > 60 && plaza.lost === 0 && plaza.unmatched === 0 && plaza.mostClose > 0 && plaza.apart < 1 / 32, 'nobody is lost on the plaza', plaza);

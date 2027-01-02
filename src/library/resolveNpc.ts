@@ -1,6 +1,7 @@
 import { usesAnatomy } from './NpcRecipe';
 import { appearanceOf, sculptFace } from './appearance';
-import { CLIMATES, CULTURES, NPC_PIECES, NPC_SLOTS, PROFESSIONS, RACES, type BeardStyle, type Choice, type ClothPattern, type FaceShape, type HairStyle, type NpcSlot, type NpcWear } from './catalog';
+import { CLIMATES, CULTURES, NPC_PIECES, NPC_SLOTS, PROFESSIONS, RACES, type BeardStyle, type Choice, type ClothPattern, type FaceShape, type HairStyle, type NpcWear } from './catalog';
+import { resolveWardrobeConflicts } from './clothes/wardrobeRules';
 import { mergeDna, pieceIn, type NpcDna } from './NpcDna';
 import type { NpcRecipe } from './NpcRecipe';
 import { choosePalette } from './palette';
@@ -36,20 +37,9 @@ function dress({ npcId, seedSalt, context }: NpcRecipe): NpcWear {
   return settle(wear as NpcWear);
 }
 
-/** What cannot be worn together gives way. */
+/** What cannot be worn together gives way, resolved by the declarative wardrobe tag graph. */
 export function settle(wear: NpcWear, locks: Partial<NpcWear> = {}): NpcWear {
-  const next: { -readonly [Slot in NpcSlot]: NpcWear[Slot] } = { ...wear };
-  // Straps and a cloak ask for the same shoulders as a fur collar does; the collar goes over the cloak, not over a pack.
-  if (next.over === 'mantle' && (next.back === 'backpack' || next.back === 'quiver')) {
-    if (locks.over && !locks.back) next.back = 'none';
-    else next.over = 'none';
-  }
-  // A shield hides what an apron is for.
-  if (next.over === 'apron' && next.left === 'shield') {
-    if (locks.over && !locks.left) next.left = 'none';
-    else next.over = 'none';
-  }
-  return next;
+  return resolveWardrobeConflicts(wear, locks);
 }
 
 function faceOf(middle: FaceShape, feminine: number, age: number, random: RandomStream): FaceShape {

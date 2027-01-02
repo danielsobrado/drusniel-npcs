@@ -165,24 +165,30 @@ export class Strollers {
     }
     dx /= left;
     dz /= left;
-    const push = (x: number, z: number, room: number, strength: number): void => {
+    let proxemicYield = 1;
+    const push = (x: number, z: number, room: number, strength: number, polite = false): void => {
       const [ax, az] = [person.x - x, person.z - z];
       const near = Math.hypot(ax, az);
       if (near > room || near < 0.001) return;
       const force = ((room - near) / room) * strength;
       // Aside as well as away, always to their right, so that two who meet do not dance.
-      dx += (ax / near) * force + (-az / near) * force * 0.7;
-      dz += (az / near) * force + (ax / near) * force * 0.7;
+      dx += (ax / near) * force + (-az / near) * force * 0.75;
+      dz += (az / near) * force + (ax / near) * force * 0.75;
+      // Polite personal-space slowdown when passing head-on within social distance.
+      if (polite) {
+        const approach = (-ax * Math.sin(person.yaw) - az * Math.cos(person.yaw)) / near;
+        if (approach > 0.25) proxemicYield = Math.min(proxemicYield, 1 - 0.18 * ((room - near) / room) * approach);
+      }
     };
     for (const { x, z, r } of this.obstacles) push(x, z, r + 0.75, 2.6);
-    if (walker) push(walker.x, walker.z, 1.2, 2.4);
+    if (walker) push(walker.x, walker.z, 1.45, 2.4, true);
     for (let i = -1; i <= 1; i += 1) for (let j = -1; j <= 1; j += 1) {
-      for (const other of this.cells.get(this.key(person.x + i * CELL, person.z + j * CELL)) ?? []) if (other !== person) push(other.x, other.z, 1.0, 1.7);
+      for (const other of this.cells.get(this.key(person.x + i * CELL, person.z + j * CELL)) ?? []) if (other !== person) push(other.x, other.z, 1.25, 1.7, true);
     }
     const wanted = Math.atan2(dx, dz);
     const off = Math.atan2(Math.sin(wanted - person.yaw), Math.cos(wanted - person.yaw));
     person.yaw += Math.max(-TURN_RATE * seconds, Math.min(TURN_RATE * seconds, off));
-    const step = (person.speed ?? person.motion.pace) * seconds;
+    const step = (person.speed ?? person.motion.pace) * proxemicYield * seconds;
     person.x += Math.sin(person.yaw) * step;
     person.z += Math.cos(person.yaw) * step;
     [person.x, person.z] = keepOut(this.obstacles, person.x, person.z, BODY);

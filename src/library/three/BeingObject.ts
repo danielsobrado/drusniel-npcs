@@ -31,6 +31,8 @@ export interface NpcObjectOptions extends MaterialOptions {
   readonly receiveShadow?: boolean;
   /** Whether cloaks and tails swing after the body. They do, unless told not to. */
   readonly springs?: boolean;
+  /** Enables zero-CPU-upload GPU DataArrayTexture facial/corrective morphs on hero near meshes. */
+  readonly gpuMorphs?: boolean;
 }
 
 /** A living body on stage: one skinned mesh in one draw call, a skeleton of its own and the way it moves. */

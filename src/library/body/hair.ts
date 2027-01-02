@@ -29,8 +29,8 @@ const STYLES: Readonly<Record<HairStyle, Style | null>> = {
   cropped: { thick: 0.012, wave: 0.0015, waves: 40 },
   short: { thick: 0.042, wave: 0.008, waves: 19, locks: { count: 26, from: [0.16, 0.44], turn: [0.0, 2.7], shape: { length: 0.26, width: 0.05, thick: 0.017, gravity: 0.52, lift: 0.016 } } },
   swept: { thick: 0.056, wave: 0.011, waves: 15, brow: 0.012, locks: { count: 24, from: [0.1, 0.4], turn: [0.35, 3.05], shape: { length: 0.4, width: 0.058, thick: 0.022, gravity: 0.45, lift: 0.024, curl: 0.22 } } },
-  bob: { thick: 0.056, wave: 0.009, waves: 18, locks: { count: 30, from: [0.12, 0.34], turn: [0.62, 3.1], shape: { length: 0.62, width: 0.086, thick: 0.022, gravity: 0.66, lift: 0.022, taper: 0.55 } } },
-  long: { thick: 0.05, wave: 0.009, waves: 18, brow: 0.01, locks: { count: 32, from: [0.1, 0.36], turn: [0.72, 3.1], shape: { length: 1.12, width: 0.096, thick: 0.021, gravity: 0.68, lift: 0.018, curl: 0.18, taper: 0.8 } } },
+  bob: { thick: 0.056, wave: 0.009, waves: 18, locks: { count: 30, from: [0.12, 0.34], turn: [0.62, 3.1], shape: { length: 0.62, width: 0.086, thick: 0.022, gravity: 0.78, lift: 0.018, taper: 0.8 } } },
+  long: { thick: 0.05, wave: 0.009, waves: 18, brow: 0.01, locks: { count: 32, from: [0.1, 0.36], turn: [0.72, 3.1], shape: { length: 1.12, width: 0.096, thick: 0.021, gravity: 0.82, lift: 0.014, curl: 0.18, taper: 0.94 } } },
   ponytail: { thick: 0.03, wave: 0.007, waves: 24, brow: 0.012 },
   braid: { thick: 0.032, wave: 0.007, waves: 24, brow: 0.01 },
   bun: { thick: 0.032, wave: 0.007, waves: 24, brow: 0.01 },
@@ -123,7 +123,7 @@ function locks(figure: Figure, { locks: set, brow = 0 }: Style, room: HairRoom):
   }
 }
 
-const TAIL: LockShape = { length: 1.15, width: 0.1, thick: 0.085, gravity: 0.42, strands: 5, lift: 0.075, taper: 0.9 };
+const TAIL: LockShape = { length: 1.15, width: 0.1, thick: 0.085, gravity: 0.74, strands: 5, lift: 0.032, taper: 0.92 };
 const PLAIT: LockShape = { length: 1.35, width: 0.066, thick: 0.058, gravity: 0.6, plaits: 7, lift: 0.055, taper: 0.55 };
 
 /** Hair that is tied: a tail, a plait, a bun or a crest. */
@@ -144,7 +144,7 @@ function tied(figure: Figure, style: HairStyle, room: HairRoom): void {
     const shape = style === 'braid' ? PLAIT : TAIL;
     knot(along(back, [0, 0, -1], 0.012), 0.075);
     if (figure.dna.appearance) draft.role = 'tied';
-    lock(figure, fall(figure, root, [0, style === 'braid' ? -0.4 : 0.25, -1], shape, figure.dna.seed), shape, [0, 0, -1]);
+    lock(figure, fall(figure, root, [0, style === 'braid' ? -0.45 : -0.06, -1], shape, figure.dna.seed), shape, [0, 0, -1]);
     draft.role = 'hair';
   } else if (style === 'bun') knot(along(back, [0, 0.4, -1], 0.07), 0.155);
   else if (style === 'mohawk') {
