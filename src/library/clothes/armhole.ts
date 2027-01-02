@@ -35,7 +35,7 @@ export function shareBones(figure: Figure, own: Weights, other: Near): Weights {
 }
 
 /** The most a cloth over the shoulders goes with an arm: less and it stands off one that hangs, more and it tears under one that is raised. */
-const CARRIED = 0.85;
+const CARRIED = 0.6;
 
 /** Bones of a point that lies over trunk and sleeve: mostly those of the one it is nearer to. */
 export function overBones(figure: Figure, trunk: Weights, away: number, sleeve: Near): Weights {

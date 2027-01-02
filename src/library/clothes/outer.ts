@@ -88,7 +88,7 @@ function shoulders(figure: Figure, cover: Cover, { zone, low, arm: reach, thick,
     // Behind a bent neck the way out runs along the cloth and never leaves it, so it has an end.
     const reached = lerp(length(sub(neck, middle)), length(sub(hem, middle)), t);
     // The way ends inside the arm, and a strong one is thicker than the slack.
-    const limit = 1.15 * reached + 0.7 * upperArm * Math.sin(angle) ** 2 * t;
+    const limit = 1.15 * reached + 0.9 * upperArm * Math.abs(Math.sin(angle)) * t;
     let r = reached;
     let p = along(middle, toward, r);
     for (let i = 0; i < 24; i += 1) {
