@@ -117,12 +117,13 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
     .mul(toneShift)
     .mul(middle.r.sub(0.5).mul(mix(0.07, 0.15, wrinkles)).add(1))
     .mul(skinMicro.r.sub(0.5).mul(0.045).mul(seen(0.008)).add(1));
-  const spots = inv(0.24, 0.1, read(9).g).mul(smoothstep(0.42, 0.62, broad.r)).mul(marks.x).mul(0.5);
+  const spots = inv(0.24, 0.09, read(9).g).mul(smoothstep(0.38, 0.62, broad.r)).mul(marks.x).mul(0.62);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
-  const flesh = mix(mottled.mul(mix(vec3(1), vec3(0.62, 0.48, 0.42), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
+  const ageShade = float(1).sub(abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2).sub(0.3).negate().clamp(0, 1).mul(wrinkles).mul(seen(0.02)).mul(0.14));
+  const flesh = mix(mottled.mul(ageShade).mul(mix(vec3(1), vec3(0.6, 0.46, 0.4), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
   const strand = maps ? fine.b : strands.b;
   const root = kindOf(SURFACE.hair).mul(float(1).sub(smoothstep(0,0.65,detail.z)));
-  const locks = base.mul(mix(0.975,smoothstep(0.24,0.78,strand).mul(0.95).add(0.5),seen(0.012))).mul(float(1).sub(root.mul(0.18)));
+  const locks = base.mul(mix(0.975,smoothstep(0.24,0.78,strand).mul(0.62).add(0.64),seen(0.012))).mul(float(1).sub(root.mul(0.18)));
 
   // Cloth fades where it is worn, at its edges first.
   const frayed = smoothstep(0.62, 0.86, wear.mul(0.72).add(middle.r.mul(0.42)).add(edge.mul(0.12)));

@@ -1,3 +1,4 @@
+import { HAIR_UNDER } from '../clothes/headwear';
 import { browLine, browLocks } from './groom';
 import { buildPortrait } from './portrait';
 import { add, along, clamp, lerp, mix3, normalize, profile, scale, smooth, type Vec3 } from '../vec';
@@ -107,8 +108,8 @@ function eyes(figure: Figure): void {
   const baseTilt = figure.dna.race === 'human' || dna.race === 'dwarf' ? 0.02 : 0.14;
   // Individual eye slant varies from subtly hooded/level to upswept almond.
   const tilt = baseTilt + (dna.face.cheeks - 0.5) * 0.12 - (dna.face.brow - 0.5) * 0.08;
-  // Relaxed upper-eyelid drape covering the top ~25% of the iris instead of a wide startled stare.
-  const open = 0.22 + dna.face.eyes * 0.15;
+  // Relaxed upper-eyelid drape covering the top ~28% of the iris for a calm, grounded gaze.
+  const open = 0.195 + dna.face.eyes * 0.125;
   for (const side of SIDES) {
     const sign = signOf(side);
     draft.role = 'eye';
@@ -123,7 +124,7 @@ function eyes(figure: Figure): void {
       continue;
     }
     const ball = (from: number, to: number, zone: 'dark' | 'iris' | 'eye', rows: number, out = 1): void => {
-      draft.grid({ zone, cols: figure.count(24, 8), rows, closed: true, inside: head.world(centre) }, (u, v) => {
+      draft.grid({ zone, cols: figure.near ? 24 : figure.count(20, 8), rows, closed: true, inside: head.world(centre) }, (u, v) => {
         const a = lerp(from, to, v);
         const turn = u * Math.PI * 2;
         const dx = Math.sin(a) * Math.cos(turn);
@@ -156,9 +157,13 @@ function eyes(figure: Figure): void {
         const edge = upper ? lid : -open * 0.9 * Math.cos(a * 1.16) + tilt * Math.sin(a) * sign;
         const b = upper ? lerp(edge, 1.9, v) : lerp(-1.9, edge, v);
         const rim = upper ? v : 1 - v;
-        const thick = 1.07 + smooth(0, 0.3, rim) * 0.05;
+        const fold = upper ? Math.exp(-(((rim - 0.42) / 0.11) ** 2)) : 0;
+        const thick = 1.07 + smooth(0, 0.3, rim) * 0.055 - fold * 0.028;
         const p = add(centre, scale([Math.sin(a), Math.cos(a) * Math.sin(b), Math.cos(a) * Math.cos(b)], r * thick));
-        return { p: head.world(p), w: [[upper ? `${side}Lid` : 'Head', 1]], shade: upper ? lerp(0.14, 0.92, smooth(0, 0.28, rim)) : lerp(0.56, 0.96, smooth(0, 0.26, rim)), flush: 0.08 };
+        const lidShade = upper
+          ? lerp(0.12, 0.9, smooth(0, 0.28, rim)) * (1 - fold * 0.26)
+          : lerp(0.54, 0.94, smooth(0, 0.26, rim));
+        return { p: head.world(p), w: [[upper ? `${side}Lid` : 'Head', 1]], shade: lidShade, flush: 0.08 };
       });
     }
   }
@@ -175,7 +180,7 @@ function brows(figure: Figure): void {
     const sign = signOf(side);
     const h = head.frame.headHeight;
     tube(draft, {
-      zone: 'hair', cols: 6, rows: figure.count(11, 4), facing: [0, 1, 0], caps: ['round', 'round'],
+      zone: 'hair', cols: 6, rows: figure.near ? 11 : figure.count(9, 4), facing: [0, 1, 0], caps: ['round', 'round'],
       swell: (angle, v) => figure.near ? 0.0014 * h * Math.sin(angle * 3 + v * 26) * Math.sin(Math.PI * v) : 0
     }, (v) => {
       const x = lerp(eyeX * 0.36, eyeX * 1.66, v);
@@ -191,6 +196,7 @@ function brows(figure: Figure): void {
 
 function ears(figure: Figure): void {
   const { draft, head, dna } = figure;
+  if (HAIR_UNDER[dna.wear.head] === 'covered') return;
   const { ears: long, earSpread } = dna.face;
   if (figure.far && long < 0.2) return;
   const h = head.frame.headHeight;

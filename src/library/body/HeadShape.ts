@@ -42,7 +42,7 @@ export class HeadShape {
     const noseDroop = (big - 0.48) * 0.044;
     const noseHump = Math.max(0, big - 0.46) * 0.024 + (face.brow - 0.5) * 0.008;
     const noseTip: Vec3 = [0, -0.108 - big * 0.036 - noseDroop * 0.35 - faceLong * 0.25, 0.365 + big * 0.13 + depth * amount];
-    const eyeX = 0.118 * wide + face.eyes * 0.015 + (style?.spacing ?? 0);
+    const eyeX = 0.114 * wide + face.eyes * 0.02 + (face.width - 0.5) * 0.014 + (style?.spacing ?? 0);
     const mouthY = -0.282 - faceLong * 0.55;
     const mouthHalf = 0.068 + face.mouth * 0.056;
     this.marks = { eyeX, eyeY: 0.005, eyeRadius: 0.048 + face.eyes * 0.028, mouthY, mouthHalf, noseTip };
@@ -59,15 +59,15 @@ export class HeadShape {
     const mandible = paired(rod([gonialX, gonialY, 0.05], [chinW * 0.82, chinY + 0.024, chinZ - 0.02], 0.052 + face.jaw * 0.036, 0.046 + face.jaw * 0.032));
     const chin = ellipsoid([0, chinY, chinZ], [chinW, 0.068 + face.chin * 0.014, 0.072 + face.chin * 0.016]);
     const cheek = paired(ellipsoid([0.156 * wide + broad * 0.013 + (face.cheeks - 0.5) * 0.022, -0.07 + (face.cheeks - 0.5) * 0.02 - (style?.age ?? 0) * 0.017, 0.2 + (face.cheeks - 0.5) * 0.024], [0.074 + face.cheeks * 0.018, 0.054 + face.cheeks * 0.01, 0.07 + face.cheeks * 0.042]));
-    const brow = ellipsoid([0, 0.084 - (face.brow - 0.5) * 0.018, 0.252 + face.brow * 0.076], [0.194 * wide, 0.04 + face.brow * 0.014, 0.06 + face.brow * 0.018]);
-    const socket = paired(ellipsoid([eyeX, 0.002, 0.398 + (face.brow - 0.5) * 0.014 - depth * 0.009], [0.078, 0.052 + face.eyes * 0.014, 0.075]));
+    const brow = ellipsoid([0, 0.083 - (face.brow - 0.5) * 0.02, 0.246 + face.brow * 0.092], [0.196 * wide, 0.038 + face.brow * 0.018, 0.058 + face.brow * 0.022]);
+    const socket = paired(ellipsoid([eyeX, 0.002, 0.398 + (face.brow - 0.5) * 0.018 - depth * 0.009], [0.08, 0.054 + face.eyes * 0.014, 0.078]));
     const midBridge: Vec3 = [0, 0.04 + (noseTip[1] - 0.04) * 0.44, 0.312 + big * 0.014 + (noseTip[2] - 0.03 - (0.312 + big * 0.014)) * 0.44 + Math.max(0, noseHump)];
-    const bridgeUpper = rod([0, 0.042, 0.308 + big * 0.014], midBridge, 0.022 + face.noseWidth * 0.008, 0.026 + face.noseWidth * 0.014);
-    const bridgeLower = rod(midBridge, [noseTip[0], noseTip[1], noseTip[2] - 0.03], 0.026 + face.noseWidth * 0.014, 0.03 + face.noseWidth * 0.024);
-    const ball = ellipsoid([0, noseTip[1], noseTip[2] - 0.032], [0.03 + face.noseWidth * 0.026, 0.029 + big * 0.008, 0.035 + big * 0.008]);
+    const bridgeUpper = rod([0, 0.042, 0.308 + big * 0.014], midBridge, 0.02 + face.noseWidth * 0.014, 0.023 + face.noseWidth * 0.022);
+    const bridgeLower = rod(midBridge, [noseTip[0], noseTip[1], noseTip[2] - 0.03], 0.023 + face.noseWidth * 0.022, 0.026 + face.noseWidth * 0.034);
+    const ball = ellipsoid([0, noseTip[1], noseTip[2] - 0.032], [0.026 + face.noseWidth * 0.038, 0.028 + big * 0.009, 0.035 + big * 0.008]);
     // Slants the underside of the nose, which a face seen from its middle could not show as an overhang.
-    const base = rod([0, noseTip[1] - 0.008, noseTip[2] - 0.045], [0, mouthY + 0.085, 0.292], 0.022 + face.noseWidth * 0.012, 0.03 + face.noseWidth * 0.012);
-    const wing = paired(ellipsoid([0.024 + face.noseWidth * 0.038, noseTip[1] - 0.012, noseTip[2] - 0.062], [0.02 + face.noseWidth * 0.016, 0.022, 0.032]));
+    const base = rod([0, noseTip[1] - 0.008, noseTip[2] - 0.045], [0, mouthY + 0.085, 0.292], 0.02 + face.noseWidth * 0.018, 0.028 + face.noseWidth * 0.018);
+    const wing = paired(ellipsoid([0.022 + face.noseWidth * 0.05, noseTip[1] - 0.012, noseTip[2] - 0.062], [0.019 + face.noseWidth * 0.022, 0.022 + face.noseWidth * 0.006, 0.032]));
     const muzzle = ellipsoid([0, mouthY + 0.01, 0.224], [0.138 + face.mouth * 0.034, 0.115, 0.096]);
     const full = 0.015 + face.lips * 0.015;
     const upper = ellipsoid([0, mouthY + full * 0.88, 0.324], [mouthHalf * 0.98, full * 1.04, 0.03 + full * 0.55]);
@@ -150,9 +150,9 @@ export class HeadShape {
   public shade(p: Vec3): number {
     const { eyeX, eyeY, mouthY, mouthHalf, noseTip } = this.marks;
     const ax = Math.abs(p[0]);
-    const socket = Math.exp(-(((ax - eyeX) / 0.078) ** 2) - ((p[1] - (eyeY + 0.024)) / 0.048) ** 2) * (p[2] > 0 ? 0.32 : 0);
-    const innerSocket = Math.exp(-(((ax - eyeX * 0.5) / 0.045) ** 2) - ((p[1] - (eyeY + 0.018)) / 0.045) ** 2) * (p[2] > 0.18 ? 0.18 : 0);
-    const browUnder = Math.exp(-(((ax - eyeX * 0.96) / 0.095) ** 2) - ((p[1] - (eyeY + 0.062)) / 0.026) ** 2) * (p[2] > 0.18 ? 0.14 : 0);
+    const socket = Math.exp(-(((ax - eyeX) / 0.082) ** 2) - ((p[1] - (eyeY + 0.024)) / 0.05) ** 2) * (p[2] > 0 ? 0.37 : 0);
+    const innerSocket = Math.exp(-(((ax - eyeX * 0.5) / 0.046) ** 2) - ((p[1] - (eyeY + 0.018)) / 0.046) ** 2) * (p[2] > 0.18 ? 0.22 : 0);
+    const browUnder = Math.exp(-(((ax - eyeX * 0.96) / 0.098) ** 2) - ((p[1] - (eyeY + 0.06)) / 0.028) ** 2) * (p[2] > 0.18 ? 0.19 : 0);
     const cheekHollow = Math.exp(-(((ax - 0.195 * this.wide) / 0.068) ** 2) - ((p[1] + 0.195) / 0.072) ** 2) * (p[2] > 0.05 ? 0.1 : 0);
     const alar = Math.exp(-(((ax - 0.052) / 0.025) ** 2) - ((p[1] - (noseTip[1] - 0.01)) / 0.028) ** 2) * (p[2] > 0.22 ? 0.16 : 0);
     const dyM = p[1] - mouthY;

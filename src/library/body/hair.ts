@@ -27,10 +27,10 @@ interface Style {
 const STYLES: Readonly<Record<HairStyle, Style | null>> = {
   bald: null,
   cropped: { thick: 0.012, wave: 0.0015, waves: 40 },
-  short: { thick: 0.042, wave: 0.008, waves: 19, locks: { count: 26, from: [0.16, 0.44], turn: [0.0, 2.7], shape: { length: 0.27, width: 0.045, thick: 0.02, gravity: 0.3, lift: 0.032 } } },
-  swept: { thick: 0.056, wave: 0.011, waves: 15, brow: 0.012, locks: { count: 24, from: [0.1, 0.4], turn: [0.35, 3.05], shape: { length: 0.4, width: 0.052, thick: 0.024, gravity: 0.35, lift: 0.036, curl: 0.2 } } },
-  bob: { thick: 0.056, wave: 0.009, waves: 18, locks: { count: 30, from: [0.12, 0.34], turn: [0.62, 3.1], shape: { length: 0.62, width: 0.076, thick: 0.025, gravity: 0.6, lift: 0.034, taper: 0.55 } } },
-  long: { thick: 0.05, wave: 0.009, waves: 18, brow: 0.01, locks: { count: 32, from: [0.1, 0.36], turn: [0.72, 3.1], shape: { length: 1.12, width: 0.084, thick: 0.024, gravity: 0.62, lift: 0.028, curl: 0.14, taper: 0.8 } } },
+  short: { thick: 0.042, wave: 0.008, waves: 19, locks: { count: 26, from: [0.16, 0.44], turn: [0.0, 2.7], shape: { length: 0.26, width: 0.05, thick: 0.017, gravity: 0.52, lift: 0.016 } } },
+  swept: { thick: 0.056, wave: 0.011, waves: 15, brow: 0.012, locks: { count: 24, from: [0.1, 0.4], turn: [0.35, 3.05], shape: { length: 0.4, width: 0.058, thick: 0.022, gravity: 0.45, lift: 0.024, curl: 0.22 } } },
+  bob: { thick: 0.056, wave: 0.009, waves: 18, locks: { count: 30, from: [0.12, 0.34], turn: [0.62, 3.1], shape: { length: 0.62, width: 0.086, thick: 0.022, gravity: 0.66, lift: 0.022, taper: 0.55 } } },
+  long: { thick: 0.05, wave: 0.009, waves: 18, brow: 0.01, locks: { count: 32, from: [0.1, 0.36], turn: [0.72, 3.1], shape: { length: 1.12, width: 0.096, thick: 0.021, gravity: 0.68, lift: 0.018, curl: 0.18, taper: 0.8 } } },
   ponytail: { thick: 0.03, wave: 0.007, waves: 24, brow: 0.012 },
   braid: { thick: 0.032, wave: 0.007, waves: 24, brow: 0.01 },
   bun: { thick: 0.032, wave: 0.007, waves: 24, brow: 0.01 },
@@ -63,7 +63,7 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
   const hairline = !figure.near && !figure.far && room === 'free';
   const [start, faces, growth] = [draft.vertices, draft.index.length, [] as number[]];
   draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : hairline ? 68 : 44, 12), rows: figure.count(hairline ? 38 : 28, 6), closed: true }, (u, v) => {
-    const direction = headDirection(u, lerp(from, 1, v));
+    const direction = headDirection(u, lerp(from, figure.far ? 1 : 0.985, v));
     const p = head.cast(direction);
     const turn = Math.atan2(p[0], p[2]);
     // No hairline is drawn with a compass, nor with waves finer than its points.
@@ -71,10 +71,11 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
     growth.push(grown);
     // Strands run from a whorl behind the crown; fade ridges smoothly toward the crown so no harsh pinch forms.
     const round = Math.atan2(p[0], p[2] + 0.14);
-    const crownFade = smooth(0.45, 0.18, p[1]) * smooth(0.04, 0.16, Math.hypot(p[0], p[2] + 0.14));
-    const ridge = figure.far ? 0 : wave * 0.65 * Math.sin(round * waves + Math.sin(p[1] * 9 + seed) * 1.3) * crownFade;
+    const crownFade = smooth(0.42, 0.16, p[1]) * smooth(0.05, 0.18, Math.hypot(p[0], p[2] + 0.14));
+    const ridge = figure.far ? 0 : wave * 0.6 * Math.sin(round * waves + Math.sin(p[1] * 9 + seed) * 1.3) * crownFade;
     const lift = grown * (deep + (room === 'free' ? ridge : ridge * 0.25)) - (1 - grown) * 0.02;
-    return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.42, 0.94, smooth(0.18, 0.92, grown)) * (1 - (ridge < 0 ? -ridge * 14 : 0)), edge: 0 };
+    const topCalm = lerp(1, 0.78, smooth(0.36, 0.54, p[1]));
+    return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.42, 0.94, smooth(0.18, 0.92, grown)) * topCalm * (1 - (ridge < 0 ? -ridge * 14 : 0)), edge: 0 };
   });
   shear(figure, start, faces, growth);
   if (dna.appearance?.revision===4 && !figure.far && room==="free" && waves>0) {
@@ -168,8 +169,8 @@ function jawBeard(figure: Figure, thick: number, goatee = false, covered = false
   draft.grid({ zone: 'hair', cols: figure.count(60, 12), rows: figure.count(26, 6), closed: false }, (u, v) => {
     const direction = headDirection(lerp(0.13, 0.87, u), lerp(0.03, 0.6, v));
     const p = head.cast(direction);
-    // Above the mouth the moustache is all there is.
-    const lip = p[1] > head.marks.mouthY ? smooth(0.09, 0.13, Math.abs(p[0])) : 1;
+    // Above the mouth the moustache is all there is; blend softly around the lip corners.
+    const lip = p[1] > head.marks.mouthY - (figure.far ? 0 : 0.014) ? smooth(0.085, 0.145, Math.abs(p[0])) : 1;
     // Under a coif it ends where the cloth begins, or it grows through.
     const hem = covered ? smooth(0.05, 0.12, p[2]) : 1;
     const grown = beardMask(p) * lip * hem * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
