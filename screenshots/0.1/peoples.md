@@ -4,7 +4,7 @@
 
 One of every people.
 
-Version 0.1, commit ea6f18210, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit e23e6333e, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 
