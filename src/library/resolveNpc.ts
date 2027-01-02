@@ -8,7 +8,7 @@ import { seedStream, type RandomStream } from './random';
 
 const clamp = (value: number, low = 0, high = 1): number => Math.min(high, Math.max(low, value));
 /** Short ears stray less, so that a race with modest ones keeps them. */
-const FACE_SPREAD = 0.16;
+const FACE_SPREAD = 0.25;
 /** Hair this long needs years to grow and hangs out from under a hat. */
 const BALDING = 0.25;
 
@@ -53,7 +53,7 @@ export function settle(wear: NpcWear, locks: Partial<NpcWear> = {}): NpcWear {
 }
 
 function faceOf(middle: FaceShape, feminine: number, age: number, random: RandomStream): FaceShape {
-  const face = Object.fromEntries(Object.entries(middle).map(([name, value]) => [name, random.around(value, name === 'tusks' ? 0.1 : name === 'ears' ? Math.min(FACE_SPREAD, value * 0.4) : FACE_SPREAD)])) as { -readonly [Key in keyof FaceShape]: number };
+  const face = Object.fromEntries(Object.entries(middle).map(([name, value]) => [name, random.around(value, name === 'tusks' ? 0.1 : name === 'ears' ? Math.min(0.16, value * 0.4) : name === 'earSpread' ? 0.14 : FACE_SPREAD)])) as { -readonly [Key in keyof FaceShape]: number };
   if (middle.ears === 0) face.ears = 0;
   if (middle.tusks === 0) face.tusks = 0;
   face.jaw += (0.5 - feminine) * 0.32;

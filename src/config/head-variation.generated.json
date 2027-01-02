@@ -155,12 +155,12 @@
       "tusk.1": 0.14
     }
   },
-  "spread": 1.35,
+  "spread": 1.46,
   "either": {
-    "nose.hump": 0.009,
-    "eye.tilt": 0.006,
-    "brow.drop": 0.006,
-    "skull.flat": 0.014,
+    "nose.hump": 0.014,
+    "eye.tilt": 0.009,
+    "brow.drop": 0.009,
+    "skull.flat": 0.022,
     "mouth.bite": 0.004
   },
   "uneven": {

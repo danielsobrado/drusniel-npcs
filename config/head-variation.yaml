@@ -33,8 +33,8 @@ people:
   ears: { ear.size.0: 0.09, ear.size.1: 0.08, ear.flare: 0.22, ear.point: 0.16 }
   tusks: { tusk.0: 0.25, tusk.1: 0.14 }
 # How much people differ, against the shares above.
-spread: 1.35
+spread: 1.46
 # Traits that go either way whatever the race has, in heads.
-either: { nose.hump: 0.009, eye.tilt: 0.006, brow.drop: 0.006, skull.flat: 0.014, mouth.bite: 0.004 }
+either: { nose.hump: 0.014, eye.tilt: 0.009, brow.drop: 0.009, skull.flat: 0.022, mouth.bite: 0.004 }
 # How far the soft parts of one side lie from their mirror image, in heads. Bones and eyes stay even.
 uneven: { mouth: 0.005, nose: 0.006, brow: 0.005, jaw: 0.005 }

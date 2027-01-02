@@ -67,7 +67,7 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
 /** The neck of a hood. What lies on the shoulders goes over its lower edge: see `shoulders` in outer.ts. */
 function cowl(figure: Figure, zone: Zone): void {
   const { frame, torso, head, draft } = figure;
-  const throat = head.world([0, -0.4, -0.04]);
+  const throat = head.world([0, -0.32, -0.04]);
   const seed = figure.dna.seed * 31;
   const neck = 0.098 * frame.wide * figure.dna.body.neck ** 0.6;
   draft.grid({ zone, cols: figure.count(48, 12), rows: figure.count(10, 4), closed: true }, (u, v) => {

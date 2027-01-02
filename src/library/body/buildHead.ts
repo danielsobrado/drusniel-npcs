@@ -104,9 +104,11 @@ function neck(figure: Figure): void {
 function eyes(figure: Figure): void {
   const { draft, head, dna } = figure;
   const { eyeRadius: r } = head.marks;
-  const tilt = figure.dna.race === 'human' || dna.race === 'dwarf' ? 0.02 : 0.15;
+  const baseTilt = figure.dna.race === 'human' || dna.race === 'dwarf' ? 0.02 : 0.14;
+  // Individual eye slant varies from subtly hooded/level to upswept almond.
+  const tilt = baseTilt + (dna.face.cheeks - 0.5) * 0.12 - (dna.face.brow - 0.5) * 0.08;
   // Relaxed upper-eyelid drape covering the top ~25% of the iris instead of a wide startled stare.
-  const open = 0.23 + dna.face.eyes * 0.14;
+  const open = 0.22 + dna.face.eyes * 0.15;
   for (const side of SIDES) {
     const sign = signOf(side);
     draft.role = 'eye';
