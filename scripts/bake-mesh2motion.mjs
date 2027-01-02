@@ -69,6 +69,24 @@ const qNorm = (q) => {
   const s = q[3] < 0 ? -1 : 1;
   return [(q[0] * s) / l, (q[1] * s) / l, (q[2] * s) / l, (q[3] * s) / l];
 };
+const qRotate = (q, v) => {
+  const [qx, qy, qz, qw] = q;
+  const [vx, vy, vz] = v;
+  const tx = 2 * (qy * vz - qz * vy);
+  const ty = 2 * (qz * vx - qx * vz);
+  const tz = 2 * (qx * vy - qy * vx);
+  return [
+    vx + qw * tx + (qy * tz - qz * ty),
+    vy + qw * ty + (qz * tx - qx * tz),
+    vz + qw * tz + (qx * ty - qy * tx)
+  ];
+};
+const axisAngleZ = (rad) => [0, 0, Math.sin(rad / 2), Math.cos(rad / 2)];
+// Drusniel's rest pose has arms hanging at 38° off -Y (A-pose); Mesh2Motion rest-pose.glb is 90° horizontal (T-pose).
+const A_TO_T = {
+  LeftArm: axisAngleZ((52 * Math.PI) / 180),
+  RightArm: axisAngleZ((-52 * Math.PI) / 180)
+};
 const qNlerp = (a, b, t) => {
   const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   const s = dot < 0 ? -1 : 1;
@@ -128,8 +146,12 @@ function buildRestFrames(doc) {
   };
   for (const name of local.keys()) resolveWorld(name);
   const pelvisNode = doc.getRoot().listNodes().find((n) => n.getName() === 'pelvis');
-  const sourceHipHeight = pelvisNode ? Math.abs(pelvisNode.getTranslation()[1]) || 0.95 : 0.95;
-  return { local, world, sourceHipHeight };
+  const pelvisWorld = pelvisNode ? pelvisNode.getWorldMatrix() : null;
+  const sourceHipHeight = pelvisWorld ? Math.abs(pelvisWorld[13]) || 0.917 : 0.917;
+  const pelvisRestLocal = pelvisNode ? Array.from(pelvisNode.getTranslation()) : [0, 0, 0.917];
+  const pelvisParent = parent.get('pelvis');
+  const pelvisParentWorldRot = pelvisParent ? resolveWorld(pelvisParent) : [0, 0, 0, 1];
+  return { local, world, sourceHipHeight, pelvisRestLocal, pelvisParentWorldRot };
 }
 
 await MeshoptDecoder.ready;
@@ -191,9 +213,11 @@ for (const [id, file] of Object.entries(SELECTED)) {
     for (let s = 0; s < SAMPLES; s += 1) {
       const t = (s / (SAMPLES - 1)) * duration;
       const qAnim = sampleChannel(ch.times, ch.values, 4, t);
-      // Conjugate local delta from Mesh2Motion bone frame into Drusniel world-aligned identity rest frame.
+      // Conjugate local delta from Mesh2Motion bone frame into Drusniel world-aligned identity rest frame,
+      // and apply T-pose -> A-pose offset on LeftArm / RightArm.
       const qDelta = qMul(lRestInv, qAnim);
-      const qDst = qNorm(qMul(qMul(wRest, qDelta), wRestInv));
+      const qWorld = qMul(qMul(wRest, qDelta), wRestInv);
+      const qDst = qNorm(A_TO_T[dstBone] ? qMul(qWorld, A_TO_T[dstBone]) : qWorld);
       if (Math.abs(qDst[3]) < 0.9995) moved = true;
       samples.push(round3(qDst[0]), round3(qDst[1]), round3(qDst[2]), round3(qDst[3]));
     }
@@ -202,15 +226,19 @@ for (const [id, file] of Object.entries(SELECTED)) {
 
   let hip;
   if (hipChannel) {
-    const base = sampleChannel(hipChannel.times, hipChannel.values, 3, 0);
+    const restP = rest.pelvisRestLocal;
+    const t0 = sampleChannel(hipChannel.times, hipChannel.values, 3, 0);
+    const w0 = qRotate(rest.pelvisParentWorldRot, [t0[0] - restP[0], t0[1] - restP[1], t0[2] - restP[2]]);
     hip = [];
     for (let s = 0; s < SAMPLES; s += 1) {
       const t = (s / (SAMPLES - 1)) * duration;
       const p = sampleChannel(hipChannel.times, hipChannel.values, 3, t);
+      const w = qRotate(rest.pelvisParentWorldRot, [p[0] - restP[0], p[1] - restP[1], p[2] - restP[2]]);
+      // Keep X/Z centered at t=0 so clips play in place; preserve true Y height drop relative to standing rest-pose.
       hip.push(
-        round3((p[0] - base[0]) / rest.sourceHipHeight),
-        round3((p[1] - base[1]) / rest.sourceHipHeight),
-        round3((p[2] - base[2]) / rest.sourceHipHeight)
+        round3((w[0] - w0[0]) / rest.sourceHipHeight),
+        round3(w[1] / rest.sourceHipHeight),
+        round3((w[2] - w0[2]) / rest.sourceHipHeight)
       );
     }
   }
