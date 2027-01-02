@@ -1,6 +1,7 @@
+import { SkinMaterial } from './SkinMaterial';
 import { TissueMaterial } from './TissueMaterial';
 import * as THREE from 'three/webgpu';
-import { dot, float, max, mix, normalMap, normalize, uniform, vec3 } from 'three/tsl';
+import { normalMap, normalViewGeometry, normalize, uniform } from 'three/tsl';
 import { acquireTiles, type MaterialMode, type Tiles } from './materialTiles';
 import { simpleSurface } from './tileSurface';
 import type { NpcLevel } from '../rig/bones';
@@ -42,20 +43,15 @@ export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unk
   material.metalnessNode = surface.metalness;
   material.emissiveNode = surface.emissive;
   const heightNormal = bumped(surface.height);
-  // Reoriented Normal Mapping (RNM, Hill & Barré-Brisebois) preserves both pore detail and expression crease slope.
-  if (surface.poreNormal) {
-    const baseN = heightNormal;
-    const detailN = normalMap(surface.poreNormal);
-    const t = baseN.add(vec3(0, 0, 1));
-    const u = vec3(detailN.x.negate(), detailN.y.negate(), detailN.z);
-    const rnm = normalize(t.mul(dot(t, u).div(max(t.z, float(1e-4)))).sub(u));
-    material.normalNode = normalize(mix(baseN, rnm, surface.poreMask.mul(0.65)));
-  } else {
-    material.normalNode = heightNormal;
-  }
+  // Both are directions in the view, so pores add only how far they lean from the bare surface. Laid on as if they were
+  // in the map's space, they would double every slope of a face.
+  material.normalNode = surface.poreNormal
+    ? normalize(heightNormal.add((normalMap(surface.poreNormal) as unknown as typeof heightNormal).sub(normalViewGeometry).mul(surface.poreMask.mul(0.65))))
+    : heightNormal;
   material.diffuseRoughnessNode = surface.nap;
   material.sheenNode = surface.sheen;
   material.sheenRoughnessNode = surface.sheenRoughness;
+  material.specularIntensityNode = surface.mirror;
   material.clearcoatNode = surface.clearcoat;
   material.clearcoatRoughnessNode = surface.clearcoatRoughness;
   applySkirtDrape(material);
@@ -66,7 +62,7 @@ export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unk
 export function npcMaterial(): THREE.MeshPhysicalNodeMaterial {
   if (shared) return shared;
   const row = uniform(0).onObjectUpdate(({ object }: { object: THREE.Object3D | null }) => (object?.userData.npcRow as number | undefined) ?? 0);
-  shared = dressMaterial(new THREE.MeshPhysicalNodeMaterial(), row);
+  shared = dressMaterial(new SkinMaterial(), row);
   shared.name = 'npc';
   return shared;
 }
@@ -81,7 +77,7 @@ export interface MaterialOptions {
 }
 
 export function previewMaterial(row:unknown, options:MaterialOptions, close:boolean, far:boolean){
-  const material=options.tissue && options.materialMode==='hybrid' ? new TissueMaterial() : new THREE.MeshPhysicalNodeMaterial();
+  const material=options.tissue && options.materialMode==='hybrid' ? new TissueMaterial() : far ? new THREE.MeshPhysicalNodeMaterial() : new SkinMaterial();
   const apply=(tiles?:Tiles)=>simpleSurface(material,npcLooks().texture,row,tiles,options.materialDebug);
   if(options.tissue && options.materialMode!=='hybrid') dressMaterial(material,row,undefined,true);
   else if(far) apply();

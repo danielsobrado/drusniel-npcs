@@ -37,4 +37,4 @@ spread: 1.46
 # Traits that go either way whatever the race has, in heads.
 either: { nose.hump: 0.014, eye.tilt: 0.009, brow.drop: 0.009, skull.flat: 0.022, mouth.bite: 0.004 }
 # How far the soft parts of one side lie from their mirror image, in heads. Bones and eyes stay even.
-uneven: { mouth: 0.005, nose: 0.006, brow: 0.005, jaw: 0.005 }
+uneven: { mouth: 0.0025, nose: 0.006, brow: 0.005, jaw: 0.005 }

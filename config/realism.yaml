@@ -12,7 +12,7 @@ morphology:
   serpent: [1.0, 1.0, 1.03, 1.02, 0.96, 1.0, 0.0, 0.004, 1.02]
 uneven:
   nose: 0.006
-  mouth: 0.005
+  mouth: 0.0025
   brow: 0.007
   jaw: 0.005
 muscle:

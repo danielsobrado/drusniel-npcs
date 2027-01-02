@@ -104,6 +104,11 @@ of baked poses. The game moves people by writing to their fields.
 then drawn as pictures, all in one draw call, lit by the scene and in their own colours. Pictures throw no shadow, and people who
 bend over their work, or are seen from high above, keep a body. Every look takes 0.9 MB of graphics memory for it.
 
+Skin is lit as skin, near and in a crowd: light spreads under it, red the furthest, so that shadows turn soft and warm where a
+face is round. Pores show in the shine more than in the colour. How far, and how oily skin is, are rows of `config/skin.yaml`.
+Three limits: the edge of a shadow that something else throws stays grey, light from the sky does not spread, and skin does not
+stretch or slide when it moves.
+
 To give somebody a face when the player comes near, build them with `builder.build` and only then set `person.hidden`. Their
 clock goes on in the crowd, so the body can take over in the middle of a step:
 

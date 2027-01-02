@@ -12,6 +12,7 @@ import { CrowdBatch, LIT } from './CrowdBatch';
 import { CrowdPerson, type CrowdTier } from './CrowdPerson';
 import { CrowdPictures } from './CrowdPictures';
 import { PAGE, bentByBones } from './crowdBones';
+import { SkinMaterial } from './SkinMaterial';
 import { dressMaterial, npcLooks, previewMaterial, type MaterialOptions } from './material';
 import { bumped, npcSurface } from './surface';
 
@@ -138,7 +139,7 @@ export class NpcCrowd extends THREE.Group {
     const texels = Math.max(...rigs.map(bakedTexels));
     this.bones = motionTexture(looks, rigs, texels, this.offsets, rows);
     const row = (varying((attribute('npcFrames', 'vec4') as Any).w) as Any).add(0.5);
-    this.material = lighting ? litMaterial(row, lighting) : dressMaterial(new THREE.MeshPhysicalNodeMaterial(), row);
+    this.material = lighting ? litMaterial(row, lighting) : dressMaterial(new SkinMaterial(), row);
     this.material.name = 'npc-crowd';
     this.material.positionNode = moved(this.bones, texels);
     const plain = looks.map(({ far }, i) => sharedBones(far, rigs[i]!));

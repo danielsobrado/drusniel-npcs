@@ -140,10 +140,12 @@
   },
   "groom": {
     "part": 0.13,
-    "clumps": 14,
-    "wisps": 22,
-    "browLocks": 7,
-    "beardLocks": 12
+    "layers": 72,
+    "clumps": 34,
+    "wisps": 46,
+    "browLocks": 44,
+    "beardLocks": 64,
+    "lipLocks": 26
   },
   "skin": {
     "creaseDepth": 0.00034,

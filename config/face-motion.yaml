@@ -9,7 +9,7 @@ eyes:
   cornea: 0.035
   corneaArc: 0.62
   # How deep the line lies where shut lids meet, against the radius of the eye.
-  crease: 0.08
+  crease: 0.096
 # Inner and outer brow lift in head heights, inward pull, eyelid closure. Then what the mouth does, 0 to 1 each: corners
 # drawn down, lips drawn wide, upper lip lifted beside the nose, cheeks raised, lips pushed out.
 moods:

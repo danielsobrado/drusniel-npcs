@@ -1,5 +1,6 @@
 import { surface } from '../../config/realism.generated.json';
 import { skin } from '../../config/portrait.generated.json';
+import { LIDS } from '../face/Anatomy';
 import type { BustPart } from '../face/Bust';
 import { portraitOf, thinTusks } from '../face/portrait';
 import { HAIR_UNDER } from '../clothes/headwear';
@@ -17,7 +18,7 @@ const MATERIAL: Record<BustPart, [Role, Zone]> = {
 export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (mark: string) => number): void {
   const { draft, head, torso, frame, dna, level } = figure;
   const { rest } = portraitOf(dna,level);
-  const { neck, mouth } = rest.form.anatomy;
+  const { neck, mouth, nose } = rest.form.anatomy;
   const base = torso.ring(1.02).c;
   const realistic = dna.appearance?.revision === 4;
   const baseY = torso.y(0.945) - (realistic ? 0.003 : 0);
@@ -55,7 +56,7 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
       const deep = lerp(radius, Math.min(radius, z > -0.115 ? yoke.front : yoke.back ?? yoke.front), collar**4);
       const p = mix3(head.world(local), [x*spread/neck[0],baseY,base[2]+(z+0.115)*deep/neck[1]], collar);
       if (part === 'skin') {
-        const { eye, nose, cheek } = rest.form.anatomy;
+        const { eye, cheek } = rest.form.anatomy;
         const globe = rest.form.globe;
         const ax = Math.abs(x);
         // Sculpted lip silhouette with a subtle cupid's bow, upper-lip plane shade, and soft chin dip.
@@ -66,8 +67,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const dyM = y - mouth.at[0];
         const upH = mouth.upper * 1.15 * bow * lipSpan + 0.003;
         const loH = mouth.lower * 1.15 * lipSpan + 0.003;
-        const upperLip = dyM >= 0 ? smooth(upH * 1.18, upH * 0.45, dyM) * smooth(1.04, 0.84, ms) * lipFront : 0;
-        const lowerLip = dyM < 0 ? smooth(loH * 1.18, loH * 0.45, -dyM) * smooth(1.02, 0.82, ms) * lipFront : 0;
+        const upperLip = dyM >= 0 ? smooth(upH * 1.06, upH * 0.72, dyM) * smooth(1.04, 0.84, ms) * lipFront : 0;
+        const lowerLip = dyM < 0 ? smooth(loH * 1.06, loH * 0.72, -dyM) * smooth(1.02, 0.82, ms) * lipFront : 0;
         const lip = Math.max(upperLip, lowerLip) * 0.92;
         const underLip = Math.exp(-(((dyM + mouth.lower * 1.45) / 0.022) ** 2)) * smooth(0.9, 0.3, ms) * lipFront * 0.13;
         const orbit = realistic ? Math.exp(-(((ax-globe[0])/0.105)**2 + ((y-globe[1])/0.07)**2))*smooth(0,0.2,z) : 0;
@@ -76,8 +77,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         const ex = (ax - globe[0]) / Math.max(0.01, eye.long);
         const ey = y - globe[1];
         const eyeFront = smooth(globe[2] + eye.radius * 0.35, globe[2] + eye.radius * 0.85, z);
-        const upperArc = eye.open * 0.70 * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
-        const lowerArc = -eye.open * 0.82 * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
+        const upperArc = eye.open * LIDS[0] * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
+        const lowerArc = -eye.open * LIDS[1] * Math.max(0, 1 - Math.min(1, Math.abs(ex)) ** 2.15) ** 0.85 + eye.tilt * ex;
         const lashSpan = smooth(1.08, 0.82, Math.abs(ex)) * eyeFront;
         const upperLash = Math.exp(-(((ey - upperArc) / (eye.radius * 0.14)) ** 2)) * lashSpan * 0.62;
         const lowerLash = Math.exp(-(((ey - lowerArc) / (eye.radius * 0.13)) ** 2)) * lashSpan * smooth(-0.15, 0.55, ex) * 0.22;
@@ -119,7 +120,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
         return { p,w,shade: Math.max(0.34, 0.88 * (1 - lidShadow) * (1 - cornerShadow)) };
       }
       if (part === 'ear') return { p,w,shade: 0.72+0.26*smooth(0.24,0.4,Math.abs(x)),flush: 0.6 };
-      if (role === 'mouth') return { p,w,shade: part === 'lining' ? 0.14 : 0.46,flush: 1 };
+      // A dark lining with a flush would shine as the pupil does.
+      if (role === 'mouth') return { p,w,shade: part !== 'lining' ? 0.46 : local[1] > nose.tip[0] + 0.06 ? 0.42 : 0.1,flush: part === 'lining' ? 0 : 1 };
       return { p,w,shade: part === 'tooth' ? 0.74 : 1 };
     }, frame.headHeight, soft && figure.near ? piece : undefined);
   });

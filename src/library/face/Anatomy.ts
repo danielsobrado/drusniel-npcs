@@ -23,6 +23,9 @@ export interface Anatomy {
   readonly uneven: { readonly mouth: number; readonly nose: number; readonly brow: number; readonly jaw: number };
 }
 
+/** How far the upper and the lower lid stand open at rest, against `eye.open`. */
+export const LIDS = [0.84, 1] as const;
+
 export type AnatomyId = RaceId;
 export const ANATOMY_IDS = Object.keys(rows) as readonly AnatomyId[];
 export const ANATOMIES = Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, { ...row, soft: { fat: 0, sag: 0 }, uneven: { mouth: 0, nose: 0, brow: 0, jaw: 0 } }])) as unknown as Readonly<Record<AnatomyId, Anatomy>>;

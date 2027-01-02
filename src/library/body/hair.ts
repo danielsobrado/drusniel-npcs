@@ -1,13 +1,14 @@
 import { scalpGuides } from './guides';
-import { beardLocks, hairlineLocks } from './groom';
+import { beardLocks, lipLocks, scalpLocks } from './groom';
 import art from '../../config/appearance.generated.json';
 import type { HairStyle } from '../catalog';
 import { add, along, clamp, lerp, normalize, scale, smooth, type Vec3 } from '../vec';
 import { SIDES, signOf } from '../rig/Frame';
 import type { Figure } from './Figure';
-import { headDirection, headWeights } from './buildHead';
+import { headDirection } from './buildHead';
+import { headWeights } from './headWeights';
 import { away, fall, lock, tangent, type LockShape } from './Lock';
-import { beardMask, scalpMask } from './hairline';
+import { beardMask, fromWhorl, scalpMask } from './hairline';
 
 /** What a hat leaves of the hair: all, what hangs below the brim, or a rim round the face. */
 export type HairRoom = 'free' | 'brim' | 'covered';
@@ -58,20 +59,20 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
   if (dna.appearance) brow += dna.appearance.age ** 2 * art.face.recession;
   const deep = room === 'free' ? thick * dna.hair.volume : Math.min(thick, room === 'brim' ? 0.02 : 0.012);
   const seed = dna.seed * 20;
-  const from = 0.2;
   // A hairline that no hat hides needs points to run along.
   const hairline = !figure.near && !figure.far && room === 'free';
   const [start, faces, growth] = [draft.vertices, draft.index.length, [] as number[]];
-  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : hairline ? 68 : 44, 12), rows: figure.count(hairline ? 38 : 28, 6), closed: true }, (u, v) => {
-    const direction = headDirection(u, lerp(from, figure.far ? 1 : 0.985, v));
+  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 74 : hairline ? 66 : 44, 11), rows: figure.count(hairline ? 38 : 28, 6), closed: true }, (u, v) => {
+    // From below the nape in to the whorl, with columns gathered at the brow.
+    const round = Math.PI * (0.62 * (u * 2 - 1) + 0.38 * (u * 2 - 1) ** 3);
+    const direction = fromWhorl(round, lerp(2.5, figure.far ? 0 : 0.03, v));
     const p = head.cast(direction);
     const turn = Math.atan2(p[0], p[2]);
     // No hairline is drawn with a compass, nor with waves finer than its points.
     const grown = scalpMask(p, brow + (figure.far ? 0 : (figure.near ? 0.006 * Math.sin(turn * 29 + seed) : 0) + 0.008 * Math.sin(turn * (figure.near ? 11 : 5) - seed)));
     growth.push(grown);
-    // Strands run from a whorl behind the crown; fade ridges smoothly toward the crown so no harsh pinch forms.
-    const round = Math.atan2(p[0], p[2] + 0.14);
-    const crownFade = smooth(0.42, 0.16, p[1]) * smooth(0.05, 0.18, Math.hypot(p[0], p[2] + 0.14));
+    // Ridges run from the whorl and fade toward it, so that they do not pinch there.
+    const crownFade = smooth(1, 0.8, v);
     const ridge = figure.far ? 0 : wave * 0.6 * Math.sin(round * waves + Math.sin(p[1] * 9 + seed) * 1.3) * crownFade;
     const lift = grown * (deep + (room === 'free' ? ridge : ridge * 0.25)) - (1 - grown) * 0.02;
     const topCalm = lerp(1, 0.78, smooth(0.36, 0.54, p[1]));
@@ -82,7 +83,7 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
     const arc=STYLES[dna.hair.style]?.locks?.shape.length??.25;
     figure.finishGroom=()=>scalpGuides(figure,brow,deep,arc);
   }
-  if (head.form && figure.near && room === 'free' && waves > 0) hairlineLocks(figure,brow,deep);
+  if (head.form && figure.near && room === 'free' && waves > 0) scalpLocks(figure,brow,deep);
 }
 
 const frameOffset = (i: number, width: number, h: number) => h * width * i * 0.14;
@@ -177,7 +178,7 @@ function jawBeard(figure: Figure, thick: number, goatee = false, covered = false
     growth.push(grown);
     const low = smooth(-0.2, -0.44, p[1]);
     const ridge = figure.far ? 0 : thick * 0.16 * Math.sin(Math.atan2(p[0], p[2]) * 26 + Math.sin(p[1] * 16 + seed));
-    const lift = grown * (thick * (0.45 + low * 0.75) + ridge) - (1 - grown) * 0.022;
+    const lift = grown * (thick * (0.6 + low * 0.6) + ridge) - (1 - grown) * 0.022;
     const way = normalize(add(direction, [0, -0.45 * low, 0]));
     return { p: head.world(along(p, way, lift)), w: headWeights(figure, p), shade: lerp(0.6, 1, grown) * (1 - (ridge < 0 ? 0.22 : 0)) };
   });
@@ -196,7 +197,10 @@ function moustache(figure: Figure, thick: number): void {
       const p = head.before(x, mouthY + 0.036 - v * v * (tusked ? 0.006 : 0.056));
       return head.world(along(p, head.normal(p), thick * lerp(0.58, 0.26, v)));
     });
-    lock(figure, path, { length: 0.2, width: thick * 0.8, thick: thick * 0.82, gravity: 0, taper: 0.9 }, [0, 0.4, 1]);
+    const hairs = head.form && figure.near;
+    if (hairs) lipLocks(figure, sign, thick, mouthHalf * (tusked ? 0.48 : 1.1));
+    // Close by this is only the body under the hairs.
+    lock(figure, path, { length: 0.2, width: thick * (hairs ? 0.5 : 0.8), thick: thick * (hairs ? 0.55 : 0.82), gravity: 0, taper: 0.9 }, [0, 0.4, 1]);
   }
 }
 
@@ -212,10 +216,10 @@ function hangingBeard(figure: Figure, braided: boolean): void {
     }
     return;
   }
-  for (let i = 0, count = figure.count(9, 3); i < count; i += 1) {
+  for (let i = 0, count = figure.near ? 23 : figure.count(9, 3); i < count; i += 1) {
     const across = (i / (count - 1)) * 2 - 1;
-    const shape: LockShape = { length: 0.8 * (1 - across * across * 0.4), width: 0.066 * (figure.near ? 1 : 1.6), thick: 0.045, gravity: 0.7, lift: 0.04 + 0.02 * (1 - Math.abs(across)), curl: 0.1, taper: 0.85 };
-    const root = head.world([across * 0.15, -0.38 + Math.abs(across) * 0.06, chin[2] - 0.045 - Math.abs(across) * 0.1]);
+    const shape: LockShape = { length: 0.8 * (1 - across * across * 0.4), width: 0.066 * (figure.near ? 0.52 : 1.6), thick: figure.near ? 0.026 : 0.045, gravity: 0.7, lift: 0.04 + 0.02 * (1 - Math.abs(across)), curl: 0.1, taper: 0.85 };
+    const root = head.world([across * 0.15, -0.38 + Math.abs(across) * 0.06, chin[2] - 0.045 - Math.abs(across) * 0.1 - (figure.near ? 0.022 * (i % 3) : 0)]);
     lock(figure, fall(figure, root, [across * 0.2, -0.7, 0.55], shape, i / count), shape, [0, 0, 1], 'Jaw');
   }
 }

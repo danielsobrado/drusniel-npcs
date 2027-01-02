@@ -31,10 +31,13 @@ far:
   cartilage: [5, 10, 13]
 groom:
   part: 0.13
-  clumps: 14
-  wisps: 22
-  browLocks: 7
-  beardLocks: 12
+  # Locks that lie on the head, along the hairline, and single hairs across it.
+  layers: 72
+  clumps: 34
+  wisps: 46
+  browLocks: 44
+  beardLocks: 64
+  lipLocks: 26
 skin:
   creaseDepth: 0.00034
   flush: 0.32

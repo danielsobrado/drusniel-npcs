@@ -2,6 +2,7 @@ import portrait from '../../config/portrait.generated.json';
 import type { NpcLevel } from '../rig/bones';
 import { add, lerp, mix3, normalize, profile, scale, smooth, sub, type Vec3 } from '../vec';
 import { Arch } from './Arch';
+import { LIDS } from './Anatomy';
 import type { FaceForm } from './FaceForm';
 import { lipJaw, skinJaw, type LipPlace } from './moves';
 import { Net } from './Net';
@@ -298,7 +299,7 @@ function lidEdge({ anatomy: { eye: { radius: r, long, open, tilt } }, globe }: F
     // Rest with the upper lid naturally draping the top of the iris and the lower meeting its edge.
     const skew = upper ? s + 0.22 * (1 - s * s) : s - 0.24 * (1 - s * s);
     const arc = Math.max(0, 1 - Math.abs(skew) ** 2.15) ** 0.85;
-    const y = (upper ? open * 0.70 : -open * 0.82) * arc + tilt * s;
+    const y = (upper ? open * LIDS[0] : -open * LIDS[1]) * arc + tilt * s;
     const x = long * s;
     const depth = Math.sqrt(Math.max(0.05, 1 - (x / (r * 1.38)) ** 2 - (y / (r * 1.16)) ** 2));
     return add(globe, [x, y, r * 1.13 * depth * out]);

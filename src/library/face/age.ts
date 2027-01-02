@@ -22,10 +22,9 @@ export function creases({ eye, nose, mouth, brow, soft: { sag, fat } }: Anatomy,
     ...line([wing + round * 1.15, nose.tip[0] + 0.006], [mouth.half * 1.2 + 0.014, lip + 0.026], 0.019 * depth, 0.022, 0.03),
     ...(depth > 0.4 ? line([mouth.half * 1.14, lip - 0.02], [mouth.half * 1.3, lip - 0.075], 0.009 * (depth - 0.3), 0.014, 0.022) : [])
   ];
-  if (sag > 0.25) {
+  if (sag > 0.4) {
     const under = skin(ex, ey - r * 1.32);
-    list.push(on(egg([ex, under[1], under[2] - 0.008], [long * 0.78, r * 0.2, 0.014 + sag * 0.013]), 0.02));
-    list.push(...line([ex - long * 0.55, ey - r * 1.62], [ex + long * 0.75, ey - r * 1.5], 0.007 * sag, 0.012, 0.02));
+    list.push(on(egg([ex, under[1], under[2] - 0.01], [long * 0.8, r * 0.26, 0.012 + sag * 0.008]), 0.03));
     const frown = brow.y + brow.thick * 1.5;
     for (const [i, up] of [0.035, 0.085].entries()) list.push(...line([0, frown + up], [0.135 - i * 0.012, frown + up + 0.006], 0.0125 * sag, 0.0095));
     list.push(...line([0.017, brow.y - brow.drop - 0.012], [0.02, brow.y + 0.03], 0.013 * sag, 0.007));

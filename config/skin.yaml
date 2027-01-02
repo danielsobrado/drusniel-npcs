@@ -1,0 +1,20 @@
+# How light goes through skin. Inside it red goes farther than green and blue, so a shadow's edge on it is red and pores
+# do not show in its colour, only in its shine.
+#
+#   profile   what part of the light comes out how far away: variance in square millimetres, then red, green and blue.
+#             The six Gaussians of d'Eon and Luebke, GPU Gems 3, chapter 14.
+#   pore      how far pores lie apart, in millimetres
+#   sharpest  the smallest radius a nose or an eyelid is taken to have, in millimetres
+#   f0        mirror of the bare skin head on, for a refraction of 1.4
+#   oil       roughness of the thin oily layer, dry and wet
+profile:
+  - [0.0064, 0.233, 0.455, 0.649]
+  - [0.0484, 0.1, 0.336, 0.344]
+  - [0.187, 0.118, 0.198, 0]
+  - [0.567, 0.113, 0.007, 0.007]
+  - [1.99, 0.358, 0.004, 0]
+  - [7.41, 0.078, 0, 0]
+pore: 0.86
+sharpest: 5
+f0: 0.028
+oil: [0.42, 0.12]

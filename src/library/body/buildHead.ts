@@ -10,6 +10,7 @@ import { openMouth } from './mouth';
 import { globe } from './landmarks';
 import { sideOf } from './faceField';
 import { beardMask } from './hairline';
+import { headWeights } from './headWeights';
 import { SIDES, signOf } from '../rig/Frame';
 
 const HEAD: Weights = [['Head', 1]];
@@ -46,14 +47,6 @@ function faceDirection(u: number, v: number): Vec3 {
   const t = u * 2 - 1;
   const turn = Math.PI * (0.36 * t + 0.64 * t * t * t);
   return [Math.sin(turn) * Math.sin(rise), -Math.cos(rise), Math.cos(turn) * Math.sin(rise)];
-}
-
-/** The jaw takes the chin and the lower lip along when it opens. */
-export function headWeights(figure: Figure, p: Vec3): Weights {
-  const { mouthY } = figure.head.marks;
-  const jaw = smooth(mouthY + 0.004, mouthY - 0.012, p[1]) * smooth(-0.02, 0.14, p[2]) * smooth(0.3, 0.12, Math.abs(p[0]));
-  const throat = smooth(-0.4, -0.52, p[1]) * smooth(0.2, 0, p[2]);
-  return [['Head', (1 - jaw) * (1 - throat * 0.6)], ['Jaw', jaw * (1 - throat)], ['Neck', throat * 0.6]];
 }
 
 /** An old cut across brow and cheek on one side. The material shows it on those who have scars. */
@@ -174,6 +167,8 @@ function brows(figure: Figure): void {
   const { draft, head, dna } = figure;
   const { eyeX } = head.marks;
   const thick = 0.0095 + dna.hair.brows * 0.013;
+  // Close by, single hairs make the brow and this is only the shadow under them.
+  const body = head.form && figure.near ? 0.1 : 0.34;
   const angry = dna.face.brow * 0.028;
   const shade = (RACES[dna.race].browShade ?? 1) * 0.66;
   for (const side of SIDES) {
@@ -183,12 +178,12 @@ function brows(figure: Figure): void {
       zone: 'hair', cols: 6, rows: figure.near ? 15 : figure.count(9, 4), facing: [0, 1, 0], caps: ['round', 'round'],
       swell: (angle, v) => figure.near ? 0.0026 * h * (Math.sin(angle * 3 + v * 34) + 0.45 * Math.sin(angle * 5 - v * 22)) * Math.sin(Math.PI * v) : 0
     }, (v) => {
-      const x = lerp(eyeX * 0.36, eyeX * 1.66, v);
+      const x = lerp(eyeX * (figure.near && head.form ? 0.46 : 0.36), eyeX * 1.66, v);
       const y = head.form ? browLine(figure,v) : 0.082 - angry * (1 - v) + Math.sin(v * Math.PI * 0.8) * 0.018 - v * v * 0.028;
       const p = head.before(x * sign, y);
-      const taper = Math.sin(Math.PI * clamp(v * 0.86 + 0.12)) ** 0.55 * lerp(1.06, 0.44, smooth(0.48, 1, v));
+      const taper = Math.sin(Math.PI * clamp(v * 0.86 + (figure.near && head.form ? 0.02 : 0.12))) ** 0.55 * lerp(1.06, 0.44, smooth(0.48, 1, v));
       const rootShade = shade * lerp(0.68, 1, Math.sin(Math.PI * clamp(v * 0.88 + 0.06)) ** 0.45);
-      return { c: head.world(along(p, head.normal(p), thick * 0.01)), front: thick * taper * h, side: thick * 0.34 * taper * h, w: HEAD, shade: rootShade };
+      return { c: head.world(along(p, head.normal(p), thick * 0.01)), front: thick * taper * h, side: thick * body * taper * h, w: HEAD, shade: rootShade };
     });
     if (head.form && figure.near) browLocks(figure,sign,thick);
   }

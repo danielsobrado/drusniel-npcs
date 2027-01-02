@@ -4,7 +4,7 @@
 
 Animals and monsters.
 
-Version 0.1, commit b9c50de6d with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit a52e08d45 with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 

@@ -164,7 +164,7 @@
     "mouth.bite": 0.004
   },
   "uneven": {
-    "mouth": 0.005,
+    "mouth": 0.0025,
     "nose": 0.006,
     "brow": 0.005,
     "jaw": 0.005

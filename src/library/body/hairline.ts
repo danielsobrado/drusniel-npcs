@@ -10,10 +10,19 @@ export function scalpMask(p: Vec3, up = 0): number {
   return smooth(line - 0.022, line + 0.03, p[1]);
 }
 
+const WHORL = 0.55;
+
+/** Hair grows out from a whorl behind the crown: `turn` round it from the brow, `off` how far from it, in radians. */
+export function fromWhorl(turn: number, off: number): Vec3 {
+  const [x, y, z] = [Math.sin(turn) * Math.sin(off), Math.cos(off), Math.cos(turn) * Math.sin(off)];
+  const [sin, cos] = [Math.sin(WHORL), Math.cos(WHORL)];
+  return [x, y * cos + z * sin, z * cos - y * sin];
+}
+
 /** 1 where a beard grows: jaw, chin and round the mouth. */
 export function beardMask(p: Vec3): number {
   const turn = Math.abs(Math.atan2(p[0], p[2] - 0.02));
   const top = profile([[0, -0.21], [0.32, -0.215], [0.6, -0.235], [0.95, -0.15], [1.25, 0.02], [1.45, 0.05]])(turn)[0]!;
-  const lips = smooth(0.13, 0.09, Math.abs(p[0])) * smooth(0.055, 0.03, Math.abs(p[1] + 0.292));
+  const lips = smooth(0.112, 0.085, Math.abs(p[0])) * smooth(0.046, 0.028, Math.abs(p[1] + 0.292));
   return smooth(top + 0.02, top - 0.025, p[1]) * smooth(1.6, 1.4, turn) * (1 - lips);
 }

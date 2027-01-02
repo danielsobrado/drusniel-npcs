@@ -25,10 +25,10 @@ export function nose(anatomy: Anatomy): Layer[] {
   // The wings sit between the lip and the tip, however far one stands before the other.
   const wz = lerp(lip[1] - 0.02, tz - ball, 0.35);
   return [
-    on(bone([0, ry, rz - bridge], middle, bridge * 0.9, bridge), 0.035),
-    on(bone(middle, [0, ty + 0.012, tz - ball], bridge, ball * 0.72), 0.03),
+    on(bone([0, ry, rz - bridge], middle, bridge * 0.9, bridge), 0.024),
+    on(bone(middle, [0, ty + 0.012, tz - ball], bridge, ball * 0.72), 0.022),
     // Its sides run out into the cheeks.
-    on(bone([bridge * 0.35, ry - 0.06, rz - 0.04], [wx * 0.8, ty + 0.012, wz - 0.004], bridge * 0.85, wr * 0.9), 0.04),
+    on(bone([bridge * 0.3, ry - 0.06, rz - 0.046], [wx * 0.8, ty + 0.012, wz - 0.006], bridge * 0.75, wr * 0.85), 0.03),
     on(egg([0, ty, tz - ball], [ball * 0.98, ball * 0.86, ball]), 0.02),
     on(egg([wx, ty - 0.012, wz], [wr * 0.82, wr * 0.84, wr * 1.1]), 0.016),
     // From the wing to the tip, over the nostril.
@@ -40,7 +40,7 @@ export function nose(anatomy: Anatomy): Layer[] {
 
 /** The slit from the middle (0) to the corner (1). */
 export function slitAt({ mouth: { at: [y, z], half } }: Anatomy, s: number): Vec3 {
-  return [half * s, y - 0.0045 * Math.exp(-((s / 0.24) ** 2)) + 0.003 * Math.exp(-(((s - 0.45) / 0.2) ** 2)) - 0.0095 * s ** 3, z - 0.004 - half * half * 3.1 * s * s];
+  return [half * s, y - 0.0045 * Math.exp(-((s / 0.24) ** 2)) + 0.003 * Math.exp(-(((s - 0.45) / 0.2) ** 2)) + 0.001 * s ** 3, z - 0.004 - half * half * 3.1 * s * s];
 }
 
 export function mouth(anatomy: Anatomy): Layer[] {
@@ -50,8 +50,8 @@ export function mouth(anatomy: Anatomy): Layer[] {
   return [
     // A lower jaw that bites before the upper carries its lip.
     ...(bite > 0 ? [on(egg([0, y - lower - 0.04, z - 0.15 + bite * 0.85], [muzzle * 0.86, 0.062, 0.14]), 0.03)] : []),
-    on(bone(place(0.04, u * 0.9, -0.006), place(0.42, u * 0.95, -0.007), u, u * 0.92), 0.022),
-    on(bone(place(0.42, u * 0.95, -0.007), place(0.97, 0.001, -0.016), u * 0.92, 0.004), 0.022),
+    on(bone(place(0.04, u * 0.9, -0.006), place(0.42, u * 0.95, -0.007), u, u * 0.92), 0.02),
+    on(bone(place(0.42, u * 0.95, -0.007), place(0.97, 0.001, -0.016), u * 0.92, 0.004), 0.02),
     on(bone(place(0, -l * 1.05, -0.011 + bite), place(0.45, -l * 0.98, -0.012 + bite), l, l * 0.94), 0.022 + bite * 0.2),
     on(bone(place(0.45, -l * 0.98, -0.012 + bite), place(0.93, -0.004, -0.019 + bite * 0.4), l * 0.9, 0.003), 0.022 + bite * 0.2),
     off(bone(place(0, upper * 1.15, 0.014), place(0, upper * 1.1 + 0.05, 0.016), 0.006, 0.004), 0.014),

@@ -1,3 +1,4 @@
+import skinLight from '../../config/skin.generated.json';
 import * as THREE from 'three/webgpu';
 import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionViewDirection, sign, sin, smoothstep, step, texture, textureLoad, uv, varying, vec2, vec3 } from 'three/tsl';
 import { skin as complexion } from '../../config/portrait.generated.json';
@@ -33,6 +34,7 @@ export interface Surface {
   readonly sheen: Any;
   readonly sheenRoughness: Any;
   /** Secondary tight specular lobe for skin oil, wet tear-line, and cornea. */
+  readonly mirror: Any;
   readonly clearcoat: Any;
   readonly clearcoatRoughness: Any;
 }
@@ -114,10 +116,10 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   // Multi-scale capillary and melanin variation breaks up flat plastic skin tone.
   const skinMicro = read(34);
   const toneShift = mix(vec3(0.96, 0.98, 1.02), vec3(1.04, 1.01, 0.97), broad.g);
-  const mottled = mix(base, blood, clamp(blush.add(middle.r.sub(0.5).mul(0.16)).add(skinMicro.g.sub(0.5).mul(0.06)), 0, 1))
+  const mottled = mix(base, blood, clamp(blush.add(middle.r.sub(0.5).mul(0.3)).add(skinMicro.g.sub(0.5).mul(0.14)), 0, 1))
     .mul(toneShift)
     .mul(middle.r.sub(0.5).mul(mix(0.07, 0.15, wrinkles)).add(1))
-    .mul(skinMicro.r.sub(0.5).mul(0.045).mul(seen(0.008)).add(1));
+    .mul(skinMicro.r.sub(0.5).mul(0.1).mul(seen(0.008)).add(1));
   const spots = inv(0.24, 0.09, read(9).g).mul(smoothstep(0.38, 0.62, broad.r)).mul(marks.x).mul(0.62);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
   const ageShade = float(1).sub(abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2).sub(0.3).negate().clamp(0, 1).mul(wrinkles).mul(seen(0.02)).mul(0.14));
@@ -167,9 +169,11 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
     tall: pelt.x.max(0.2), wool: pelt.w.max(0), shell: pelt.w.negate().max(0), short: is('under'), pattern: pelt.y, size: pelt.z.max(0.2), scars: marks.y, edge, flush
   });
 
+  // The lining behind lids and lips is flesh, as dark as its shade makes it, and no mirror of the sky as a pupil is.
+  const lining = is('dark').mul(step(flush, 0.5));
   const pick = (...rows: readonly (readonly [Any, Any])[]): Any => rows.reduce((sum, [share, value]) => sum.add(value.mul(share)), vec3(0) as Any);
   const rest = float(1).sub(max(max(max(skin, hair), max(cloth, leather)), max(max(metal, wood), max(straw, beast))));
-  const raw = pick([skin, flesh], [hair, locks], [cloth, woven], [leather, hide], [metal, steel], [wood, timber], [straw, plaited], [fur, coat.fur.color], [scales, coat.scale.color], [membrane, coat.membrane.color], [horn, coat.horn.color], [rest, base]);
+  const raw = pick([skin, flesh], [hair, locks], [cloth, woven], [leather, hide], [metal, steel], [wood, timber], [straw, plaited], [fur, coat.fur.color], [scales, coat.scale.color], [membrane, coat.membrane.color], [horn, coat.horn.color], [rest, mix(base, texel(ZONE.skin).rgb.mul(vec3(0.62, 0.38, 0.34)), lining)]);
 
   const fabric = max(kindOf(SURFACE.cloth), kindOf(SURFACE.leather));
   const polished = max(kindOf(SURFACE.wood), kindOf(SURFACE.metal)).mul(detail.y);
@@ -257,6 +261,8 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
     finish=mix(finish,.33,is('eye'));
     finish=mix(finish,.12,kindOf(SURFACE.iris));
   }
+  // Where the map is drawn out long, as down a neck, pores would be streaks.
+  const evenly = smoothstep(0.3, 0.75, length(cross(vec3(dFdx(at.x), dFdx(at.y), 0), vec3(dFdy(at.x), dFdy(at.y), 0))).div(length(cross(dFdx(positionView), dFdy(positionView))).max(1e-12)));
   const poreNormal = pores
     ? (() => {
         const xy = pores.rg.mul(2).sub(1).mul(fleshMask);
@@ -274,8 +280,9 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   // Dual-lobe specular: oil/sebum & tear-line clearcoat on skin; Callisto thin-film wet reflectance on eyes (boosted by emotion).
   const skinCoat = skin.mul(skinOil.mul(0.18).add(0.05).add(wetness.mul(0.25))).add(tearWet.mul(0.35));
   const eyeMoisture = activity ? eye.mul(activity.y.mul(0.18).add(0.68)) : eye.mul(0.68);
-  const clearcoat = clamp(max(skinCoat, eyeMoisture), 0, 1);
-  const clearcoatRoughness = clamp(mix(mix(0.28, 0.12, max(wetness, tearWet)), 0.05, eye), 0.04, 0.5);
+  const glassy = eyeMoisture.mul(float(1).sub(lining));
+  const clearcoat = clamp(max(skinCoat, glassy), 0, 1);
+  const clearcoatRoughness = clamp(mix(mix(skinLight.oil[0]!, skinLight.oil[1]!, max(wetness, tearWet)), 0.05, eye), 0.04, 0.5);
   // Warm dermal Color-Bleed AO on sclera/iris under closing eyelids so lid shadows never turn muddy gray.
   const blinkAmt = activity ? activity.w : float(0);
   const eyeLidAo = clamp(float(1).sub(eye.mul(blinkAmt).mul(0.38)), 0.35, 1) as Any;
@@ -290,13 +297,14 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
     roughness: finish,
     height: maps ? relief.add(pores.a.sub(1).mul(tile.relief/tile.cavity).mul(fleshMask)) : relief,
     poreNormal,
-    poreMask: fleshMask,
+    poreMask: fleshMask.mul(evenly),
     occlusion: clamp((maps ? mix(1,pores.a,fleshMask) as Any : float(1)).sub(portrait.mul(detail.z).mul(0.12)).sub(folds.mul(0.08)).sub(blinkShade), 0.15, 1),
     metalness: metal.mul(0.86).mul(float(1).sub(splash)).mul(float(1).sub(tarnish)),
     emissive: own.rgb.mul(is('glow')).mul(2.6),
     nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25)).add(fur.mul(0.9)),
     sheen: inside.sheen,
     sheenRoughness,
+    mirror: mix(1, skinLight.f0 / 0.04, skin).mul(float(1).sub(lining)),
     clearcoat,
     clearcoatRoughness
   };

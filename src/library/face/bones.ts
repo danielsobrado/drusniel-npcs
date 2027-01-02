@@ -29,7 +29,7 @@ export function masses({ skull: { size: [wide] }, cheek, brow, mouth, jaw, soft:
     on(bone([jx, jy, jz], [chinX, chinY + 0.012, chinZ - jaw.big * 0.5], thick, jaw.big * 0.9), 0.08),
     on(egg([0, chinY, chinZ], [chinX + jaw.big * 0.5, jaw.big * 0.95, jaw.big]), 0.06),
     on(egg([0, mouth.at[0] + 0.01, mouth.at[1] - 0.155], [mouth.muzzle, 0.125, 0.14]), 0.085),
-    on(egg([cx * 0.96, cy, cz - 0.004], [cheek.thick * 1.3, cheek.thick, cheek.thick]), 0.095),
+    on(egg([cx * 0.96, cy, cz - 0.004], [cheek.thick * 1.3, cheek.thick * 1.25, cheek.thick]), 0.11),
     on(bone([cx, cy + 0.01, cz - 0.035], [wide * 0.75, -0.05, 0.03], cheek.thick * 0.66, 0.024), 0.13),
     off(egg([(cx + jx) / 2 + 0.165 - lean * 0.1, (cy + jy) / 2, (cz + jz) / 2 + 0.07], [0.05, 0.09 + lean * 0.03, 0.11]), 0.14),
     off(egg([wide + 0.052 - sag * 0.012, 0.12, 0.19], [0.05, 0.12, 0.11]), 0.12),
@@ -56,7 +56,7 @@ export function throat({ skull: { size: [wide] }, jaw: { chin: [chinX, chinY, ch
 export function sockets({ eye: { at: [x, y, z], radius: r }, soft: { sag, fat } }: Anatomy): Layer[] {
   const deep = sag * 0.12 - fat * 0.05;
   return [
-    off(egg([x - 0.004, y - 0.004, z + 0.028], [r * 1.42, r * (1.02 + deep * 0.5), r * (1.05 + deep)]), 0.055),
+    off(egg([x - 0.004, y + 0.008, z + 0.028], [r * 1.42, r * (0.94 + deep * 0.5), r * (1.05 + deep)]), 0.055),
     // Deepest beside the root of the nose.
     off(egg([x * 0.52, y + 0.004, z + 0.028], [r * 0.5, r * 0.75, r * (0.62 + deep)]), 0.035)
   ];
