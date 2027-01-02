@@ -39,11 +39,16 @@ async function exportRiggedGlb(lib, recipe, outPath, level = 'middle') {
 
   const levelBones = rig.levels[level];
   const fullToLocal = new Map(levelBones.map((b, i) => [b, i]));
+  const nearestParent = (fullIdx) => {
+    let p = rig.parents[fullIdx];
+    while (p >= 0 && !fullToLocal.has(p)) p = rig.parents[p];
+    return p;
+  };
   const jointNodes = levelBones.map((fullIdx) => {
     const node = doc.createNode(rig.names[fullIdx]);
     const p = joints[fullIdx];
-    const parentFull = rig.parents[fullIdx];
-    if (parentFull >= 0 && fullToLocal.has(parentFull)) {
+    const parentFull = nearestParent(fullIdx);
+    if (parentFull >= 0) {
       const pp = joints[parentFull];
       node.setTranslation([p[0] - pp[0], p[1] - pp[1], p[2] - pp[2]]);
     } else {
@@ -54,7 +59,7 @@ async function exportRiggedGlb(lib, recipe, outPath, level = 'middle') {
 
   const rootJoints = [];
   levelBones.forEach((fullIdx, localIdx) => {
-    const parentFull = rig.parents[fullIdx];
+    const parentFull = nearestParent(fullIdx);
     const parentLocal = fullToLocal.get(parentFull);
     if (parentLocal !== undefined) jointNodes[parentLocal].addChild(jointNodes[localIdx]);
     else rootJoints.push(jointNodes[localIdx]);
