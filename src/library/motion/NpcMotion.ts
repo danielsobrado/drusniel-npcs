@@ -12,6 +12,7 @@ import { grounded, type Footing } from './contacts';
 import { bearingOf, strike } from './performance';
 import type { NpcDna } from '../NpcDna';
 import { fitGrip } from '../rig/grip';
+import { holdOf } from '../rig/hold';
 import { buildFrame, type Side } from '../rig/Frame';
 import { clamp, lerp, scale, smooth, sub, type Vec3 } from '../vec';
 import type { BodyForm } from '../forms';
@@ -60,6 +61,7 @@ export class NpcMotion implements Mover<NpcClip> {
   private readonly hipX: number;
   private readonly berth: number;
   private readonly grips;
+  private readonly holds;
   private readonly held: Readonly<Record<Side, boolean>>;
 
   public constructor(private readonly dna: NpcDna) {
@@ -84,6 +86,7 @@ export class NpcMotion implements Mover<NpcClip> {
     const skirted = dna.wear.top === 'robe' || dna.wear.top === 'dress' ? 0.07 : dna.wear.top === 'tunic' || dna.wear.top === 'mail' ? 0.035 : 0;
     this.berth = clamp(0.045 + Math.max(0, build) * 0.12 + belly * 0.05 + muscle * 0.05 + (dna.body.width - 1) * 0.14 + skirted + (dna.wear.top === 'plate' ? 0.06 : 0), 0, 0.4);
     this.grips = { Left: fitGrip(frame,dna,'Left'), Right: fitGrip(frame,dna,'Right') };
+    this.holds = { Left: holdOf(dna.wear.left), Right: holdOf(dna.wear.right) };
     this.held = { Left: dna.wear.left !== 'none', Right: dna.wear.right !== 'none' };
   }
 
@@ -174,7 +177,7 @@ export class NpcMotion implements Mover<NpcClip> {
   private bearing(look: Turn, time: number, lids: number, distance:number): Bearing {
     const { stoop, crouch } = this.dna.manner;
     const focus = this.locomotion ? Math.atan2(this.eyeX,clamp(Number.isFinite(distance)?distance:eyes.fixation,0.55,20)) : 0;
-    return { form:this.dna.body.form, socketY:this.locomotion ? -.06*this.frame.torso/this.legLength : 0, focus, realistic:!!this.locomotion, grips:this.grips, stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: clamp(Math.max(this.eyes?.closure(time-97*this.dna.seed)??blink(time), lids)) };
+    return { form:this.dna.body.form, socketY:this.locomotion ? -.06*this.frame.torso/this.legLength : 0, focus, realistic:!!this.locomotion, grips:this.grips, holds:this.holds, stoop, crouch, berth: this.berth, legLength: this.legLength, hipX: this.hipX, eyes: this.glance(look, time), lids: clamp(Math.max(this.eyes?.closure(time-97*this.dna.seed)??blink(time), lids)) };
   }
 
   /** Eyes are never still: they jump to another point now and then. */

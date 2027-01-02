@@ -177,6 +177,9 @@ export interface Ring {
   readonly edge?: number | ((angle: number) => number);
 }
 
+/** How a tube ends. A lined end is a hem with darkness behind it. */
+export type End = 'open' | 'round' | 'hem' | 'lined' | 'flat';
+
 export interface TubeOptions {
   readonly zone: Zone;
   readonly cols: number;
@@ -185,9 +188,11 @@ export interface TubeOptions {
   /** Which way angle 0 looks. */
   readonly facing: Vec3;
   /** `flat` closes an end like the head of a drum, a little domed. */
-  readonly caps?: readonly [start: 'open' | 'round' | 'hem' | 'flat', end: 'open' | 'round' | 'hem' | 'flat'];
+  readonly caps?: readonly [start: End, end: End];
   /** Pushes a point out, in metres, by its angle and place along the tube. */
   readonly swell?: (angle: number, v: number) => number;
+  /** Has the last word on a point and its bones, as where a tube runs into another surface. */
+  readonly join?: (p: Vec3, out: Vec3, w: Weights, v: number) => Pick<Vertex, 'p' | 'w'>;
 }
 
 const power = (value: number, square: number): number => Math.sign(value) * Math.abs(value) ** (2 / square);
@@ -202,22 +207,31 @@ export function ringPoint({ front, back = front, side, square = 2 }: Pick<Ring, 
   return [x + (x / l) * swell, y + (y / l) * swell];
 }
 
+/** The angle at which a ring passes through a point, or through the one before it on the way out. */
+export function ringAngle({ front, back = front, side, square = 2 }: Pick<Ring, 'front' | 'back' | 'side' | 'square'>, forward: number, sideways: number): number {
+  const part = (value: number, size: number): number => Math.sign(value) * (Math.abs(value) / size) ** (square / 2);
+  return Math.atan2(part(sideways, side), part(forward, forward >= 0 ? front : back));
+}
+
 const HEM = [[0.35, 1], [1, 0.9], [1, 0], [0.8, -3]] as const;
+/** How far in, against its radius, a wide end is closed by a dark lining, so that nobody looks through a cuff. */
+const LINED = 0.9;
 const CAP = [0.35, 0.7, 0.92] as const;
 /** How far in and, against the radius, how far out a flat end is. */
 const FLAT = [[0.015, 0.012], [0.05, 0.02], [0.4, 0.045], [0.75, 0.06], [1, 0.065]] as const;
 
 /** A tube through `at(v)`. A hem folds in on itself and so has thickness; a round end is closed. */
-export function tube(draft: MeshDraft, { zone, cols, rows, facing, caps = ['open', 'open'], swell }: TubeOptions, at: (v: number) => Ring): void {
+export function tube(draft: MeshDraft, { zone, cols, rows, facing, caps = ['open', 'open'], swell, join }: TubeOptions, at: (v: number) => Ring): void {
   const rings: { ring: Ring; v: number; shrink: number; push: number; shade: number }[] = [];
   const base = Array.from({ length: rows + 1 }, (_, row) => ({ ring: at(row / rows), v: row / rows, shrink: 0, push: 0, shade: 1 }));
   const end = (which: 0 | 1): typeof rings => {
     const kind = caps[which];
     const ring = at(which);
     const thin = Math.min(ring.front, ring.side);
-    if (kind === 'hem') {
+    if (kind === 'hem' || kind === 'lined') {
       const thick = Math.min(0.007, thin * 0.12);
-      return HEM.map(([inward, out]) => ({ ring, v: which, shrink: thick * (inward * 1.2), push: thick * out, shade: out < 0 ? 0.25 : 0.8 }));
+      const hem = HEM.map(([inward, out]) => ({ ring, v: which, shrink: thick * (inward * 1.2), push: thick * out, shade: out < 0 ? 0.25 : 0.8 }));
+      return kind === 'hem' ? hem : [...hem, { ring, v: which, shrink: -0.9, push: -LINED * thin, shade: 0.12 }];
     }
     if (kind === 'flat') return FLAT.map(([inward, out]) => ({ ring, v: which, shrink: -inward, push: thin * out, shade: 1 }));
     if (kind === 'round') return [...CAP.map((share) => ({ ring, v: which, shrink: -(1 - Math.sqrt(1 - share * share)), push: thin * share, shade: 1 })), { ring, v: which, shrink: -1, push: thin, shade: 1 }];
@@ -245,7 +259,8 @@ export function tube(draft: MeshDraft, { zone, cols, rows, facing, caps = ['open
     let [forward, sideways] = ringPoint(ring, angle, swollen - Math.max(0, shrink));
     if (shrink < 0) [forward, sideways] = [forward * (1 + shrink), sideways * (1 + shrink)];
     const p: Vec3 = [0, 1, 2].map((k) => ring.c[k]! + axis[k]! * push + front[k]! * forward + side[k]! * sideways) as unknown as Vec3;
-    return { p, w: typeof ring.w === 'function' ? ring.w(angle) : ring.w, shade: (ring.shade ?? 1) * shade, flush: ring.flush ?? 0, edge: typeof ring.edge === 'function' ? ring.edge(angle) : ring.edge ?? 0 };
+    const w = typeof ring.w === 'function' ? ring.w(angle) : ring.w;
+    return { ...(join ? join(p, normalize(sub(p, ring.c)), w, v) : { p, w }), shade: (ring.shade ?? 1) * shade, flush: ring.flush ?? 0, edge: typeof ring.edge === 'function' ? ring.edge(angle) : ring.edge ?? 0 };
   });
 }
 

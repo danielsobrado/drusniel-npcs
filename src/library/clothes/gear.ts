@@ -3,7 +3,7 @@ import type { Figure } from '../body/Figure';
 import type { Weights, Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
 import { type Side } from '../rig/Frame';
-import { heldSpace, toolScale, HAMMER, AXE, FORK_TIP } from '../rig/hold';
+import { heldSpace, holdOf, toolScale, HAMMER, AXE, FORK_TIP } from '../rig/hold';
 import { along, lerp, normalize, scale, smooth, type Vec3 } from '../vec';
 import { lump, rod, type LumpOptions } from './shapes';
 
@@ -15,7 +15,7 @@ class Held {
   public readonly k: number;
 
   public constructor(private readonly figure: Figure, side: Side) {
-    this.space = heldSpace(figure.frame, side);
+    this.space = heldSpace(figure.frame, side, holdOf(side === 'Left' ? figure.dna.wear.left : figure.dna.wear.right));
     this.w = [[`${side}Hand`, 1]];
     this.k = toolScale(figure.frame,figure.dna.body.hands);
   }
@@ -112,10 +112,10 @@ const LEFT: Readonly<Record<NpcWear['left'], (held: Held) => void>> = {
     if (!held.plain) held.lump({ zone: 'metal', c: [-0.056, 0.058, 0.024], up: [0, 0.15, 1], facing: [0.25, 1, 0], half: [0.028, 0.034, 0.004], square: 2, cols: 10, rows: 2 });
   },
   basket: (held) => {
-    held.lump({ zone: 'straw', c: [0, -0.27, 0.0], up: [0, 1, 0], half: [0.125, 0.085, 0.17], square: 2.6, cols: 26, rows: 9, ends: 'flat', form: (v) => 0.8 + v * 0.24 + 0.018 * Math.sin(v * 38), edge: 0 });
-    held.rod('straw', Array.from({ length: 11 }, (_, i): Vec3 => [0, -0.2 + Math.sin((i / 10) * Math.PI) * 0.2, -Math.cos((i / 10) * Math.PI) * 0.168]), 0.0095, { cols: 6, rows: 12, facing: [1, 0, 0] });
+    held.lump({ zone: 'straw', c: [0, -0.27, 0.0], up: [0, 1, 0], half: [0.17, 0.085, 0.125], square: 2.6, cols: 26, rows: 9, ends: 'flat', form: (v) => 0.8 + v * 0.24 + 0.018 * Math.sin(v * 38), edge: 0 });
+    held.rod('straw', Array.from({ length: 11 }, (_, i): Vec3 => [-Math.cos((i / 10) * Math.PI) * 0.168, -0.2 + Math.sin((i / 10) * Math.PI) * 0.2, 0]), art.grip.basket, { cols: 6, rows: 12, facing: [0, 0, 1] });
     if (held.plain) return;
-    for (const [x, z, zone] of [[-0.04, -0.07, 'trim'], [0.045, -0.03, 'main'], [-0.03, 0.05, 'trim'], [0.04, 0.085, 'second']] as const) held.lump({ zone, c: [x, -0.185, z], half: [0.045, 0.04, 0.045], square: 2, cols: 12, rows: 4 });
+    for (const [x, z, zone] of [[-0.07, -0.04, 'trim'], [-0.03, 0.045, 'main'], [0.05, -0.03, 'trim'], [0.085, 0.04, 'second']] as const) held.lump({ zone, c: [x, -0.185, z], half: [0.045, 0.04, 0.045], square: 2, cols: 12, rows: 4 });
   },
   shield: (held) => {
     // On the outer side of the forearm: a round board with a boss.
@@ -131,7 +131,7 @@ const LEFT: Readonly<Record<NpcWear['left'], (held: Held) => void>> = {
     }), 0.0125, { cols: 6, rows: 24, facing: [1, 0, 0] });
   },
   lantern: (held) => {
-    held.rod('metal', Array.from({ length: 9 }, (_, i): Vec3 => [0, -0.075 + Math.sin((i / 8) * Math.PI) * 0.075, -Math.cos((i / 8) * Math.PI) * 0.045]), 0.0045, { cols: 5, rows: 8, facing: [1, 0, 0] });
+    held.rod('metal', Array.from({ length: 9 }, (_, i): Vec3 => [-Math.cos((i / 8) * Math.PI) * 0.06, -0.075 + Math.sin((i / 8) * Math.PI) * 0.075, 0]), art.grip.lantern, { cols: 5, rows: 8, facing: [0, 0, 1] });
     held.lump({ zone: 'metal', c: [0, -0.088, 0], half: [0.055, 0.02, 0.055], square: 3, cols: 12, rows: 3, form: (v) => 1 - v * 0.65, ends: 'flat' });
     held.lump({ zone: 'glow', c: [0, -0.16, 0], half: [0.034, 0.052, 0.034], square: 2.4, cols: 10, rows: 3 });
     held.lump({ zone: 'metal', c: [0, -0.222, 0], half: [0.055, 0.013, 0.055], square: 3, cols: 12, rows: 1, ends: 'flat' });

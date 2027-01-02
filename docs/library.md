@@ -154,7 +154,7 @@ Measured on the development machine, for a human in a tunic:
 | Level | Triangles | Bones | Meant for |
 | --- | --- | --- | --- |
 | near | about 47,500 | 55 | a few metres |
-| middle | about 12,000 | 25 | up to 13 m |
+| middle | about 12,500, with fingers closed for good round what is held | 25 | up to 13 m |
 | far | about 3,500 | 21 | beyond |
 
 Levels are built again from the same functions with fewer points. Nothing is thinned out afterwards.

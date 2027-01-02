@@ -1,14 +1,31 @@
 import art from '../../config/appearance.generated.json';
 import type { NpcDna } from '../NpcDna';
-import { add, along, axisAngle, clamp, cross, dot, length, multiply, normalize, rotate, scale, sub, type Vec3 } from '../vec';
+import { add, along, axisAngle, clamp, cross, dot, length, lerp, multiply, normalize, rotate, scale, smooth, sub, type Quat, type Vec3 } from '../vec';
 import { ARM_AXIS, PALM_AXIS, signOf, jointOf, type Frame, type Side } from './Frame';
-import { HAMMER, gripPoint, heldSpace, toolScale } from './hold';
+import { HAMMER, gripPoint, heldSpace, holdOf, toolScale } from './hold';
 
 export type Grip = readonly (readonly [number, number])[];
 const { pole, shield, pad, samples } = art.grip;
 const radii: Readonly<Record<string,number>> = {
-  hammer: HAMMER.radius, axe: pole, pick: art.grip.pick, shield, spear: pole*0.92, fork: pole, crook: pole, cane: pole, staff: pole, knife: art.grip.knife
+  hammer: HAMMER.radius, axe: pole, pick: art.grip.pick, shield, spear: pole*0.92, fork: pole, crook: pole, cane: pole, staff: pole, knife: art.grip.knife,
+  basket: art.grip.basket, lantern: art.grip.lantern
 };
+
+export const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'] as const;
+
+/** Turns of both links of every finger against the hand, for a hand that closes: 0 open to 1 a fist, or just round what it grips. */
+export function fingerTurns(side: Side, curl: number, grip?: Grip, realistic = false): Record<(typeof FINGERS)[number], readonly [Quat, Quat]> {
+  const axis = normalize(cross(ARM_AXIS[side], PALM_AXIS[side]));
+  const link = (i: number): readonly [Quat, Quat] => {
+    const own = clamp(curl + (realistic ? smooth(.85,.52,curl)*i*.045 : curl < 0.7 ? i * 0.045 : 0));
+    const first = axisAngle(axis, grip?.[i]?.[0] ?? own * 1.35);
+    return [first, multiply(first, axisAngle(axis, grip?.[i]?.[1] ?? own * 1.7))];
+  };
+  const across = normalize(add(ARM_AXIS[side], scale(axis, 0.6)));
+  const inward = signOf(side) * (grip?.[4]?.[0] ?? lerp(0.1,0.75,curl));
+  const thumb = multiply(axisAngle(across, -inward), axisAngle(axis, grip?.[4]?.[1] ?? curl * 0.35));
+  return { Thumb: [thumb, multiply(thumb, axisAngle(across, -inward * 0.8))], Index: link(0), Middle: link(1), Ring: link(2), Pinky: link(3) };
+}
 
 function gap(start: Vec3, end: Vec3, radius: number): number {
   const d = sub(end,start);
@@ -22,7 +39,7 @@ export function fitGrip(frame: Frame, dna: NpcDna, side: Side): Grip | undefined
   const radius = radii[tool];
   if (!radius || !dna.appearance) return;
   const centre = gripPoint(frame,side);
-  const shaft = normalize(heldSpace(frame,side).way(['hammer','pick','axe','knife'].includes(tool) ? HAMMER.shaft : [0,1,0]));
+  const shaft = normalize(heldSpace(frame,side,holdOf(tool)).way(holdOf(tool) === 'over' ? [1,0,0] : ['hammer','pick','axe','knife'].includes(tool) ? HAMMER.shaft : [0,1,0]));
   const project = (v: Vec3) => along(v,shaft,-dot(v,shaft));
   const forward = project(ARM_AXIS[side]), inward = project(PALM_AXIS[side]);
   const thickness = (1-0.12*dna.body.feminine)*(dna.wear.hands === 'gloves' ? 1.12 : 1);
@@ -76,13 +93,15 @@ export function fitGrip(frame: Frame, dna: NpcDna, side: Side): Grip | undefined
   let best = Infinity;
   let opposition: [number,number] = [0.7,0.33];
   for (let i=0;i<=samples;i++) for (let j=0;j<=samples;j++) {
-    const a=0.25+i/samples, b=0.8*j/samples;
+    const a=0.25+1.5*i/samples, b=-0.3+1.7*j/samples;
     const turn = -signOf(side)*a;
     const first = multiply(axisAngle(across,turn),axisAngle(axis,b));
     const middle = add(origin,project(rotate(first,proximal)));
     const tip = add(middle,project(rotate(multiply(first,axisAngle(across,turn*0.8)),distal)));
     const penetration = Math.min(0,gap(origin,middle,radiusAtPad),gap(middle,tip,radiusAtPad));
-    const loss = 16*penetration**2 + (length(tip)-radiusAtPad)**2;
+    // A thumb closes over the fingers: it never stands along the shaft.
+    const along = dot(add(rotate(first, proximal), rotate(multiply(first,axisAngle(across,turn*0.8)),distal)),shaft);
+    const loss = 8*penetration**2 + (length(tip)-radiusAtPad)**2 + 0.6*along**2;
     if (loss < best) { best = loss; opposition = [a,b]; }
   }
   return [...fingers,opposition];

@@ -3,9 +3,9 @@ import art from '../../config/appearance.generated.json';
 import { boneIndex } from '../rig/bones';
 import { ARM_AXIS, PALM_AXIS, SIDES, signOf, type Side } from '../rig/Frame';
 import { NPC_BONES, NPC_PARENTS } from '../rig/bones';
-import type { Grip } from '../rig/grip';
-import { HAMMER, holdTurn } from '../rig/hold';
-import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, length, lerp, multiply, nlerp, normalize, rotate, scale, smooth, sub, type Quat, type Vec3 } from '../vec';
+import { FINGERS, fingerTurns, type Grip } from '../rig/grip';
+import { HAMMER, holdTurn, type Hold } from '../rig/hold';
+import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, length, multiply, nlerp, normalize, rotate, scale, sub, type Quat, type Vec3 } from '../vec';
 import type { ArmAt, FootAt, Stance, Turn } from './Stance';
 import type { BodyForm } from '../forms';
 
@@ -26,6 +26,7 @@ export interface Bearing {
   readonly realistic?: boolean;
   readonly focus?: number;
   readonly grips?: Readonly<Record<Side,Grip | undefined>>;
+  readonly holds?: Readonly<Record<Side,Hold>>;
   readonly stoop: number;
   readonly crouch: number;
   /** Radians the arms are held off by a broad body. */
@@ -122,7 +123,7 @@ export function solve(stance: Stance, bearing: Bearing, jawArc = 0.17): NpcPose 
     const swing = Math.atan2(upper[2], -upper[1]);
     ahead = Math.max(ahead, swing);
     behind = Math.max(behind, -swing);
-    arm(world, side, stance.arms[side], chest, berth, stoop, bearing.grips?.[side],bearing.realistic);
+    arm(world, side, stance.arms[side], chest, berth, stoop, bearing.grips?.[side],bearing.realistic,bearing.holds?.[side]);
   }
   if (bearing.tail) trail(world, bearing.tail, hip[1]);
   const wind = stance.wind ?? 0;
@@ -171,7 +172,7 @@ function leg(world: Map<string, Quat>, side: Side, foot: FootAt, hip: Vec3, hips
   return { upper };
 }
 
-function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth: number, stoop: number, grip?: Grip, realistic=false): void {
+function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth: number, stoop: number, grip?: Grip, realistic=false, hold?: Hold): void {
   const sign = signOf(side);
   const hangs = clamp(-at.reach[1]);
   const mirrored = (v: Vec3): Vec3 => [v[0] * sign, v[1], v[2]];
@@ -188,7 +189,7 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
   world.set(`${side}Arm`, upperTurn);
   world.set(`${side}ForeArm`, lowerTurn);
   let hand = at.wrist === undefined ? lowerTurn : multiply(lowerTurn,turnOf([limit('wrist',at.wrist),0,sign*limit('deviation',at.wrist*.25)]));
-  if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2]) + (at.aside ?? 0)), holdTurn(side));
+  if (at.grasp === 'carry') hand = multiply(axisAngle(Y, Math.atan2(rotate(chest, Z)[0], rotate(chest, Z)[2]) + (at.aside ?? 0)), holdTurn(side, hold));
   else if (at.grasp === 'swing') hand = multiply(lowerTurn, multiply(conjugate(armTurn(side, Z, Y)), holdTurn(side)));
   else if (at.grasp === 'flat') hand = multiply(chest, flatHand(side));
   if (at.toolPitch !== undefined) hand = multiply(axisAngle(X,at.toolPitch),holdTurn(side));
@@ -211,18 +212,8 @@ function flatHand(side: Side): Quat {
 }
 
 function fingers(world: Map<string, Quat>, side: Side, hand: Quat, curl: number, grip?: Grip, realistic=false): void {
-  const axis = normalize(cross(ARM_AXIS[side], PALM_AXIS[side]));
-  ['Index', 'Middle', 'Ring', 'Pinky'].forEach((name, i) => {
-    const own = clamp(curl + (realistic ? smooth(.85,.52,curl)*i*.045 : curl < 0.7 ? i * 0.045 : 0));
-    const first = multiply(hand, axisAngle(axis, grip?.[i]?.[0] ?? own * 1.35));
-    world.set(`${side}Hand${name}1`, first);
-    world.set(`${side}Hand${name}2`, multiply(first, axisAngle(axis, grip?.[i]?.[1] ?? own * 1.7)));
-  });
-  const across = normalize(add(ARM_AXIS[side], scale(axis, 0.6)));
-  const inward = signOf(side) * (grip?.[4]?.[0] ?? lerp(0.1,0.75,curl));
-  const thumb = multiply(hand, multiply(axisAngle(across, -inward), axisAngle(axis, grip?.[4]?.[1] ?? curl * 0.35)));
-  world.set(`${side}HandThumb1`, thumb);
-  world.set(`${side}HandThumb2`, multiply(thumb, axisAngle(across, -inward * 0.8)));
+  const turns = fingerTurns(side, curl, grip, realistic);
+  for (const name of FINGERS) turns[name].forEach((turn, link) => world.set(`${side}Hand${name}${link + 1}`, multiply(hand, turn)));
 }
 
 /** Writes how fingers are turned in hands that close, 0 open to 1 a fist, into the turns of a whole skeleton. */
@@ -230,7 +221,7 @@ export function curlFingers(turns: Float32Array, curl: number): void {
   for (const side of ['Left', 'Right'] as const) {
     const world = new Map<string, Quat>();
     fingers(world, side, [0, 0, 0, 1], curl);
-    for (const finger of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) {
+    for (const finger of FINGERS) {
       const [first, second] = [world.get(`${side}Hand${finger}1`)!, world.get(`${side}Hand${finger}2`)!];
       turns.set(first, boneIndex(`${side}Hand${finger}1`) * 4);
       turns.set(multiply(conjugate(first), second), boneIndex(`${side}Hand${finger}2`) * 4);

@@ -21,7 +21,7 @@ export function checkAppearance({ face, cloth, motion, cuts, construction, grip,
   for (const value of [face.columns, face.rows]) valid(Number.isInteger(value) && value % 2 === 0 && value >= 40 && value <= 100, 'face grid');
   valid(Number.isInteger(wear.count) && wear.count <= 16 && wear.strength <= 1, "wear");
   valid(Number.isInteger(grip.samples) && grip.samples <= 24, 'grip samples');
-  valid([grip.pole, grip.shield, grip.hammer, grip.pick, grip.knife].every(r => r >= 0.005 && r < 0.04), 'grip radius');
+  valid([grip.pole, grip.shield, grip.hammer, grip.pick, grip.knife, grip.basket, grip.lantern].every(r => r >= 0.005 && r < 0.04), 'grip radius');
   valid(Number.isInteger(cloth.folds) && cloth.folds <= 24, 'folds');
   valid(Number.isInteger(motion.samplesPerSecond) && motion.samplesPerSecond >= 15 && motion.samplesPerSecond <= 120, 'motion sampling');
   valid(motion.headDelay < motion.shoulderDelay && motion.shoulderDelay < 0.52, 'attention');

@@ -5,6 +5,7 @@ import { armTube } from '../body/limbs';
 import type { Zone } from '../body/MeshDraft';
 import { SIDES, jointOf, signOf, type Side } from '../rig/Frame';
 import { lerp, smooth } from '../vec';
+import { melt, shareBones } from './armhole';
 import { tailored } from './tailoring';
 import { Cover, drawCover, type Cut } from './Cover';
 
@@ -41,17 +42,24 @@ const TOPS: Readonly<Record<NpcWear['top'], Top>> = {
 };
 
 /** Who works with their hands rolls their sleeves up. */
-const ROLLED = 0.56;
+const ROLLED = 0.45;
+/** Share of a sleeve that can be near the trunk. */
+const ROOT = 0.5;
 
-function sleeves(figure: Figure, { zone, to, ease, wide = 0, mail = 0 }: Sleeve, from = 0.02): void {
+function sleeves(figure: Figure, { zone, to, ease, wide = 0, mail = 0 }: Sleeve, from = 0.02, sewn?: Cover): void {
   const k = figure.frame.wide;
   const style = figure.dna.appearance;
   const cuff = style && !mail ? art.construction[style.culture][3]! : 0;
   for (const side of SIDES) {
     armTube(figure, side, {
-      zone, from, to, creases: mail > 0 ? 0.0015 : 0.0042, caps: ['round', 'hem'], detail: mail,
+      zone, from, to, creases: mail > 0 ? 0.0015 : 0.0042, caps: ['round', figure.far ? 'hem' : 'lined'], detail: mail,
       lift: (v) => k * (ease + cuff*smooth(to-0.085,to-0.018,v) + wide * smooth(0.5, 1, v) ** 1.6 + (to === ROLLED ? 0.008 * smooth(to - 0.09, to - 0.04, v) : 0)),
-      edge: (v) => (v > to - 0.035 ? 1 : 0)
+      edge: (v) => (v > to - 0.035 ? 1 : 0),
+      ...(sewn && figure.dna.appearance && !figure.far ? { join: (p, out, w, v) => {
+        if (v > ROOT) return { p, w };
+        const trunk = sewn.near(p);
+        return { p: melt(figure, p, out, trunk), w: shareBones(figure, w, trunk) };
+      } } : {})
     });
   }
 }
@@ -97,21 +105,22 @@ export function buildTop(figure: Figure): { cover: Cover; bareArm: number } {
   const top = TOPS[wear.top];
   const belted = wear.waist !== 'none' && top.cut.zone !== 'metal';
   const rolls = (sleeve: Sleeve): Sleeve => (sleeve.zone === 'linen' && (manner.work === 'hammer' || manner.work === 'tend' || wear.over === 'apron') ? { ...sleeve, to: ROLLED } : sleeve);
-  const cover = new Cover(figure, tailored(figure, top.cut), belted);
+  const sewnEase = ({ cut, sleeve }: Pick<Top, 'cut' | 'sleeve'>): number | undefined => (cut.zone === sleeve.zone ? sleeve.ease * figure.frame.wide : undefined);
+  const cover = new Cover(figure, tailored(figure, top.cut), belted, sewnEase(top));
   drawCover(figure, cover);
   const reach = rolls(top.sleeve);
   let bareArm = reach.to;
   if (top.under) {
-    const under = new Cover(figure, top.under.cut, belted);
+    const under = new Cover(figure, top.under.cut, belted, sewnEase(top.under));
     const longer = top.under.cut.hem > top.cut.hem && !figure.dna.body.form;
     const sleeve = rolls(top.under.sleeve);
     drawCover(figure, under, under.y(0.56));
     // The skirt of what is under shows only where it is the longer one.
     if (longer) drawCover(figure, new Cover(figure, { ...top.under.cut, top: -0.06, drop: 0 }, false));
-    sleeves(figure, sleeve, top.sleeve.zone === sleeve.zone ? 0.02 : top.sleeve.to - 0.1);
+    sleeves(figure, sleeve, top.sleeve.zone === sleeve.zone ? 0.02 : top.sleeve.to - 0.1, top.sleeve.zone === sleeve.zone ? under : undefined);
     bareArm = sleeve.to;
   }
-  if (!top.under || top.sleeve.zone !== top.under.sleeve.zone) sleeves(figure, reach);
+  if (!top.under || top.sleeve.zone !== top.under.sleeve.zone) sleeves(figure, reach, 0.02, sewnEase(top) === undefined ? undefined : cover);
   const { shoulder } = figure.dna.marks;
   if (shoulder !== 'none' && wear.top !== 'plate') pauldron(figure, shoulder === 'left' ? 'Left' : 'Right', 'leather', 0.012);
   if (Math.max(top.cut.drop, top.under?.cut.drop ?? 0) > 0.03) throat(figure);

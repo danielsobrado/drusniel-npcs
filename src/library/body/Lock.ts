@@ -27,8 +27,11 @@ export function keepOff(figure: Figure, p: Vec3, lift: number): Vec3 {
   const { head, torso, frame } = figure;
   for (const {centre,radius} of figure.earBounds) {
     const delta = sub(p,centre);
-    const gap = length(delta);
-    if (gap < radius+lift) p = along(centre,gap > 1e-8 ? normalize(delta) : [0,0,-1],radius+lift);
+    const reach = radius+lift;
+    if (length(delta) >= reach) continue;
+    // Hair parts at an ear as it does at a shoulder: it goes behind it or before it, never out over it.
+    const deep = Math.sqrt(Math.max(0,reach*reach-delta[0]*delta[0]-delta[1]*delta[1]));
+    p = [p[0],p[1],centre[2]+(delta[2] > reach*0.4 ? deep : -deep)];
   }
   const near = head.distance(p);
   if (near < lift) return along(p, head.normal(head.local(p)), lift - near);
@@ -70,7 +73,7 @@ export function fall(figure: Figure, root: Vec3, start: Vec3, shape: LockShape, 
     const sway = (shape.curl ?? 0) * Math.sin(i * 1.1 + seed * 40);
     way = normalize(add(way, [sway * 0.3, -shape.gravity * 0.55, sway * 0.2]));
     const next = keepOff(figure, along(last, way, step), (shape.lift ?? 0.02) * h);
-    way = normalize(mix3(way, normalize(sub(next, last)), 0.6));
+    way = normalize(mix3(way, normalize(sub(next, last)), 0.25));
     path.push(next);
   }
   return path;
@@ -87,7 +90,7 @@ export function lock(figure: Figure, path: readonly Vec3[], shape: LockShape, fa
   const rows = figure.count(shape.plaits ? shape.plaits * 6 : Math.max(8, shape.length * 13), 3);
   const strands = figure.far ? 0 : shape.strands ?? 0;
   tube(figure.draft, {
-    zone, cols: figure.count(strands > 0 ? strands * 4 : 8, 4), rows, facing, caps: ['round', 'round'],
+    zone, cols: figure.count(strands > 0 ? strands * 4 : 8, 4), rows, facing, caps: figure.near ? ['round', 'round'] : ['open', 'open'],
     swell: (angle, v) => {
       const plait = shape.plaits && !figure.far ? shape.thick * h * 0.34 * Math.sin(v * shape.plaits * Math.PI * 2 + Math.sin(angle) * 1.9) : 0;
       const ridge = strands > 0 && !shape.plaits ? shape.width * h * 0.13 * Math.sin(angle * strands + v * 5) : 0;
@@ -96,7 +99,8 @@ export function lock(figure: Figure, path: readonly Vec3[], shape: LockShape, fa
   }, (v) => {
     const c = at(v);
     const end = shape.taper ?? 1;
-    const size = lerp(0.7, 1, smooth(0, 0.18, v)) * (1 - end * smooth(0.35, 1, v) * 0.88);
+    // Away from near by its root is under the hair anyway, and its last ring closes the tip.
+    const size = lerp(0.7, 1, smooth(0, 0.18, v)) * (1 - end * smooth(0.35, 1, v) * 0.88) * (figure.near || v < 1 ? 1 : 0.12);
     return { c, front: shape.thick * h * size, side: shape.width * h * size, w: hairWeights(figure, c[1], root), shade: lerp(0.62, 1, smooth(0, 0.4, v)) };
   });
 }

@@ -93,7 +93,9 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   // Skin: blood, freckles, scars and the unevenness of age.
   // Under blue skin it runs dark instead of red.
   const blood = base.mul(mix(vec3(1.02, 0.6, 0.58), vec3(0.5, 0.5, 0.58), smoothstep(1.2, 1.8, base.b.div(max(base.r, 0.001)))));
-  const mottled = mix(base, blood, clamp(flush.mul(0.72).add(middle.r.sub(0.5).mul(0.22)), 0, 1)).mul(middle.r.sub(0.5).mul(mix(0.08, 0.24, wrinkles)).add(1));
+  // Lips are red; cheeks and nose are only warmer, or they look like stains.
+  const blush = flush.mul(mix(0.34, 0.72, smoothstep(0.45, 0.85, flush)));
+  const mottled = mix(base, blood, clamp(blush.add(middle.r.sub(0.5).mul(0.12)), 0, 1)).mul(middle.r.sub(0.5).mul(mix(0.05, 0.12, wrinkles)).add(1));
   const spots = inv(0.24, 0.1, read(9).g).mul(smoothstep(0.42, 0.62, broad.r)).mul(marks.x).mul(0.5);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
   const flesh = mix(mottled.mul(mix(vec3(1), vec3(0.62, 0.48, 0.42), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
@@ -105,8 +107,12 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const frayed = smoothstep(0.62, 0.86, wear.mul(0.72).add(middle.r.mul(0.42)).add(edge.mul(0.12)));
   const faded = mix(base, vec3(dot(base, vec3(0.3, 0.5, 0.2))).mul(1.15).add(0.035), frayed.mul(0.55)).mul(broad.r.sub(0.5).mul(0.3).add(1));
   const threads = 0.0052;
+  // Thinner than a few pixels it would only flicker and speckle.
+  const plies = smoothstep(3.5, 7, float(threads).div(max(pixel, 0.000001)));
   const weave = sin(at.x.mul(Math.PI * 2 / threads)).mul(sin(at.y.mul(Math.PI * 2 / threads)));
-  const woven = faded.mul(weave.mul(0.07).mul(seen(threads)).add(1)).mul(fine.a.sub(0.5).mul(0.2).mul(seen(0.02)).add(1));
+  // Soft folds that hang down the cloth, from the grain that is read anyway.
+  const hang = strands.r.sub(0.5).mul(cloth).mul(seen(0.05));
+  const woven = faded.mul(hang.mul(0.3).add(1)).mul(weave.mul(0.07).mul(plies).add(1)).mul(fine.a.sub(0.5).mul(0.2).mul(seen(0.02)).add(1));
   const hide = base.mul(middle.r.mul(0.5).add(0.76)).mul(mix(1, 1.4, smoothstep(0.55, 0.8, wear.mul(0.5).add(fine.r.mul(0.6)))));
   const ring = 0.0125;
   const link = length(fract(vec2(at.x.div(ring), at.y.div(ring).add(floor(at.x.div(ring)).mul(0.5)))).sub(0.5));
@@ -161,16 +167,16 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const clean = max(eye, is('glow'));
   const height = positionGeometry.y as Any;
   const splash = inv(mud.mul(0.55).add(0.03), 0, height.add(middle.r.sub(0.5).mul(0.22)).add(broad.g.mul(0.05))).mul(smoothstep(0, 0.12, mud)).mul(0.85);
-  const grime = float(1).sub(shade).mul(smoothstep(0, 0.6, mud)).mul(0.35);
+  const grime = float(1).sub(shade).mul(float(1).sub(skin.mul(0.7))).mul(smoothstep(0, 0.6, mud)).mul(0.35);
   const muddy = mix(plain, vec3(0.115, 0.078, 0.047).mul(broad.r.add(0.5)), clamp(splash.add(grime), 0, 0.9).mul(float(1).sub(clean)));
-  const color = muddy.mul(mix(1, shade, 0.86));
+  const color = muddy.mul(mix(1, shade, float(0.86).sub(skin.mul(0.26))));
 
   const lines = abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2);
-  const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00026);
+  const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00014);
   const relief = pick(
     [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00022).mul(seen(0.003))).add(cut.mul(0.0009)))],
     [hair, vec3(strand.mul(mix(0.0036,0.0011,kindOf(SURFACE.hair))).mul(seen(0.04)))],
-    [cloth, vec3(weave.mul(0.00032).mul(seen(threads)).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)))],
+    [cloth, vec3(weave.mul(0.00032).mul(plies).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)).add(hang.mul(0.011)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],
     [wood, vec3(strand.mul(0.002).mul(seen(0.018)))],

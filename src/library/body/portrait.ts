@@ -21,7 +21,7 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
   const realistic = dna.appearance?.revision === 4;
   const baseY = torso.y(0.96) - (realistic ? 0.003 : 0);
   const radius = 0.084 * frame.wide * dna.body.neck;
-  const stubble = dna.hair.beard === 'stubble' ? 0.38 : 0;
+  const stubble = dna.hair.beard === 'stubble' ? 0.52 : 0;
   rest.parts.forEach(({ part, net, jaw }, piece) => {
     const [role, zone] = MATERIAL[part];
     const soft = part === 'skin' || part === 'lining';

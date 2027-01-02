@@ -59,13 +59,15 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
   const deep = room === 'free' ? thick * dna.hair.volume : Math.min(thick, room === 'brim' ? 0.02 : 0.012);
   const seed = dna.seed * 20;
   const from = 0.2;
+  // A hairline that no hat hides needs points to run along.
+  const hairline = !figure.near && !figure.far && room === 'free';
   const [start, faces, growth] = [draft.vertices, draft.index.length, [] as number[]];
-  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : 44, 12), rows: figure.count(28, 6), closed: true }, (u, v) => {
+  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : hairline ? 56 : 44, 12), rows: figure.count(hairline ? 34 : 28, 6), closed: true }, (u, v) => {
     const direction = headDirection(u, lerp(from, 1, v));
     const p = head.cast(direction);
     const turn = Math.atan2(p[0], p[2]);
-    // No hairline is drawn with a compass.
-    const grown = scalpMask(p, brow + (figure.far ? 0 : 0.006 * Math.sin(turn * 29 + seed) + 0.008 * Math.sin(turn * 11 - seed)));
+    // No hairline is drawn with a compass, nor with waves finer than its points.
+    const grown = scalpMask(p, brow + (figure.far ? 0 : (figure.near ? 0.006 * Math.sin(turn * 29 + seed) : 0) + 0.008 * Math.sin(turn * (figure.near ? 11 : 5) - seed)));
     growth.push(grown);
     // Strands run from a whorl behind the crown, so ridges are counted round it.
     const round = Math.atan2(p[0], p[2] + 0.1);
@@ -88,9 +90,9 @@ function locks(figure: Figure, { locks: set, brow = 0 }: Style, room: HairRoom):
   const { head, dna } = figure;
   const stream = figure.random('locks');
   if (dna.appearance) brow += dna.appearance.age ** 2 * art.face.recession;
-  const share = figure.near ? 1 : figure.far ? 0.3 : 0.5;
+  const share = figure.near ? 1 : figure.far ? 0.3 : 0.8;
   const count = Math.round(set.count * share);
-  const wide = Math.min(2.4, 1 / share) ** 0.8;
+  const wide = figure.near ? 1 : figure.far ? 2.4 ** 0.8 : 1.6;
   for (let i = 0; i < count; i += 1) {
     const id = dna.appearance ? Math.min(set.count - 1, 2 * Math.floor(Math.floor(i/2) * set.count / count) + i%2) : i;
     const random = dna.appearance ? figure.random('guide.' + id) : stream;

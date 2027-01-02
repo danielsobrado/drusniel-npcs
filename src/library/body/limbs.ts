@@ -2,7 +2,7 @@ import { muscle as gains } from '../../config/realism.generated.json';
 import { ARM, ARM_AXIS, jointOf, signOf, type Side } from '../rig/Frame';
 import { along, clamp, lerp, profile, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
-import { tube, type Ring, type Weights, type Zone } from './MeshDraft';
+import { tube, type Ring, type TubeOptions, type Weights, type Zone } from './MeshDraft';
 
 /** Radius of the bare arm at a share of its length, from shoulder to wrist. */
 export function armRadius(figure: Figure, side?: Side): (v: number) => number {
@@ -29,7 +29,9 @@ export function armWeights(side: Side, v: number): Weights {
   const bend = smooth(ARM.upper - 0.075, ARM.upper + 0.075, v);
   const turn = smooth(0.68, 0.9, v);
   const cap = smooth(0.1, -0.06, v) * 0.5;
-  return [[`${side}Shoulder`, cap], [`${side}Arm`, (1 - bend) * (1 - cap)], [`${side}ForeArm`, bend * (1 - turn)], [`${side}ForeArmTwist`, bend * turn]];
+  // The end of the arm bends with the hand, so that no gap opens at the wrist.
+  const wrist = smooth(0.97, 1.03, v) * 0.6;
+  return [[`${side}Shoulder`, cap], [`${side}Arm`, (1 - bend) * (1 - cap)], [`${side}ForeArm`, bend * (1 - turn)], [`${side}ForeArmTwist`, bend * turn * (1 - wrist)], [`${side}Hand`, bend * turn * wrist]];
 }
 
 export function legWeights(side: Side, v: number): Weights {
@@ -46,7 +48,7 @@ export interface LimbOptions {
   readonly to: number;
   /** Metres off the bare limb. */
   readonly lift: (v: number) => number;
-  readonly caps?: readonly ['open' | 'round' | 'hem', 'open' | 'round' | 'hem'];
+  readonly caps?: TubeOptions['caps'];
   /** Depth of creases in metres. */
   readonly creases?: number;
   readonly edge?: (v: number) => number;
@@ -54,25 +56,30 @@ export interface LimbOptions {
   readonly rows?: number;
   /** What `flush` says of the surface: rings, for metal. */
   readonly detail?: number;
+  readonly join?: TubeOptions['join'];
 }
 
-/** Creases that gather at a joint and run round it slantwise. */
-function crease(figure: Figure, depth: number, joint: number, seed: number): (angle: number, v: number) => number {
+/** Folds round a limb: cloth gathers at the joint and at the end, and hangs in long slanting folds between. `rows` is what there is to draw them with. */
+function crease(figure: Figure, depth: number, joint: number, seed: number, rows: number): (angle: number, v: number) => number {
   if (figure.far || depth === 0) return () => 0;
+  // Never more rings than the surface can show: a fold takes four rows.
+  const rings = Math.min(7, rows / 4) * Math.PI * 2;
   return (angle, v) => {
-    const near = Math.exp(-(((v - joint) / 0.17) ** 2)) + smooth(0.8, 1, v) * 0.7;
-    return depth * near * Math.sin(v * 74 + Math.sin(angle + seed) * 2.4 + seed * 9) * (0.6 + 0.4 * Math.cos(angle * 2 + seed * 5));
+    const gathered = Math.exp(-(((v - joint) / 0.13) ** 2)) + smooth(0.72, 0.96, v);
+    const ring = Math.sin(v * rings + Math.sin(angle + seed) * 1.5 + seed * 9) * (0.65 + 0.35 * Math.cos(angle + seed * 5));
+    const long = Math.sin(angle * 2 + v * 7 + seed * 3) * smooth(0, 0.2, v) * smooth(1, 0.7, v);
+    return depth * (gathered * (0.35 + ring) + long * 0.55);
   };
 }
 
-export function armTube(figure: Figure, side: Side, { zone, from, to, lift, caps = ['round', 'hem'], creases = 0, edge, cols = 18, rows = 24, detail = 0 }: LimbOptions): void {
+export function armTube(figure: Figure, side: Side, { zone, from, to, lift, caps = ['round', 'hem'], creases = 0, edge, cols = 18, rows = 24, detail = 0, join }: LimbOptions): void {
   const { frame, draft } = figure;
   const start = jointOf(frame, `${side}Arm`);
   const radius = armRadius(figure,side);
   const axis = ARM_AXIS[side];
-  const folds = crease(figure, creases * frame.wide, ARM.upper, figure.dna.seed * 7 + signOf(side));
+  const folds = crease(figure, creases * frame.wide, ARM.upper, figure.dna.seed * 7 + signOf(side), figure.count(rows));
   const place = (v: number): number => lerp(from, to, v);
-  tube(draft, { zone, cols: figure.count(cols, 6), rows: figure.count(rows * (to - from), 3), facing: [0, 0, 1], caps, swell: (angle, v) => folds(angle, place(v)) }, (v): Ring => {
+  tube(draft, { zone, cols: figure.count(cols, 6), rows: figure.count(rows * (to - from), 3), facing: [0, 0, 1], caps, swell: (angle, v) => folds(angle, place(v)), ...(join ? { join } : {}) }, (v): Ring => {
     const s = place(v);
     const r = radius(s) + lift(s);
     // The calf of the arm sits a little behind, the biceps a little before.
@@ -88,7 +95,7 @@ export function legTube(figure: Figure, side: Side, { zone, from, to, lift, caps
   const { frame, draft } = figure;
   const top = jointOf(frame, `${side}UpLeg`);
   const radius = legRadius(figure);
-  const folds = crease(figure, creases * frame.wide, 0.5, figure.dna.seed * 5 + signOf(side));
+  const folds = crease(figure, creases * frame.wide, 0.5, figure.dna.seed * 5 + signOf(side), figure.count(rows));
   const place = (v: number): number => lerp(from, to, v);
   tube(draft, { zone, cols: figure.count(cols, 6), rows: figure.count(rows * (to - from), 3), facing: [0, 0, 1], caps, swell: (angle, v) => folds(angle, place(v)) }, (v): Ring => {
     const s = place(v);

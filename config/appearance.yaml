@@ -67,6 +67,8 @@ grip:
   pick: 0.016
   knife: 0.0135
   shield: 0.014
+  basket: 0.0095
+  lantern: 0.006
   pad: 0.047
   samples: 10
 atlas:

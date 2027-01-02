@@ -70,7 +70,7 @@ function scarOf(figure: Figure): (p: Vec3) => number {
 function face(figure: Figure): void {
   const { draft, head } = figure;
   const scar = scarOf(figure);
-  const stubble = figure.dna.hair.beard === 'stubble' ? 0.38 : 0;
+  const stubble = figure.dna.hair.beard === 'stubble' ? 0.52 : 0;
   const detailed = figure.dna.appearance;
   const cols = figure.count(detailed ? art.face.columns : 84, 14);
   const rows = figure.count(detailed ? art.face.rows : 72, 12);

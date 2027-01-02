@@ -1,11 +1,12 @@
 import type { Figure } from '../body/Figure';
 import { legRadius } from '../body/limbs';
-import { ringPoint, type Ring, type Weights, type Zone } from '../body/MeshDraft';
+import { ringAngle, ringPoint, type Ring, type Weights, type Zone } from '../body/MeshDraft';
 import { panelOf } from './envelope';
 import { panelFinish } from './panelFinish';
 import art from '../../config/appearance.generated.json';
 import { foldField } from './tailoring';
-import { along, cross, normalize, sub, lerp, smooth, type Vec3 } from '../vec';
+import { melt, shareBones, sleeveNear, type Near } from './armhole';
+import { along, cross, dot, mix3, normalize, sub, lerp, smooth, type Vec3 } from '../vec';
 
 /** How the garment on the trunk is cut. */
 export interface Cut {
@@ -30,6 +31,8 @@ export interface Cut {
 }
 
 const WAIST = 0.24;
+/** Share of the trunk from which on a sleeve can be near. */
+const SEWN = 0.5;
 
 /** The outermost thing on the trunk. Belts, aprons, straps and cloaks lie on it. */
 export class Cover {
@@ -38,8 +41,11 @@ export class Cover {
   private readonly drape?: ReturnType<typeof foldField>;
   private readonly leg: (v: number) => number;
   private readonly seed: number;
+  /** The sleeves sewn to it, where they are of one piece with it. */
+  private readonly sleeve?: (p: Vec3) => Near;
 
-  public constructor(private readonly figure: Figure, public readonly cut: Cut, private readonly belted: boolean) {
+  public constructor(private readonly figure: Figure, public readonly cut: Cut, public readonly belted: boolean, public readonly sleeveEase?: number) {
+    if (sleeveEase !== undefined && figure.dna.appearance && !figure.far) this.sleeve = sleeveNear(figure, sleeveEase);
     if (figure.dna.appearance && cut.folds > 0) this.drape = foldField(figure, cut, belted);
     this.gap=0;
     if (figure.dna.appearance?.revision===4) {
@@ -68,7 +74,9 @@ export class Cover {
     const { torso, frame } = this.figure;
     const share = torso.share(y);
     const pinch = this.belted ? 0.75 * Math.exp(-(((share - WAIST) / 0.09) ** 2)) : 0;
-    const ease=this.cut.ease * frame.wide * (1 - pinch);
+    // The edge of the neck lies on the shoulders instead of standing off them.
+    const settled = this.figure.dna.appearance ? lerp(0.2, 1, smooth(0, 0.06, this.cut.top - share)) : 1;
+    const ease=this.cut.ease * frame.wide * (1 - pinch) * settled;
     const off = (this.finish?Math.max(this.gap,ease):ease) + lift;
     const body = torso.ring(Math.max(share, 0.02), off);
     const depth = Math.max(0, this.depth(y) + 0.02);
@@ -100,6 +108,29 @@ export class Cover {
   }
 
   public at(y: number, angle: number, lift = 0): Vec3 {
+    const p = this.bare(y, angle, lift);
+    if (!this.sleeve || this.figure.torso.share(y) < SEWN) return p;
+    // The collar keeps its own line.
+    const open = smooth(0, 0.05, (this.collar(angle) - y) / (this.y(1) - this.y(0)));
+    return open === 0 ? p : mix3(p, melt(this.figure, p, this.outward(y, angle), this.sleeve(p)), open);
+  }
+
+  private outward(y: number, angle: number): Vec3 {
+    const across = sub(this.bare(y, angle + 0.03), this.bare(y, angle - 0.03));
+    return normalize(cross(across, sub(this.bare(y + 0.004, angle), this.bare(y - 0.004, angle))));
+  }
+
+  /** The trunk of the garment without its sleeves as they see it. */
+  public near(p: Vec3): Near {
+    const { torso } = this.figure;
+    const y = Math.min(p[1], this.y(this.cut.top));
+    const ring = this.ring(y, 0);
+    const angle = ringAngle(ring, p[2] - ring.c[2], p[0]);
+    const n = this.outward(y, angle);
+    return { d: dot(sub(p, this.bare(y, angle)), n), n, w: () => torso.yoke(torso.share(y), angle) };
+  }
+
+  private bare(y: number, angle: number, lift = 0): Vec3 {
     const ring = this.ring(y, lift);
     const swell = this.figure.torso.swell(angle, Math.max(0.02, this.figure.torso.share(y)));
     const fold=this.fold(y,angle);
@@ -133,7 +164,10 @@ export class Cover {
   public weights(y: number, angle: number): Weights {
     const { torso } = this.figure;
     const share = torso.share(y);
-    if (share > 0.1) return torso.yoke(share, angle);
+    if (share > 0.1) {
+      const own = torso.yoke(share, angle);
+      return this.sleeve && share >= SEWN ? shareBones(this.figure, own, this.sleeve(this.bare(y, angle))) : own;
+    }
     if (this.figure.dna.body.form) return [['Hips', 1]];
     // A skirt goes with the thigh beside it, and before and behind with bones that follow whichever leg is out farthest.
     const loose = smooth(-0.06, 0.12, this.depth(y));
@@ -147,10 +181,11 @@ export class Cover {
     return torso.shade(torso.share(y), angle) * lerp(1, 0.86, smooth(0, 1, this.depth(y))) + Math.min(0, fold) * 0.4;
   }
 
-  /** Where the collar is at an angle: lower at the throat. */
+  /** Where the collar is at an angle: lower at the throat, and a little where it comes over the shoulders, or its corners stand up there. */
   public collar(angle: number): number {
     const front = Math.max(0, Math.cos(angle)) ** 3;
-    return this.y(this.cut.top - this.cut.drop * front);
+    const corner = this.figure.dna.appearance ? 0.028 * Math.sin(angle) ** 2 : 0;
+    return this.y(this.cut.top - this.cut.drop * front - corner);
   }
 }
 
@@ -173,7 +208,7 @@ export function drawCover(figure: Figure, cover: Cover, from?: number): void {
     const t = 1 - (1 - Math.min(1, Math.max(0, (row - turned) / rows))) ** 1.4;
     const style = figure.dna.appearance;
     const shift = !from && style && cut.hem > 0 ? art.cloth.hemBias * wide *
-      (style.bias*Math.sin(angle) + 0.5*Math.cos(angle) + 1.4*Math.abs(Math.sin(angle))**18) : 0;
+      (style.bias*Math.sin(angle) + 0.5*Math.cos(angle) + 0.7*Math.sin(angle)**4) : 0;
     const y = lerp(bottom + shift, cover.collar(angle), t);
     const rim = Math.min(row - turned, last - turned - row) < (figure.near ? 2 : 1);
     const seam = cut.open === true && Math.abs(Math.sin(angle / 2)) < 0.05;
