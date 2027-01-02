@@ -35,7 +35,7 @@ Traced in the code, and measured on the test people where a number is given.
 4. **Skin without a map.** All detail comes from noise in metres ([`surface.ts`](../src/library/three/surface.ts)). It cannot know where an eyelid or a cheek is, except by a few masks on vertices. Wrinkles are stretched noise, hence the wood grain.
 5. **Clothes follow one ring.** [`Cover`](../src/library/clothes/Cover.ts) is one radius round the body with sine waves for folds. It cannot overlap, hang from a shoulder or bunch at a belt.
 
-Seen but not traced yet: trousers coming through the tunic in the stride and crouch poses; cuffs standing off the wrist like hoops; the nose guard floating before the helmet; torn-looking edges on mantles.
+Seen but not traced yet: trousers coming through the tunic in the stride and crouch poses; cuffs standing off the wrist like hoops; the nose guard floating before the helmet. The torn edges of mantles and cape collars are mended since 2 January 2027: cape, shawl and fur are one cloth laid on trunk and sleeves together (`shoulders` in [`outer.ts`](../src/library/clothes/outer.ts)).
 
 ## The work, in order
 

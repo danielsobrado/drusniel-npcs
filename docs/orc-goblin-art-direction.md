@@ -8,7 +8,7 @@ The [clay preview](npc-skyrim-plan.md#grey-heads) covers six anatomies, variatio
 
 ## Revision 3 review
 
-Select **Person → Who → Anatomical head** in the Lab. This requests revision 3 for the full character. Turn it off for revision 2. Omitted revisions still resolve to 1. The two town projects opt orcs and goblins into the preview. Set `anatomy: []` in the simulator dressing YAML or under World Builder's `libraryPeople` to restore revision 2, then regenerate settings and reload the town.
+Select **Person → Who → Anatomical head** in the Lab. This requests revision 3 for the full character. Turn it off for revision 2. Omitted revisions still resolve to 1. Since 2 January 2027 World Builder asks for it for every race; the simulator's dressing still names orcs and goblins. Set `anatomy: []` in the simulator dressing YAML or under World Builder's `libraryPeople` to restore revision 2, then regenerate settings and reload the town.
 
 The body uses the identity and slider offsets in [identity.ts](../src/library/face/identity.ts). The rig, scalp, headwear, eyelids and mouth use the same head dimensions. [Portrait settings](../config/portrait.yaml) control sampling, tapered hair groups and skin relief. The near worker sends expression buffers with the mesh. The crowd levels keep eye, ear and tusk silhouettes, reduce the mouth lining and omit teeth and facial morphs. They retain the existing crowd skeletons. Neither town currently requests the full close-up face for ordinary crowds.
 

@@ -2,7 +2,8 @@ import { surface } from '../../config/realism.generated.json';
 import { skin } from '../../config/portrait.generated.json';
 import type { BustPart } from '../face/Bust';
 import { portraitOf, thinTusks } from '../face/portrait';
-import { mix3, smooth, type Vec3 } from '../vec';
+import { HAIR_UNDER } from '../clothes/headwear';
+import { lerp, mix3, smooth, type Vec3 } from '../vec';
 import type { Figure } from './Figure';
 import { beardMask } from './hairline';
 import type { Role, Zone, Weights } from './MeshDraft';
@@ -29,6 +30,8 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
     const blind = role === 'eye' && dna.marks.eye.startsWith('blind') && side(dna.marks.eye) === sign;
     if (part === 'tusk' && level !== 'near') net = thinTusks(net,level);
     if (part === 'ear') {
+      // Cloth round the whole head lies over ears, unless they end in a long point.
+      if (HAIR_UNDER[dna.wear.head] === 'covered' && rest.form.anatomy.ear.point < 0.1) return;
       const stride = Math.max(1, Math.floor(net.points.length / 16));
       for (let i = 0; i < net.points.length; i += stride) {
         figure.earBounds.push({ centre: head.world(net.points[i]!), radius: frame.headHeight * 0.045 });
@@ -42,12 +45,16 @@ export function buildPortrait(figure: Figure, scar: (p: Vec3) => number, side: (
       const collar = soft ? smooth(-0.53,-0.86,y) : 0;
       const w: Weights = role === 'eye' ? [[sign > 0 ? 'LeftEye' : 'RightEye',1]] :
         [['Jaw',jawShare*(1-throat)],['Head',(1-jawShare)*(1-throat)],['Neck',throat*(1-collar)],['Spine2',throat*collar]];
-      const p = mix3(head.world(local), [x*radius/neck[0],baseY,base[2]+(z+0.115)*radius/neck[1]], collar);
+      // It spreads sideways into the shoulders, as the muscles there do.
+      const spread = radius*(1+0.35*collar**4);
+      const p = mix3(head.world(local), [x*spread/neck[0],baseY,base[2]+(z+0.115)*radius/neck[1]], collar);
       if (part === 'skin') {
         const lip = smooth(mouth.half*1.1,mouth.half*0.8,Math.abs(x))*smooth(0.044,0.012,Math.abs(y-mouth.at[0]))*smooth(0.16,0.28,z);
         const orbit = realistic ? Math.exp(-(((Math.abs(x)-rest.form.globe[0])/0.105)**2 + ((y-rest.form.globe[1])/0.07)**2))*smooth(0,0.2,z) : 0;
         const warmth = realistic ? surface.warmth*smooth(0.12,0.27,z)*Math.exp(-((y+0.10)**2)/0.035) : 0;
-        return { p,w,shade: head.shade(local)*(1-orbit*surface.shadow)*(1-stubble*beardMask(local)),flush: Math.max(lip,head.flush(local)+warmth+skin.flush*smooth(0.14,0.3,z)*Math.exp(-((y+0.105)**2+(Math.abs(x)-0.165)**2)/0.008)),edge: scar(local) };
+        // Only the chin darkens the throat: further down it is as bright as the chest it runs into.
+        const shade = lerp(head.shade(local),0.95,smooth(-0.48,-0.66,y));
+        return { p,w,shade: shade*(1-orbit*surface.shadow)*(1-stubble*beardMask(local)),flush: Math.max(lip,head.flush(local)+warmth+skin.flush*smooth(0.14,0.3,z)*Math.exp(-((y+0.105)**2+(Math.abs(x)-0.165)**2)/0.008)),edge: scar(local) };
       }
       if (realistic && part === 'iris' && !blind) {
         const centre = rest.form.globe;

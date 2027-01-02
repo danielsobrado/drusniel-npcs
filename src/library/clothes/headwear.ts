@@ -3,11 +3,13 @@ import type { HairRoom } from '../body/hair';
 import type { Figure } from '../body/Figure';
 import type { Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
-import { along, lerp, normalize, profile, smooth, type Vec3 } from '../vec';
+import { along, length, lerp, normalize, profile, scale, smooth, type Vec3 } from '../vec';
 import { lump, rod } from './shapes';
 
 type Hat = NpcWear['head'];
 const HEAD = [['Head', 1]] as const;
+/** Farther than this from the middle of the head, in heads, only the neck goes on. */
+const UNDER_CHIN = 0.57;
 
 export const HAIR_UNDER: Readonly<Record<Hat, HairRoom>> = {
   none: 'free', circlet: 'free', cap: 'brim', strawHat: 'brim', wideHat: 'brim', pointedHat: 'brim', helmet: 'brim', minerHelmet: 'brim', hood: 'covered', coif: 'covered', headscarf: 'covered'
@@ -42,7 +44,9 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
     const tilt = style ? art.construction[style.culture][2]! * Math.sin(round) / head.frame.headHeight : 0;
     const away = lerp(opening(Math.abs(round))[0]!+tilt, Math.PI, t);
     const direction: Vec3 = [Math.sin(round) * Math.sin(away), Math.cos(round) * Math.sin(away), Math.cos(away)];
-    const p = head.cast(direction);
+    const skin = head.cast(direction);
+    // Under the chin it closes across the throat instead of running down the neck.
+    const p = scale(skin, Math.min(1, UNDER_CHIN / length(skin)));
     const fold = figure.far ? 0 : 0.008 * Math.sin(away * 9 + Math.sin(round * 2 + seed) * 1.4) * smooth(0, 0.3, t);
     const crown = peak * Math.exp(-(((away - 2.0) / 0.5) ** 2)) * Math.max(0, Math.cos(round)) ** 2;
     const off = row === 0 ? 0.004 : lift + fold + crown + (row === 1 ? lift * 0.3 : 0);

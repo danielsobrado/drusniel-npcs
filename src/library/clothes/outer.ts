@@ -3,8 +3,9 @@ import { buildHands } from '../body/hands';
 import { armTube } from '../body/limbs';
 import { sheet, type Weights, type Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
-import { SIDES } from '../rig/Frame';
-import { add, along, lerp, mix3, normalize, smooth, type Vec3 } from '../vec';
+import { join } from '../body/fields';
+import { ARM_AXIS, SIDES, jointOf } from '../rig/Frame';
+import { add, along, clamp, length, lerp, mix3, normalize, smooth, sub, type Vec3 } from '../vec';
 import art from '../../config/appearance.generated.json';
 import { mend } from './tailoring';
 import { Cover, band, drawCover } from './Cover';
@@ -42,29 +43,49 @@ function panel(figure: Figure, cover: Cover, zone: Zone, middle: number, half: (
   });
 }
 
-/** Something that lies over the shoulders and hides them: a shawl or a collar of fur. */
-function yoke(figure: Figure, zone: Zone, low: number, thick: number, lumps: number): void {
+interface Shoulders {
+  readonly zone: Zone;
+  /** Share of the trunk it reaches down to before and behind, and share of the arm beside. */
+  readonly low: number;
+  readonly arm: number;
+  /** How thick it is, and how deep its tufts. */
+  readonly thick: number;
+  readonly lumps?: number;
+}
+
+/** What lies over the shoulders, from the neck down: the collar of a cape, a shawl, a fur. It rests on trunk and sleeves as on one body. */
+function shoulders(figure: Figure, cover: Cover, { zone, low, arm: reach, thick, lumps = 0 }: Shoulders): void {
   const { frame, torso, draft } = figure;
-  const seed = figure.dna.seed * 41;
+  const k = frame.wide;
+  const seed = figure.dna.seed * 13;
+  // Plates stand out farther than the cloth and mail the shape of a garment is known by.
+  const plate = figure.dna.wear.top === 'plate' ? 0.022 : 0;
+  const middle: Vec3 = [0, torso.y(0.7), torso.ring(0.8).c[2]];
+  const sleeve = sleeveNear(figure, cover.cut.ease * k);
   const last = figure.count(18, 6);
-  draft.grid({ zone, cols: figure.count(56, 14), rows: last, closed: true }, (u, v) => {
+  const way = (p: Vec3): Vec3 => normalize(sub(p, middle));
+  draft.grid({ zone, cols: figure.count(50, 14), rows: last, closed: true }, (u, v) => {
     const angle = u * Math.PI * 2;
     const row = Math.round(v * last);
     const inner = row === 0 || row === last;
-    const t = Math.min(1, Math.max(0, (last - 1 - row) / (last - 2)));
-    const sag = low - 0.1 * Math.max(0, Math.cos(angle)) ** 2;
-    const share = lerp(1.0, sag, t ** 1.2);
-    const body = torso.ring(Math.min(1, share), 0);
-    const over = smooth(0, 0.5, t);
-    const side = lerp(body.side + 0.012, Math.max(body.side, frame.shoulder[0] + 0.078 * frame.wide) + 0.022 * frame.wide * t, over);
-    const bump = lumps && !figure.far ? lumps * (Math.sin(angle * 17 + row * 1.9 + seed) + Math.sin(angle * 11 - row * 2.7)) : 0.004 * Math.sin(angle * 10 + seed) * t;
-    const swell = torso.swell(angle, share) * 0.8 + (inner ? -0.008 : thick * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.15)) ** 0.5 + bump) * frame.wide;
-    const deep = (Math.cos(angle) >= 0 ? body.front : body.back ?? body.front) + 0.024 * frame.wide + swell;
-    const beside = Math.abs(Math.sin(angle)) ** 2 * smooth(0.15, 0.7, t) * 0.55;
-    const own = torso.weights(Math.min(0.96, share));
-    const arm = Math.sin(angle) > 0 ? 'Left' : 'Right';
-    const w: Weights = [...own.map(([bone, part]) => [bone, part * (1 - beside)] as const), [`${arm}Shoulder`, beside * 0.5], [`${arm}Arm`, beside * 0.5]];
-    return { p: [Math.sin(angle) * (side + swell * 0.7), torso.y(share), body.c[2] + Math.cos(angle) * deep], w, shade: inner ? 0.35 : lerp(0.8, 1, t), edge: row === 1 || row === 2 ? 1 : 0 };
+    // 0 at the neck, 1 at the hem. At the neck it turns in under the skin, so that no slit shows.
+    const t = row === last ? -0.12 : clamp((last - 1 - row) / (last - 2));
+    const side = Math.sin(angle) >= 0 ? 'Left' : 'Right';
+    const arm = along(jointOf(frame, `${side}Arm`), ARM_AXIS[side], reach * frame.armLength);
+    const hem = mix3(cover.at(torso.y(low), angle), arm, Math.sin(angle) ** 2);
+    const neck = cover.at(cover.collar(angle), angle);
+    const toward = normalize(mix3(way(neck), way(hem), t));
+    const fold = figure.far ? 0 : lumps ? lumps * (Math.sin(angle * 17 + row * 1.9 + seed) + Math.sin(angle * 11 - row * 2.7)) : 0.005 * Math.sin(angle * 9 + seed) * t;
+    const off = (row === last ? -0.012 : row === 0 ? 0.002 : plate + thick * (0.65 + 0.35 * Math.sin(Math.PI * t) + 0.3 * t) * smooth(-0.15, 0.3, t) + 0.004 + fold) * k;
+    // Behind a bent neck the way out runs along the cloth and never leaves it, so it has an end.
+    const reached = lerp(length(sub(neck, middle)), length(sub(hem, middle)), t);
+    let r = reached;
+    let p = along(middle, toward, r);
+    for (let i = 0; i < 24; i += 1) {
+      r = clamp(r + 0.7 * (off - join(cover.near(p).d, sleeve(p).d, 0.06 * k)), 0, 1.15 * reached + Math.max(off, 0));
+      p = along(middle, toward, r);
+    }
+    return { p, w: shareBones(figure, torso.yoke(Math.min(0.96, torso.share(p[1])), angle), sleeve(p)), shade: inner ? 0.4 : lerp(0.82, 1, t), edge: row === 1 || row === 2 ? 1 : 0 };
   });
 }
 
@@ -94,9 +115,8 @@ function cape(figure: Figure, cover: Cover): void {
   const hips = cover.below(0.1);
   const wide = Math.max(0.235 * k * figure.dna.body.shoulders, Math.abs(cover.at(hips, Math.PI / 2)[0]) * 0.98);
   const back = Math.min(cover.at(hips, Math.PI)[2], cover.at(from, Math.PI)[2]) - 0.022 * k;
-  // Under fur or a shawl it lies close, and they hide its edge.
-  const covered = figure.dna.wear.over === 'mantle' || figure.dna.wear.over === 'shawl';
-  const off = (covered ? 0.004 : 0.02) * k;
+  // It lies close, and its own collar, fur or a shawl hides its edge.
+  const off = 0.004 * k;
   // `laid` is how far it is drawn down on them, 0 to 1.
   const clear = (p: Vec3, laid: number): Vec3 => {
     for (let i = 0; i < 6; i += 1) {
@@ -134,14 +154,10 @@ function cape(figure: Figure, cover: Cover): void {
     const laid = clear([p[0], p[1] + 0.012 * k * Math.sin(Math.PI * s) * Math.abs(across), p[2]], smooth(0, 0.2, s) * smooth(0.95, 0.5, s));
     return { p: [laid[0], laid[1] + out * 0.004, laid[2]], w: shareBones(figure, capeWeights(figure, laid[1]), sleeve(laid)), shade: lerp(0.8, 0.95, smooth(0, 0.3, s)), edge: 0 };
   });
-  if (figure.far || covered) return;
-  // Its edge is rolled round the neck.
-  const roll = Array.from({ length: 13 }, (_, i) => {
-    const across = (i / 12 - 0.5) * 2;
-    return cover.at(neckline(across), Math.PI - across * 3.05, 0.02 * k);
-  });
-  rod(figure, 'second', roll, 0.017 * k, [['Spine2', 1]], { cols: 8, rows: 24 });
-  const clasp = cover.at(torso.y(0.925), 0, 0.036 * k);
+  if (figure.dna.wear.over === 'mantle' || figure.dna.wear.over === 'shawl') return;
+  shoulders(figure, cover, { zone: 'second', low: 0.77, arm: 0.2, thick: 0.015 });
+  if (figure.far) return;
+  const clasp = cover.at(torso.y(0.925), 0, 0.014 * k);
   lump(figure, { zone: 'metal', c: clasp, up: [0, 0, 1], facing: [0, 1, 0], half: [0.02 * k, 0.009, 0.02 * k], square: 2, w: [['Spine2', 1]], cols: 12, rows: 2 });
 }
 
@@ -203,8 +219,8 @@ const OVERS: Readonly<Record<NpcWear['over'], (figure: Figure, cover: Cover) => 
     drawCover(figure, over, cover.y(0.84));
     for (const middle of [0, Math.PI]) panel(figure, cover, 'second', middle, (t) => lerp(0.78, 1.0, smooth(0.6, 1, t)), cover.below(0.5), cover.y(0.85), 0.014);
   },
-  shawl: (figure) => yoke(figure, 'second', 0.6, 0.012, 0),
-  mantle: (figure) => yoke(figure, 'leather', 0.7, 0.04, 0.006)
+  shawl: (figure, cover) => shoulders(figure, cover, { zone: 'second', low: 0.56, arm: 0.3, thick: 0.018 }),
+  mantle: (figure, cover) => shoulders(figure, cover, { zone: 'leather', low: 0.66, arm: 0.26, thick: 0.045, lumps: 0.006 })
 };
 
 const WAISTS: Readonly<Record<NpcWear['waist'], (figure: Figure, cover: Cover) => void>> = {

@@ -1,4 +1,4 @@
-# The bones and soft parts of a head, by race, for the face with loops (preview; nothing in a town uses it yet).
+# The bones and soft parts of a head, by race, for the face with loops: every head of revision 3.
 # In heads: 0 is half way up, -0.5 the chin, x to the side, z forward. Pairs give the side of positive x.
 #
 #   skull   half width, height and length; `at` its middle [y, z]; `flat` how far a sloping forehead goes back
@@ -21,7 +21,7 @@ human:
   mouth: { at: [-0.302, 0.378], half: 0.108, upper: 0.028, lower: 0.036, bite: 0, muzzle: 0.12 }
   jaw: { corner: [0.183, -0.29, 0.03], thick: 0.052, chin: [0.052, -0.432, 0.312], big: 0.06 }
   neck: [0.205, 0.225, 0.016]
-  ear: { size: [0.25, 0.145], point: 0, lean: 0.25, flare: 0.42 }
+  ear: { size: [0.225, 0.13], point: 0, lean: 0.25, flare: 0.24 }
   tusk: [0, 0]
   teeth: { size: 1, sharp: 0, crooked: 0.15 }
 elf:
@@ -57,7 +57,7 @@ dwarf:
   mouth: { at: [-0.31, 0.382], half: 0.114, upper: 0.022, lower: 0.032, bite: 0, muzzle: 0.132 }
   jaw: { corner: [0.215, -0.3, 0.035], thick: 0.066, chin: [0.072, -0.428, 0.322], big: 0.068 }
   neck: [0.27, 0.265, 0.008]
-  ear: { size: [0.27, 0.165], point: 0, lean: 0.25, flare: 0.5 }
+  ear: { size: [0.27, 0.165], point: 0, lean: 0.25, flare: 0.32 }
   tusk: [0, 0]
   teeth: { size: 1.08, sharp: 0, crooked: 0.35 }
 goblin:

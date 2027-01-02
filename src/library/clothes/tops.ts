@@ -95,7 +95,8 @@ function throat(figure: Figure): void {
   const { torso, draft } = figure;
   draft.grid({ zone: 'skin', cols: figure.count(48, 8), rows: figure.count(16, 3), closed: true }, (u, v) => {
     const [angle, share] = [u * Math.PI * 2, lerp(0.7, 1.04, v)];
-    return { p: torso.at(share, angle, -0.004), w: torso.yoke(share, angle), shade: 0.92 };
+    // Its top goes in under the neck, or it shows there as a patch.
+    return { p: torso.at(share, angle, -0.004 - 0.05 * smooth(0.95, 1.01, share)), w: torso.yoke(share, angle), shade: 0.92 };
   });
 }
 

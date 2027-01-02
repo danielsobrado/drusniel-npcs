@@ -62,7 +62,7 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
   // A hairline that no hat hides needs points to run along.
   const hairline = !figure.near && !figure.far && room === 'free';
   const [start, faces, growth] = [draft.vertices, draft.index.length, [] as number[]];
-  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : hairline ? 56 : 44, 12), rows: figure.count(hairline ? 34 : 28, 6), closed: true }, (u, v) => {
+  draft.grid({ zone: 'hair', cols: figure.count(waves > 0 && figure.near ? dna.appearance ? 64 : 84 : hairline ? 68 : 44, 12), rows: figure.count(hairline ? 38 : 28, 6), closed: true }, (u, v) => {
     const direction = headDirection(u, lerp(from, 1, v));
     const p = head.cast(direction);
     const turn = Math.atan2(p[0], p[2]);
@@ -160,7 +160,7 @@ function tied(figure: Figure, style: HairStyle, room: HairRoom): void {
 }
 
 /** A beard that lies on the jaw as hair does on the scalp. */
-function jawBeard(figure: Figure, thick: number, goatee = false): void {
+function jawBeard(figure: Figure, thick: number, goatee = false, covered = false): void {
   const { draft, head } = figure;
   const seed = figure.dna.seed * 11;
   const [start, faces, growth] = [draft.vertices, draft.index.length, [] as number[]];
@@ -169,7 +169,9 @@ function jawBeard(figure: Figure, thick: number, goatee = false): void {
     const p = head.cast(direction);
     // Above the mouth the moustache is all there is.
     const lip = p[1] > head.marks.mouthY ? smooth(0.09, 0.13, Math.abs(p[0])) : 1;
-    const grown = beardMask(p) * lip * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
+    // Under a coif it ends where the cloth begins, or it grows through.
+    const hem = covered ? smooth(0.05, 0.12, p[2]) : 1;
+    const grown = beardMask(p) * lip * hem * (goatee ? smooth(0.15, 0.09, Math.abs(p[0])) * smooth(-0.2, -0.27, p[1]) : 1);
     growth.push(grown);
     const low = smooth(-0.2, -0.44, p[1]);
     const ridge = figure.far ? 0 : thick * 0.16 * Math.sin(Math.atan2(p[0], p[2]) * 26 + Math.sin(p[1] * 16 + seed));
@@ -228,7 +230,7 @@ export function buildHair(figure: Figure, room: HairRoom): void {
   }
   figure.draft.role = 'beard';
   if (beard === 'none' || beard === 'stubble') return;
-  if (beard !== 'moustache') jawBeard(figure, { short: 0.032, goatee: 0.05, full: 0.075, long: 0.06, braided: 0.06 }[beard], beard === 'goatee');
+  if (beard !== 'moustache') jawBeard(figure, { short: 0.032, goatee: 0.05, full: 0.075, long: 0.06, braided: 0.06 }[beard], beard === 'goatee', room === 'covered');
   if (beard !== 'goatee' || figure.near) moustache(figure, beard === 'short' ? 0.022 : 0.032);
   if (beard === 'long' || beard === 'braided') hangingBeard(figure, beard === 'braided');
 }
