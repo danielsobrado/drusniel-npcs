@@ -56,3 +56,13 @@ it('restores palette capacity when a crowd reservation fails', async () => {
   expect(new Set(table.takeMany(Array(size).fill(dna))).size).toBe(size);
   table.texture.dispose();
 });
+
+it('attaches sheen, clearcoat, and hair anisotropy in procedural mode too', async () => {
+  const { npcMaterial } = await import('../src/library/three/material');
+  const material = npcMaterial();
+  expect(material.anisotropyNode).not.toBeNull();
+  expect(material.sheenNode).not.toBeNull();
+  expect(material.sheenRoughnessNode).not.toBeNull();
+  expect(material.clearcoatNode).not.toBeNull();
+  expect(material.clearcoatRoughnessNode).not.toBeNull();
+});

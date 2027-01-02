@@ -8,6 +8,7 @@ import { SURFACE } from '../body/detail';
 import { ZONE, type Zone } from '../body/MeshDraft';
 import { LOOK_AGE, LOOK_MARKS } from '../look';
 import { hideSurface } from './hideSurface';
+import { applyClothInside } from './clothInside';
 import { npcNoise } from './noise';
 
 // The node types of Three.js do not follow a value through mixed scalar and vector sums.
@@ -22,8 +23,18 @@ export interface Surface {
   readonly emissive: Any;
   /** Metres the surface stands out, for bumps. */
   readonly height: Any;
+  /** Optional tangent-space pore normal map (RGB in [0,1]) when tiled maps are active. */
+  readonly poreNormal?: Any;
+  /** Mask [0,1] for blending tiled pore normals onto flesh. */
+  readonly poreMask: Any;
   /** How much a cloth scatters light. */
   readonly nap: Any;
+  /** Charlie microfiber sheen color (cloth, fur, subtle skin peach-fuzz). */
+  readonly sheen: Any;
+  readonly sheenRoughness: Any;
+  /** Secondary tight specular lobe for skin oil, wet tear-line, and cornea. */
+  readonly clearcoat: Any;
+  readonly clearcoatRoughness: Any;
 }
 
 /** How everything somebody is made of looks, from the traits of the geometry and one row of the look table. */
@@ -138,7 +149,14 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const polished = max(kindOf(SURFACE.wood), kindOf(SURFACE.metal)).mul(detail.y);
   const portrait = kindOf(SURFACE.portrait);
   const fleshMask = kindOf(SURFACE.skin).add(portrait);
-  const folds = portrait.mul(detail.w).mul(activity ? activity.mul(tile.expressionGain).add(1) : 1).mul(seen(0.008)).mul(middle.g.mul(0.45).add(0.75));
+  // Partition portrait wrinkles into brow/forehead (x), crow's-feet/eye (y), and nasolabial/cheek (z) without extra vertex buffers.
+  const eyeRegion = smoothstep(0.12, 0.35, detail.z);
+  const cheekRegion = float(1).sub(eyeRegion).mul(smoothstep(0.08, 0.25, flush));
+  const browRegion = float(1).sub(eyeRegion).mul(float(1).sub(cheekRegion));
+  const tension = activity
+    ? browRegion.mul(activity.x).add(eyeRegion.mul(activity.y)).add(cheekRegion.mul(activity.z))
+    : float(0);
+  const folds = portrait.mul(detail.w).mul(tension.mul(tile.expressionGain).add(1)).mul(seen(0.008)).mul(middle.g.mul(0.45).add(0.75));
   const skinOil = fleshMask.mul(detail.y);
   const lidShade = fleshMask.mul(detail.z);
   const grey = kindOf(SURFACE.hair).mul(detail.y).mul(detail.w.add(0.5));
@@ -188,12 +206,16 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const roughness = clamp(own.a.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
   let dye:Any=maps ? color.mul(fine.r.sub(0.5).mul(fleshMask).mul(0.18).add(1)) : color;
   let finish:Any=maps ? clamp((roughness as Any).add(pores.b.sub(0.54).mul(fleshMask)).sub(fine.g.mul(skinOil).mul(0.08)),0.06,1) : roughness;
+  let wetness: Any = float(0);
+  let tearWet: Any = float(0);
   if (live) {
     const mask=varying(attribute('npcTissue','vec4')) as Any;
     const tint=mix(vec3(1.065,.968,.945),vec3(.945,.968,1.065),step(dye.r.mul(1.4),dye.b));
     const flush=mask.g.mul(live.effort.mul(.55).add(.45));
     dye=dye.mul(mix(vec3(1),tint,flush)).mul(float(1).sub(mask.b.mul(live.exposure).mul(.065)));
     const wet=skinOil.mul(live.effort).mul(.65).add(live.rain.mul(.85)).clamp(0,1).mul(fleshMask);
+    wetness = wet;
+    tearWet = mask.a;
     const damp=cloth.mul(live.rain).mul(.8);
     dye=mix(dye,dye.clamp(.005,.92),fleshMask).mul(float(1).sub(wet.mul(.025)).sub(damp.mul(.12)));
     finish=mix(finish,finish.sub(wet.mul(.16)).clamp(.22,.88),fleshMask).sub(damp.mul(.12)).max(.06);
@@ -201,15 +223,39 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
     finish=mix(finish,.33,is('eye'));
     finish=mix(finish,.12,kindOf(SURFACE.iris));
   }
+  const poreNormal = pores
+    ? (() => {
+        const xy = pores.rg.mul(2).sub(1).mul(fleshMask);
+        return vec3(xy.mul(0.5).add(0.5), float(1).sub(dot(xy, xy)).max(0).sqrt().mul(0.5).add(0.5));
+      })()
+    : undefined;
+  // Charlie microfiber sheen on cloth, fur, and subtle peach-fuzz on dry skin.
+  const clothSheen = mix(dye, vec3(1), 0.35).mul(cloth.mul(0.28).add(fur.mul(0.32)));
+  const skinSheen = vec3(0.96, 0.88, 0.84).mul(skin.mul(0.08).mul(float(1).sub(wetness.mul(0.75))));
+  const sheen = clothSheen.add(skinSheen);
+  const sheenRoughness = clamp(mix(0.75, 0.56, max(cloth, fur)), 0.35, 0.9);
+  const inside = applyClothInside(cloth, dye, sheen, finish);
+  dye = inside.color;
+  finish = inside.roughness;
+  // Dual-lobe specular: oil/sebum & tear-line clearcoat on skin, glossy cornea on eyes.
+  const skinCoat = skin.mul(skinOil.mul(0.18).add(0.05).add(wetness.mul(0.25))).add(tearWet.mul(0.35));
+  const clearcoat = clamp(max(skinCoat, eye.mul(0.65)), 0, 1);
+  const clearcoatRoughness = clamp(mix(mix(0.28, 0.12, max(wetness, tearWet)), 0.06, eye), 0.04, 0.5);
   return {
     flow: vec2(0,hair.mul(tile.hairAnisotropy)),
     color: dye,
     roughness: finish,
     height: maps ? relief.add(pores.a.sub(1).mul(tile.relief/tile.cavity).mul(fleshMask)) : relief,
+    poreNormal,
+    poreMask: fleshMask,
     occlusion: (maps ? mix(1,pores.a,fleshMask) as Any : float(1)).sub(portrait.mul(detail.z).mul(0.12)).sub(folds.mul(0.08)),
     metalness: metal.mul(0.86).mul(float(1).sub(splash)).mul(float(1).sub(tarnish)),
     emissive: own.rgb.mul(is('glow')).mul(2.6),
-    nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25)).add(fur.mul(0.9))
+    nap: cloth.mul(0.85).add(leather.mul(0.35)).add(skin.mul(0.25)).add(fur.mul(0.9)),
+    sheen: inside.sheen,
+    sheenRoughness,
+    clearcoat,
+    clearcoatRoughness
   };
 }
 

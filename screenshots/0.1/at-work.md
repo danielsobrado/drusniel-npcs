@@ -4,7 +4,7 @@
 
 People at their work.
 
-Version 0.1, commit e23e6333e, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 4d3b02cfc with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 

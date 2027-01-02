@@ -10,6 +10,7 @@ import type { NpcMesh } from '../NpcMesh';
 import type { NpcLevel } from '../rig/bones';
 import { createNpcClips } from './animation';
 import { bakeTextures, type BakeOptions } from './bakeTextures';
+import { acquireTiles } from './materialTiles';
 import { stage } from './createNpc';
 
 export interface ExportNpcOptions {
@@ -35,7 +36,15 @@ export async function exportNpcGlb(renderer: THREE.WebGPURenderer, recipe: Being
   if (built && built.level !== level) throw new Error(`The body given is ${built.level}, not ${level}.`);
   const mesh = built ?? buildMesh(dna, level);
   progress('Baking');
-  const baked = await bakeTextures(renderer, dna, mesh, textureSize, { finish, signal });
+  const tileLease = acquireTiles(renderer);
+  let baked: Awaited<ReturnType<typeof bakeTextures>>;
+  try {
+    const tiles = await tileLease.ready;
+    signal?.throwIfAborted();
+    baked = await bakeTextures(renderer, dna, mesh, textureSize, { finish, signal, tiles });
+  } finally {
+    tileLease.release();
+  }
   signal?.throwIfAborted();
   progress('Writing');
   const picture = (canvas: HTMLCanvasElement, colorSpace: string): THREE.CanvasTexture => {

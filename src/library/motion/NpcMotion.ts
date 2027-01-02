@@ -14,6 +14,8 @@ import type { NpcDna } from '../NpcDna';
 import { fitGrip } from '../rig/grip';
 import { holdOf } from '../rig/hold';
 import { buildFrame, type Side } from '../rig/Frame';
+import { armClearance } from '../rig/armClearance';
+import type { NpcMesh } from '../NpcMesh';
 import { clamp, lerp, scale, smooth, sub, type Vec3 } from '../vec';
 import type { BodyForm } from '../forms';
 import { MOOD_BONES, type NpcMood } from '../body/faceField';
@@ -64,7 +66,7 @@ export class NpcMotion implements Mover<NpcClip> {
   private readonly holds;
   private readonly held: Readonly<Record<Side, boolean>>;
 
-  public constructor(private readonly dna: NpcDna) {
+  public constructor(private readonly dna: NpcDna, mesh?: NpcMesh) {
     const frame = this.frame = buildFrame(dna.body);
     const { energy, crouch } = dna.manner;
     this.legLength = frame.legLength;
@@ -84,7 +86,8 @@ export class NpcMotion implements Mover<NpcClip> {
     }
     const { build, belly, muscle } = dna.body;
     const skirted = dna.wear.top === 'robe' || dna.wear.top === 'dress' ? 0.07 : dna.wear.top === 'tunic' || dna.wear.top === 'mail' ? 0.035 : 0;
-    this.berth = clamp(0.045 + Math.max(0, build) * 0.12 + belly * 0.05 + muscle * 0.05 + (dna.body.width - 1) * 0.14 + skirted + (dna.wear.top === 'plate' ? 0.06 : 0), 0, 0.4);
+    const heuristicBerth = clamp(0.045 + Math.max(0, build) * 0.12 + belly * 0.05 + muscle * 0.05 + (dna.body.width - 1) * 0.14 + skirted + (dna.wear.top === 'plate' ? 0.06 : 0), 0, 0.4);
+    this.berth = mesh && !dna.body.form ? Math.max(heuristicBerth, armClearance(mesh, frame)) : heuristicBerth;
     this.grips = { Left: fitGrip(frame,dna,'Left'), Right: fitGrip(frame,dna,'Right') };
     this.holds = { Left: holdOf(dna.wear.left), Right: holdOf(dna.wear.right) };
     this.held = { Left: dna.wear.left !== 'none', Right: dna.wear.right !== 'none' };

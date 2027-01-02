@@ -8,6 +8,7 @@ import { padded, packAtlas } from './atlas';
 import { missingSamples, recoverSamples } from './coverage';
 import { createNpcGeometry } from './geometry';
 import { npcLooks } from './material';
+import type { Tiles } from './materialTiles';
 import { finishPicture, type RawPicture } from './finishPicture';
 import { compileFor, onTarget } from './renderState';
 import { npcSurface } from './surface';
@@ -28,6 +29,8 @@ export interface BakeOptions {
   /** Finishes a picture some other way than on this thread, which takes a while with big ones. */
   readonly finish?: ((picture: RawPicture, signal?: AbortSignal) => Promise<Uint8ClampedArray<ArrayBuffer>>) | undefined;
   readonly signal?: AbortSignal | undefined;
+  /** Optional tiled pore/weave maps so baked exports match hybrid close-up materials. */
+  readonly tiles?: Tiles | undefined;
 }
 
 function canvasOf(pixels: Uint8ClampedArray<ArrayBuffer>, size: number): HTMLCanvasElement {
@@ -38,7 +41,7 @@ function canvasOf(pixels: Uint8ClampedArray<ArrayBuffer>, size: number): HTMLCan
 }
 
 /** Paints what the material would show onto pictures: the same nodes, drawn flat instead of on the body. */
-export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna, mesh: NpcMesh, size: number, { finish = (picture) => Promise.resolve(finishPicture(picture)), signal }: BakeOptions = {}): Promise<BakedLook> {
+export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna, mesh: NpcMesh, size: number, { finish = (picture) => Promise.resolve(finishPicture(picture)), signal, tiles }: BakeOptions = {}): Promise<BakedLook> {
   const { scales, corners, gutter } = packAtlas(mesh.charts, size, !!mesh.detail);
   if (gutter < 2 ** protectedMip) console.warn(`NPC atlas protects only ${Math.log2(gutter)} mip levels at ${size}px`);
   const regions = mesh.charts.map(({width,height}, i) => {
@@ -66,7 +69,8 @@ export async function bakeTextures(renderer: THREE.WebGPURenderer, dna: BeingDna
   geometry.computeTangents();
   geometry.setAttribute('uv',metric);
   const row = npcLooks().take(dna);
-  const surface = npcSurface(npcLooks().texture, uniform(row));
+  const live = mesh.tissue ? { rain: float(0), effort: float(0), exposure: float(0.5) } : undefined;
+  const surface = npcSurface(npcLooks().texture, uniform(row), tiles, undefined, live);
   const encode = (value: Any): Any => {
     const linear = value.max(0);
     return linear.mul(12.92).min(linear.max(0.0031308).pow(1 / 2.4).mul(1.055).sub(0.055));

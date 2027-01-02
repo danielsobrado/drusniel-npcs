@@ -1,10 +1,11 @@
 import { TissueMaterial } from './TissueMaterial';
 import * as THREE from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { mix, normalMap, normalize, uniform } from 'three/tsl';
 import { acquireTiles, type MaterialMode, type Tiles } from './materialTiles';
 import { simpleSurface } from './tileSurface';
 import type { NpcLevel } from '../rig/bones';
 import { LookTable } from './LookTable';
+import { applySkirtDrape } from './skirtDrape';
 import { bumped, npcSurface } from './surface';
 
 let table: LookTable | null = null;
@@ -18,7 +19,13 @@ export function npcLooks(): LookTable {
 
 /** Puts the surface of a person on a material. `row` is the person's row in the look table. */
 export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unknown, tiles?: Tiles, tissue=false): THREE.MeshPhysicalNodeMaterial {
-  const activity = tiles ? uniform(0).onObjectUpdate(({object}: {object: THREE.Object3D | null}) => (object?.userData.npcTension as number | undefined) ?? 0) : undefined;
+  const tension = new THREE.Vector3();
+  const activity = uniform(tension).onObjectUpdate(({ object }: { object: THREE.Object3D | null }) => {
+    const raw = object?.userData.npcTension as number | readonly [number, number, number] | undefined;
+    if (Array.isArray(raw)) return tension.set(raw[0] ?? 0, raw[1] ?? 0, raw[2] ?? 0);
+    const scalar = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+    return tension.set(scalar, scalar, scalar);
+  });
   const input=(key:string,fallback:number)=>uniform(fallback).onObjectUpdate(({object}:{object:THREE.Object3D|null})=>{
     const n=object?.userData[key];
     return Number.isFinite(n)?Math.max(0,Math.min(1,n)):fallback;
@@ -26,14 +33,22 @@ export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unk
   const surface = npcSurface(npcLooks().texture,row,tiles,activity,tissue ? {
     rain:input('rain',0), effort:input('effort',0), exposure:input('exposure',.5)
   }:undefined);
-  if (tiles) material.anisotropyNode = surface.flow;
+  material.anisotropyNode = surface.flow;
   material.colorNode = surface.color;
   material.aoNode = surface.occlusion;
   material.roughnessNode = surface.roughness;
   material.metalnessNode = surface.metalness;
   material.emissiveNode = surface.emissive;
-  material.normalNode = bumped(surface.height);
+  const heightNormal = bumped(surface.height);
+  material.normalNode = surface.poreNormal
+    ? normalize(mix(heightNormal, normalMap(surface.poreNormal), surface.poreMask.mul(0.55)))
+    : heightNormal;
   material.diffuseRoughnessNode = surface.nap;
+  material.sheenNode = surface.sheen;
+  material.sheenRoughnessNode = surface.sheenRoughness;
+  material.clearcoatNode = surface.clearcoat;
+  material.clearcoatRoughnessNode = surface.clearcoatRoughness;
+  applySkirtDrape(material);
   return material;
 }
 

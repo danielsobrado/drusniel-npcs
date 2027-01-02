@@ -39,6 +39,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "generate:config": "node scripts/generate-config.mjs",
     "check:config": "node scripts/generate-config.mjs --check",
+    "check:layers": "node scripts/check-layers.mjs",
     "check:uv": "npm run build:lib --silent && node scripts/check-uv.mjs",
     "check:locomotion": "node scripts/check-locomotion.mjs",
     "dev": "npm run generate:config && vite",
@@ -53,7 +54,7 @@
     "clay": "node scripts/clay.mjs",
     "lab:check": "node scripts/check-lab.mjs",
     "test": "npm run generate:config && vitest run",
-    "verify": "npm run check:config && npm run test && npm run build:app && npm run build:lib",
+    "verify": "npm run check:config && npm run check:layers && npm run test && npm run build:app && npm run build:lib",
     "pack:check": "npm run build:lib && node scripts/verify-packed-package.mjs",
     "predeploy": "npm run build:app",
     "deploy": "gh-pages --nojekyll -d dist -b gh-pages"

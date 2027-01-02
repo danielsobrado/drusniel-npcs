@@ -3,6 +3,7 @@ import { abs, attribute, clamp, float, floor, int, ivec2, max, mix, normalMap, s
 import { tile } from '../../config/materials.generated.json';
 import { ZONE, type Zone } from '../body/MeshDraft';
 import { LOOK_AGE, LOOK_MARKS } from '../look';
+import { applyClothInside } from './clothInside';
 import type { Tiles } from './materialTiles';
 
 type Any = any;
@@ -31,6 +32,14 @@ export function simpleSurface(material:THREE.MeshPhysicalNodeMaterial, look:THRE
   material.metalnessNode=is('metal').mul(0.86);
   material.emissiveNode=own.rgb.mul(is('glow')).mul(2.6);
   material.diffuseRoughnessNode=cloth.mul(0.8).add(skin.mul(0.25));
+  material.anisotropyNode=vec2(0,hair.mul(tile.hairAnisotropy));
+  let sheen = mix(color,vec3(1),0.35).mul(cloth.mul(0.24)).add(vec3(0.96,0.88,0.84).mul(skin.mul(0.06)));
+  material.sheenRoughnessNode=mix(0.75,0.58,cloth);
+  const inside = applyClothInside(cloth, color, sheen, rough);
+  color = inside.color;
+  sheen = inside.sheen;
+  rough = inside.roughness;
+  material.sheenNode=sheen;
   if(maps){
     const at=(uv() as Any).div(tile.cells*tile.spacing).add(vec2(age.w.mul(7.3),age.w.mul(3.1)));
     const a=texture(maps.surface,at) as Any, b=texture(maps.detail,at) as Any;

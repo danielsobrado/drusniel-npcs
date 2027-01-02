@@ -42,6 +42,13 @@ describe('towns', () => {
       expect(people).toHaveLength(12);
       expect(people).toEqual(townsfolk('Test', culture, 12));
       expect(new Set(people.map(({ npcId }) => npcId)).size).toBe(12);
+      // Stratified cohort: avoid trade clumping, balance sex, and span adult ages.
+      const trades = people.map((p) => p.context!.profession!);
+      expect(new Set(trades).size).toBeGreaterThanOrEqual(8);
+      for (let i = 1; i < trades.length; i += 1) expect(trades[i]).not.toBe(trades[i - 1]);
+      const sexes = people.filter((p) => p.sexPresentation === 1).length;
+      expect(sexes).toBeGreaterThanOrEqual(4);
+      expect(sexes).toBeLessThanOrEqual(8);
     }
   });
 

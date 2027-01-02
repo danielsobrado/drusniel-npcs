@@ -98,7 +98,17 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
       this.mesh.userData.effort=this.act.effort??(this.act.clip==='run'?1:this.act.clip==='walk'?.35:0);
       this.mesh.userData.rain=this.act.rain??0;
       this.mesh.userData.exposure=this.act.exposure??.5;
-      this.mesh.userData.npcTension = Math.max(weights.get('angry') ?? 0, weights.get('pained') ?? 0, weights.get('smile') ?? 0);
+      const angry = weights.get('angry') ?? 0;
+      const pained = weights.get('pained') ?? 0;
+      const smile = weights.get('smile') ?? 0;
+      const surprised = weights.get('surprised') ?? 0;
+      const sad = weights.get('sad') ?? 0;
+      // Regional tension: [brow/forehead, eye/crow's-feet, cheek/nasolabial].
+      this.mesh.userData.npcTension = [
+        Math.max(angry, pained, surprised * 0.7),
+        Math.max(smile * 0.85, pained, angry * 0.4),
+        Math.max(smile, pained * 0.6, sad * 0.4)
+      ] as const;
     }
     if (!this.motion.locomotion) this.face.apply(changed,this.motion.closure(time,portrait ? undefined : this.face.weights),this.act.clip,phase);
     return cue ? OPENING[cue.shape] : voice?.open;

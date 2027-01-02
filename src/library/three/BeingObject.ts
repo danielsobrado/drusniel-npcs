@@ -14,6 +14,7 @@ import type { Quat, Vec3 } from '../vec';
 import { createNpcGeometry } from './geometry';
 import { acquirePortrait } from './portraitMaterials';
 import { npcLooks, npcMaterial, type MaterialOptions } from './material';
+import { createSkirtBinding, updateSkirtCapsules, type SkirtRigBinding } from './skirtDrape';
 
 /** How somebody goes on from one frame to the next. */
 export interface Act<Clip extends string = string> {
@@ -42,6 +43,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   private readonly rig: Rig;
   private readonly joints: readonly Vec3[];
   private readonly springs: readonly SpringChain[];
+  private readonly skirt: SkirtRigBinding | null;
   private readonly hipRest: THREE.Vector3;
   private phase: number;
   private get phaseDriven(): boolean {
@@ -81,8 +83,21 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     this.mesh.updateMatrixWorld(true);
     // A coarser mesh is moved by fewer bones of the same skeleton.
     this.mesh.bind(new THREE.Skeleton(rig.levels[mesh.level].map((bone) => this.bones[bone]!)));
-    this.motion = moverOf(being) as unknown as Mover<Clip>;
+    this.motion = moverOf(being, mesh) as unknown as Mover<Clip>;
     this.springs = springs ? springsOf(being) : [];
+    const biped = !('kind' in being) && !being.body.form;
+    const wide = 'body' in being ? (being.body.height / 1.75) ** 0.9 * being.body.width : 1;
+    let hasSkirt = false;
+    if (biped) {
+      const fIdx = rig.maps[mesh.level][rig.index('SkirtFront')] ?? -1;
+      const bIdx = rig.maps[mesh.level][rig.index('SkirtBack')] ?? -1;
+      for (let i = 0; i < mesh.skinIndex.length; i++) {
+        const b = mesh.skinIndex[i]!;
+        if ((b === fIdx || b === bIdx) && mesh.skinWeight[i]! > 0.01) { hasSkirt = true; break; }
+      }
+    }
+    this.skirt = biped ? createSkirtBinding(rig, mesh.level, wide, hasSkirt) : null;
+    if (this.skirt) this.mesh.userData.npcLegCapsules = this.skirt.state;
     this.act = { clip: 'idle' } as Doing;
     this.phase = being.manner.phase;
     this.show(0);
@@ -174,6 +189,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
       this.bones[jaw]!.position.z = this.joints[jaw]![2] - this.joints[this.rig.parents[jaw]!]![2] + pose.jawSlide;
     }
     this.bones[this.rig.hips]!.position.set(this.hipRest.x + pose.hip[0]!, this.hipRest.y + pose.hip[1]!, this.hipRest.z + pose.hip[2]!);
+    if (this.skirt) updateSkirtCapsules(this.skirt, this.mesh, this.bones);
   }
 
   public dispose(): void {

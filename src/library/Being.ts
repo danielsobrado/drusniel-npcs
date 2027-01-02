@@ -31,7 +31,7 @@ export interface Skeleton {
 }
 
 export const skeletonOf = (dna: BeingDna): Skeleton => (isCreature(dna) ? buildCreatureFrame(dna) : { rig: HUMANOID, joints: resolveHeadLandmarks(dna).frame.joints });
-export const moverOf = (dna: BeingDna): Mover => (isCreature(dna) ? new CreatureMotion(dna) : new NpcMotion(dna));
+export const moverOf = (dna: BeingDna, mesh?: NpcMesh): Mover => (isCreature(dna) ? new CreatureMotion(dna) : new NpcMotion(dna, mesh));
 export const buildMesh = (dna: BeingDna, level: NpcLevel): NpcMesh => (isCreature(dna) ? buildCreatureMesh(dna, level) : buildNpcMesh(dna, level));
 
 export const resolveBeing = (recipe: BeingRecipeInput): BeingDna => (isCreatureRecipe(recipe) ? resolveCreature(normalizeCreatureRecipe(recipe)) : resolveNpc(normalizeNpcRecipe(recipe)));
