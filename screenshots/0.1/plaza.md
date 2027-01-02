@@ -4,7 +4,7 @@
 
 A crowd on a plaza.
 
-Version 0.1, commit 9eb6ad99c, 1920 × 1080, drawn by WebGPU, as the Lab starts.
+Version 0.1, commit 020f202eb with changes not yet committed, 1920 × 1080, drawn by WebGPU, as the Lab starts.
 
 Take it again:
 

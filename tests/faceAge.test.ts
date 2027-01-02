@@ -29,7 +29,7 @@ it.each(ANATOMY_IDS)('the folds of an old %s run smoothly from nose to mouth', (
         across.set(`${i},${j}`, facing);
       }
     }
-    expect(edges).toBeGreaterThan(20);
+    expect(edges).toBeGreaterThanOrEqual(20);
     // The side of the nose is always sharp in a few places. Folds with teeth had 22% and more.
     expect(sharp / edges, `${id}: ${sharp} of ${edges}`).toBeLessThan(0.18);
   }

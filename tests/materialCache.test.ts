@@ -59,7 +59,13 @@ it('restores palette capacity when a crowd reservation fails', async () => {
 
 it('attaches sheen, clearcoat, and hair anisotropy in procedural mode too', async () => {
   const { npcMaterial } = await import('../src/library/three/material');
+  const before = materialStats().active;
   const material = npcMaterial();
+  // Detail tiles are for those who ask for `hybrid`: on everybody they draw stripes across hair and skin.
+  expect(materialStats().active).toBe(before);
+  // An alpha test makes three.js reckon the whole colour again for every shadow.
+  expect(material.alphaTest).toBe(0);
+  expect(material.maskNode).not.toBeNull();
   expect(material.anisotropyNode).not.toBeNull();
   expect(material.sheenNode).not.toBeNull();
   expect(material.sheenRoughnessNode).not.toBeNull();

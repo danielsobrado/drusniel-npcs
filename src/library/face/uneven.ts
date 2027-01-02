@@ -16,7 +16,7 @@ export function unevenness({ uneven, mouth, nose, brow, eye }: Anatomy): ((p: Ve
     const side = Math.tanh(x / 0.045);
     const eyes = Math.hypot(Math.abs(x) - eye.at[0], (y - eye.at[1]) * 1.3);
     const free = Math.min(1, Math.max(0, (eyes - eye.radius) / 0.03));
-    const across = uneven.nose * bump(y, nose.tip[0], 0.06) * bump(x, 0, 0.075) + uneven.jaw * bump(y, -0.27, 0.14) * Math.min(1, Math.abs(x) / 0.15);
+    const across = uneven.nose * bump(y, nose.tip[0], 0.06) * bump(x, 0, 0.075) + uneven.jaw * bump(y, -0.27, 0.14);
     const up = uneven.mouth * side * bump(y, mouth.at[0], 0.06) * bump(Math.abs(x), mouth.half * 0.9, 0.09) + uneven.brow * side * bump(y, brow.y + 0.02, 0.035);
     return [x + across * front * free, y + up * front * free, z];
   };

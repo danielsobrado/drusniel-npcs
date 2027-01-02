@@ -11,10 +11,10 @@ morphology:
   rakhnid: [0.97, 0.97, 1.02, 1.06, 0.97, 0.98, 0.006, 0.0, 0.98]
   serpent: [1.0, 1.0, 1.03, 1.02, 0.96, 1.0, 0.0, 0.004, 1.02]
 uneven:
-  nose: 0.006
-  mouth: 0.0025
-  brow: 0.007
-  jaw: 0.005
+  nose: 0.003
+  mouth: 0.0015
+  brow: 0.003
+  jaw: 0.002
 muscle:
   upper: 0.055
   thigh: 0.045

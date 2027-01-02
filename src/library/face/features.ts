@@ -40,7 +40,7 @@ export function nose(anatomy: Anatomy): Layer[] {
 
 /** The slit from the middle (0) to the corner (1). */
 export function slitAt({ mouth: { at: [y, z], half } }: Anatomy, s: number): Vec3 {
-  return [half * s, y - 0.0045 * Math.exp(-((s / 0.24) ** 2)) + 0.003 * Math.exp(-(((s - 0.45) / 0.2) ** 2)) + 0.001 * s ** 3, z - 0.004 - half * half * 3.1 * s * s];
+  return [half * s, y - 0.0045 * Math.exp(-((s / 0.24) ** 2)) + 0.003 * Math.exp(-(((s - 0.45) / 0.2) ** 2)) + 0.004 * s ** 3, z - 0.004 - half * half * 3.1 * s * s];
 }
 
 export function mouth(anatomy: Anatomy): Layer[] {

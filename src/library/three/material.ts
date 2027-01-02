@@ -38,8 +38,8 @@ export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unk
   }:undefined);
   material.anisotropyNode = surface.flow;
   material.colorNode = surface.color;
-  material.opacityNode = surface.opacity;
-  material.alphaTest = 0.45;
+  // A mask, not an alpha test: with that, every shadow would reckon the whole colour again.
+  material.maskNode = surface.opacity.greaterThan(0.45);
   material.aoNode = surface.occlusion;
   material.roughnessNode = surface.roughness;
   material.metalnessNode = surface.metalness;
@@ -66,13 +66,6 @@ export function npcMaterial(): THREE.MeshPhysicalNodeMaterial {
   const row = uniform(0).onObjectUpdate(({ object }: { object: THREE.Object3D | null }) => (object?.userData.npcRow as number | undefined) ?? 0);
   shared = dressMaterial(new SkinMaterial(), row);
   shared.name = 'npc';
-  const lease = acquireTiles(shared);
-  shared.addEventListener('dispose', () => lease.release());
-  void lease.ready.then((tiles) => {
-    if (!shared || !tiles) return;
-    dressMaterial(shared, row, tiles);
-    shared.needsUpdate = true;
-  });
   return shared;
 }
 

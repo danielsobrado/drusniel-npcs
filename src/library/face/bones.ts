@@ -42,14 +42,20 @@ export function masses({ skull: { size: [wide] }, cheek, brow, mouth, jaw, soft:
 /** The neck, its two cords, the voice box and what hangs under a chin. */
 export function throat({ skull: { size: [wide] }, jaw: { chin: [chinX, chinY, chinZ] }, neck: [broad, deep, voice], soft: { fat, sag } }: Anatomy): Layer[] {
   const loose = Math.max(0, fat) + sag * 0.35;
+  // Round the neck: how far from the front, and how high.
+  const around = (turn: number, y: number): Vec3 => [Math.sin(turn) * broad * 0.93, y, Math.cos(turn) * broad * 0.93 - 0.075 - (-0.24 - y) * 0.072];
+  const cords: readonly Vec3[] = [[wide * 0.76, -0.13, -0.08], around(0.8, -0.47), around(0.38, -0.67), around(0.12, -0.84)];
+  const cord = broad * 0.15 * (1 - Math.max(0, fat) * 0.35);
   return [
     on(bone([0, -0.24, -0.075], [0, -1, -0.13], broad * 0.9, broad * 1.02), 0.12),
     // The muscle from the back of the head widens it toward the shoulders.
-    on(bone([wide * 0.3, -0.34, -0.17], [broad * 1.12, -1.02, -0.13], 0.05, 0.075), 0.13),
+    on(bone([wide * 0.3, -0.34, -0.17], [broad * 0.8, -0.72, -0.18], 0.05, 0.055), 0.1),
+    on(bone([broad * 0.8, -0.72, -0.18], [broad * 1.5, -1.02, -0.15], 0.055, 0.07), 0.12),
     // The floor of the mouth slopes from the chin to the throat.
     on(egg([0, chinY - 0.012 - loose * 0.03, chinZ - 0.17], [chinX + 0.075, 0.052 + loose * 0.03, 0.14]), 0.09),
-    on(bone([wide * 0.62, -0.1, -0.09], [0.05, -0.86, deep - 0.16], 0.036, 0.028), 0.075),
-    ...(voice > 0 ? [on(egg([0, -0.665, deep - 0.15], [0.045, 0.075, 0.03 + voice]), 0.08)] : [])
+    // The two cords from behind the ears to the pit of the throat: half in the neck, half out, or nobody sees them.
+    ...cords.slice(1).map((to, i) => on(bone(cords[i]!, to, cord * (1.2 - i * 0.15), cord * (1.05 - i * 0.15)), 0.045)),
+    ...(voice > 0 ? [on(egg([0, -0.665, deep - 0.15], [0.045, 0.075, 0.034 + voice]), 0.05)] : [])
   ];
 }
 

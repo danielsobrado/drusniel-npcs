@@ -74,7 +74,7 @@ export function browLine(figure: Figure, v: number): number {
   // Sit lower along the brow ridge with a natural arch peaking around 60% across.
   // On a thick shelf of bone they lie flat.
   const arch = Math.sin(Math.pow(v, 0.82) * Math.PI) * 0.017 * (1 - 0.8 * smooth(0.04, 0.056, brow.thick));
-  return brow.y - 0.011 - brow.drop*(1-v) + arch - v*v*0.012;
+  return brow.y - 0.011 - brow.drop*(1-v) + arch + v*v*0.001;
 }
 
 /** Single hairs over a thin shadow of a brow: up beside the nose, outward at the temple. */
@@ -85,7 +85,7 @@ export function browLocks(figure: Figure, sign: number, thick: number): void {
     const v = (i+random.next())/groom.browLocks;
     const x = head.marks.eyeX * lerp(0.42,1.55,v);
     const y = browLine(figure,v) + random.around(0,thick*0.75*(1-0.6*v));
-    const [out,up] = [0.02+0.016*v, lerp(0.019,-0.012,smooth(0,0.55,v))];
+    const [out,up] = [0.02+0.016*v, lerp(0.009,-0.009,smooth(0,0.6,v))];
     lying(figure, (t) => head.before((x+out*t)*sign, y+up*t), random.between(0.0022,0.0036), (t) => 0.001+thick*0.28*Math.sin(Math.PI*t), random.between(0.5,0.8));
   }
 }

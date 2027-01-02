@@ -45,7 +45,7 @@ export function skinJaw(anatomy: Anatomy, [x, y, z]: Vec3, lip?: LipPlace): numb
   // Beyond the corner of the mouth the jaw parts from the cheek along a line to its hinge.
   const back = Math.min(1, Math.max(0, (corner[2] - z) / (corner[2] - HINGE[1])));
   const line = s < 1 ? slitAt(anatomy, s)[1] : lerp(corner[1], HINGE[0], back);
-  const spread = 0.049 + 0.036 * back;
+  const spread = 0.0485 + 0.0365 * back;
   const under = lip ? Math.abs(line - y) * (lip.top ? -1 : 1) : line - y;
   const meet = 0.5 * (1 - parting(Math.min(1, s))) * Math.exp(-Math.abs(under) / spread);
   const follows = under > 0 ? 1 - meet : meet;

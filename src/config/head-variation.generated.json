@@ -20,8 +20,8 @@
       "jaw.thick": 0.82,
       "jaw.chin.0": 0.6,
       "jaw.big": 0.86,
-      "neck.0": 0.8,
-      "neck.1": 0.86,
+      "neck.0": 0.78,
+      "neck.1": 0.88,
       "neck.2": 0,
       "ear.size.0": 0.93,
       "tusk.0": 0.7,
@@ -58,7 +58,7 @@
       "nose.tip.0": -0.014,
       "brow.y": -0.006,
       "mouth.at.1": -0.006,
-      "eye.tilt": -0.006,
+      "eye.tilt": -0.003,
       "cheek.hollow": 0.25
     }
   },
@@ -158,15 +158,15 @@
   "spread": 1.46,
   "either": {
     "nose.hump": 0.014,
-    "eye.tilt": 0.009,
+    "eye.tilt": 0.005,
     "brow.drop": 0.009,
     "skull.flat": 0.022,
     "mouth.bite": 0.004
   },
   "uneven": {
-    "mouth": 0.0025,
-    "nose": 0.006,
-    "brow": 0.005,
-    "jaw": 0.005
+    "mouth": 0.0015,
+    "nose": 0.0025,
+    "brow": 0.003,
+    "jaw": 0.002
   }
 }
