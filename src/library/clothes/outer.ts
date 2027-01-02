@@ -4,7 +4,7 @@ import { armTube } from '../body/limbs';
 import { sheet, type Weights, type Zone } from '../body/MeshDraft';
 import type { NpcWear } from '../catalog';
 import { SIDES } from '../rig/Frame';
-import { add, along, lerp, mix3, smooth, type Vec3 } from '../vec';
+import { add, along, lerp, mix3, normalize, smooth, type Vec3 } from '../vec';
 import art from '../../config/appearance.generated.json';
 import { mend } from './tailoring';
 import { Cover, band, drawCover } from './Cover';
@@ -56,10 +56,10 @@ function yoke(figure: Figure, zone: Zone, low: number, thick: number, lumps: num
     const share = lerp(1.0, sag, t ** 1.2);
     const body = torso.ring(Math.min(1, share), 0);
     const over = smooth(0, 0.5, t);
-    const side = lerp(body.side + 0.012, Math.max(body.side, frame.shoulder[0] + 0.062 * frame.wide) + 0.022 * frame.wide * t, over);
+    const side = lerp(body.side + 0.012, Math.max(body.side, frame.shoulder[0] + 0.078 * frame.wide) + 0.022 * frame.wide * t, over);
     const bump = lumps && !figure.far ? lumps * (Math.sin(angle * 17 + row * 1.9 + seed) + Math.sin(angle * 11 - row * 2.7)) : 0.004 * Math.sin(angle * 10 + seed) * t;
     const swell = torso.swell(angle, share) * 0.8 + (inner ? -0.008 : thick * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.15)) ** 0.5 + bump) * frame.wide;
-    const deep = (Math.cos(angle) >= 0 ? body.front : body.back ?? body.front) + 0.018 * frame.wide + swell;
+    const deep = (Math.cos(angle) >= 0 ? body.front : body.back ?? body.front) + 0.024 * frame.wide + swell;
     const beside = Math.abs(Math.sin(angle)) ** 2 * smooth(0.15, 0.7, t) * 0.55;
     const own = torso.weights(Math.min(0.96, share));
     const arm = Math.sin(angle) > 0 ? 'Left' : 'Right';
@@ -94,12 +94,18 @@ function cape(figure: Figure, cover: Cover): void {
   const hips = cover.below(0.1);
   const wide = Math.max(0.235 * k * figure.dna.body.shoulders, Math.abs(cover.at(hips, Math.PI / 2)[0]) * 0.98);
   const back = Math.min(cover.at(hips, Math.PI)[2], cover.at(from, Math.PI)[2]) - 0.022 * k;
+  // Under fur or a shawl it lies close, and they hide its edge.
+  const covered = figure.dna.wear.over === 'mantle' || figure.dna.wear.over === 'shawl';
+  const off = (covered ? 0.004 : 0.02) * k;
   // `laid` is how far it is drawn down on them, 0 to 1.
   const clear = (p: Vec3, laid: number): Vec3 => {
     for (let i = 0; i < 6; i += 1) {
       const [trunk, arm] = [cover.near(p), sleeve(p)];
-      const near = trunk.d < arm.d ? trunk : arm;
-      if (near.d < 0.02 * k || laid > 0) p = along(p, near.n, (0.02 * k - near.d) * 0.6 * (near.d < 0.02 * k ? 1 : laid));
+      // Between trunk and sleeve it follows both, or it tears where they meet.
+      const part = smooth(-0.05 * k, 0.05 * k, arm.d - trunk.d);
+      const n = normalize(mix3(arm.n, trunk.n, part));
+      const d = Math.min(trunk.d, arm.d);
+      if (d < off || laid > 0) p = along(p, n, (off - d) * 0.6 * (d < off ? 1 : laid));
     }
     return p;
   };
@@ -122,13 +128,13 @@ function cape(figure: Figure, cover: Cover): void {
       return { p: [p[0], p[1], p[2] - out * 0.004], w: capeWeights(figure, p[1]), shade: 0.9 + 0.16 * Math.min(0, -fold), edge: v < 0.05 ? 1 : 0 };
     }
     // From the nape round the neck to the clasp, and from there over the shoulders to the back.
-    const neck = cover.at(neckline(across), Math.PI - across * 2.95, 0.018 * k);
+    const neck = cover.at(neckline(across), Math.PI - across * 2.95, off * 0.9);
     const s = t / LAID;
     const p = mix3(neck, hang(across, 0), s);
     const laid = clear([p[0], p[1] + 0.012 * k * Math.sin(Math.PI * s) * Math.abs(across), p[2]], smooth(0, 0.2, s) * smooth(0.95, 0.5, s));
     return { p: [laid[0], laid[1] + out * 0.004, laid[2]], w: shareBones(figure, capeWeights(figure, laid[1]), sleeve(laid)), shade: lerp(0.8, 0.95, smooth(0, 0.3, s)), edge: 0 };
   });
-  if (figure.far) return;
+  if (figure.far || covered) return;
   // Its edge is rolled round the neck.
   const roll = Array.from({ length: 13 }, (_, i) => {
     const across = (i / 12 - 0.5) * 2;
