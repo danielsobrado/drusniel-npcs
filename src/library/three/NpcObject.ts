@@ -1,5 +1,5 @@
 import { usesAnatomy } from '../NpcRecipe';
-import { speech } from '../face/speech';
+import { speech, speechAt, VISEME_TABLE, type VisemeId } from '../face/speech';
 import type { Footing } from '../motion/contacts';
 import type { NpcMood } from '../body/faceField';
 import type { NpcClip } from '../motion/clips';
@@ -27,7 +27,7 @@ export interface NpcAct extends Act<NpcClip> {
 export interface SpeechCue {
   readonly start: number;
   readonly end: number;
-  readonly shape: 'closed' | 'open' | 'round' | 'wide' | 'contact';
+  readonly shape: 'closed' | 'open' | 'round' | 'wide' | 'contact' | VisemeId;
 }
 
 const OPENING = { closed: 0, contact: 0.06, open: 0.92, round: 0.35, wide: 0.22 };
@@ -88,11 +88,20 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
   private express(time: number, phase: number): number | undefined {
     const { name = 'calm', strength = 1 } = this.act.mood ?? {};
     const cue = this.act.speech?.find(c => time >= c.start && time < c.end);
+    const visemeCue = cue && cue.shape in VISEME_TABLE
+      ? speechAt(this.act.speech!.filter((c): c is SpeechCue & { readonly shape: VisemeId } => c.shape in VISEME_TABLE).map(c => ({ start: c.start, end: c.end, viseme: c.shape })), time)
+      : undefined;
     const talk = this.being.appearance && (this.act.speaking ?? this.act.clip === 'talk');
     const portrait = usesAnatomy(this.being.appearance?.revision);
     const voice = portrait && talk && !cue ? speech(this.being.appearance!.identity ?? String(this.being.seed),time) : undefined;
     const cycle = talk ? Math.sin(time * 10) : 0;
-    const changed = this.face.toward(name, strength, this.step, cue ? Number(cue.shape === 'round') : voice?.round ?? Math.max(0, cycle)*0.46, cue ? Number(cue.shape === 'wide') : voice?.wide ?? Math.max(0,-cycle)*0.42);
+    const changed = this.face.toward(
+      name,
+      strength,
+      this.step,
+      visemeCue ? visemeCue.round : cue ? Number(cue.shape === 'round') : voice?.round ?? Math.max(0, cycle)*0.46,
+      visemeCue ? visemeCue.wide : cue ? Number(cue.shape === 'wide') : voice?.wide ?? Math.max(0,-cycle)*0.42
+    );
     if (this.preview) {
       const weights = this.face.weights;
       this.mesh.userData.effort=this.act.effort??(this.act.clip==='run'?1:this.act.clip==='walk'?.35:0);
@@ -112,7 +121,7 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
       this.mesh.userData.npcBlink = this.motion.closure(time, portrait ? undefined : weights);
     }
     if (!this.motion.locomotion) this.face.apply(changed,this.motion.closure(time,portrait ? undefined : this.face.weights),this.act.clip,phase);
-    return cue ? OPENING[cue.shape] : voice?.open;
+    return visemeCue ? visemeCue.open : cue ? OPENING[cue.shape as keyof typeof OPENING] : voice?.open;
   }
 
   protected override poseAt(time: number, phase: number | undefined): NpcPose {
@@ -125,8 +134,8 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
       const light=this.act.illumination??.5;
       const pupil=Math.max(.76,Math.min(1.28,1.22-.48*light+.09*(this.face.weights.get('surprised')??0)+.05*(this.face.weights.get('pained')??0)));
       const air=this.motion.seconds(clip)<2.5?null:this.motion.breathPhase(clip,p);
-      this.face.respond(pose.turns,air,pupil,this.motion.closure(time,undefined,true));
-      this.face.apply(true,this.motion.closure(time,undefined),clip,p);
+      this.face.respond(pose.turns,air,pupil,this.motion.closure(time,undefined,true),aperture??0,gaze?.[1]??0);
+      this.face.apply(false,this.motion.closure(time,undefined),clip,p);
     }
     return pose;
   }

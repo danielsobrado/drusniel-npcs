@@ -2,7 +2,7 @@ import { usesAnatomy } from '../NpcRecipe';
 import * as THREE from 'three/webgpu';
 import { moverOf, skeletonOf, type BeingDna } from '../Being';
 import { goes, rateOf, type Mover } from '../motion/Mover';
-import { mixPoses } from '../motion/NpcMotion';
+import { applyInertialOffset, captureInertialOffset, type InertialOffset } from '../motion/inertialize';
 import { placeBones } from '../motion/skin';
 import type { NpcPose } from '../motion/solve';
 import type { SpringChain } from '../motion/springs';
@@ -54,6 +54,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   protected readonly preview?: ReturnType<typeof acquirePortrait>;
   private pose: NpcPose | null = null;
   private from: NpcPose | null = null;
+  private offset: InertialOffset | null = null;
   private fade = 0;
   private fadeFor = 1;
 
@@ -115,6 +116,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   public play(act: Doing, seconds = 0.35): void {
     if (act.clip !== this.act.clip && this.pose) {
       this.from = this.pose;
+      this.offset = null;
       this.fade = 0;
       this.fadeFor = Math.max(0.001, seconds);
     }
@@ -127,6 +129,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
     this.act = act;
     if (act.phase !== undefined) this.phase = act.phase;
     this.from = from && this.motion.at({ clip: from.clip, time: this.time, phase: from.phase, speed: act.speed });
+    this.offset = null;
     this.fade = from?.share ?? 1;
     this.fadeFor = Math.max(0.001, seconds);
     for (const spring of this.springs) spring.reset();
@@ -149,6 +152,7 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
   public hold(clip: Clip, share: number, clock?: number): void {
     this.act = { ...this.act, clip, speed: undefined, gaze: undefined, phase: undefined };
     this.from = null;
+    this.offset = null;
     this.phase = share;
     this.time = clock ?? share * this.motion.seconds(clip);
     for (const spring of this.springs) spring.reset();
@@ -164,8 +168,13 @@ export class BeingObject<Dna extends BeingDna = BeingDna, Clip extends string = 
 
   private show(seconds: number): void {
     let pose = this.poseAt(this.time, this.act.phase !== undefined || this.phaseDriven ? this.phase : undefined);
-    if (this.from && this.fade < 1) pose = mixPoses(this.from, pose, this.fade * this.fade * (3 - 2 * this.fade));
-    else this.from = null;
+    if (this.from && this.fade < 1) {
+      this.offset ??= captureInertialOffset(this.from, pose);
+      pose = applyInertialOffset(pose, this.offset, this.fade);
+    } else {
+      this.from = null;
+      this.offset = null;
+    }
     // What swings is not part of the pose a fade starts from: it goes on swinging by itself.
     this.pose = pose;
     this.apply(this.springs.length > 0 ? this.swung(pose, seconds) : pose);

@@ -47,13 +47,20 @@ function wrap(figure: Figure, zone: Zone, open: readonly [top: number, side: num
     const skin = head.cast(direction);
     // Under the chin it closes across the throat instead of running down the neck.
     const p = scale(skin, Math.min(1, UNDER_CHIN / length(skin)));
-    const fold = figure.far ? 0 : 0.01 * Math.sin(away * 9 + Math.sin(round * 2 + seed) * 1.4) * smooth(0, 0.3, t);
-    const crown = peak * Math.exp(-(((away - 2.0) / 0.5) ** 2)) * Math.max(0, Math.cos(round)) ** 2;
-    // A hood drapes slightly off the brow and cheeks with a shaded inner rim, not a puffy scuba ring.
-    const drape = peak > 0 ? 0.024 * smooth(0.45, 0, t) * (0.65 + 0.35 * Math.cos(round)) : 0;
-    const off = row === 0 ? 0.008 : lift + drape + fold + crown + (row === 1 ? lift * 0.08 : 0);
-    const shade = row === 0 ? 0.24 : row === 1 ? 0.76 : 0.95 + fold * 14;
-    return { p: head.world(along(p, direction, off)), w: HEAD, shade, edge: row === 1 ? 1 : 0 };
+    const fold = figure.far ? 0 : 0.012 * Math.sin(away * 9 + Math.sin(round * 2 + seed) * 1.4) * smooth(0, 0.3, t);
+    const drapeFolds = peak > 0 && !figure.far ? 0.01 * Math.sin(round * 6 + t * 5 + seed) * smooth(0.05, 0.35, t) * smooth(0.95, 0.45, t) : 0;
+    const crown = peak * Math.exp(-(((away - 1.95) / 0.55) ** 2)) * Math.max(0, Math.cos(round)) ** 1.6;
+    // A hood hangs loosely off the temples and brow with forward overhang and a deep shaded interior rim.
+    const browOverhang = peak > 0 ? smooth(0.45, 0, t) : 0;
+    const templeLoft = peak > 0 ? 0.042 * (0.45 + 0.55 * Math.sin(Math.abs(round)) ** 2) * smooth(0.75, 0.08, t) : 0;
+    const topLoft = peak > 0 ? 0.036 * Math.max(0, Math.cos(round)) ** 1.5 * smooth(0.7, 0.05, t) : 0;
+    const off = row === 0 ? 0.008 : lift + templeLoft + topLoft + fold + drapeFolds + crown + (row === 1 ? lift * 0.06 : 0);
+    const moved = along(p, direction, off);
+    // Project the upper/side opening of a hood forward into shadow, tapering cleanly to zero at the chin.
+    const forward = peak > 0 && row > 0 ? 0.058 * browOverhang * Math.max(0, 0.5 + 0.5 * Math.cos(round)) ** 1.25 : 0;
+    const placed: Vec3 = [moved[0], moved[1], moved[2] + forward];
+    const shade = row === 0 ? 0.14 : row === 1 ? 0.66 : row === 2 ? 0.88 : 0.95 + (fold + drapeFolds) * 14;
+    return { p: head.world(placed), w: HEAD, shade, edge: row === 1 ? 1 : 0 };
   });
 }
 
@@ -62,16 +69,17 @@ function cowl(figure: Figure, zone: Zone): void {
   const { frame, torso, head, draft } = figure;
   const throat = head.world([0, -0.4, -0.04]);
   const seed = figure.dna.seed * 31;
-  const neck = 0.084 * frame.wide * figure.dna.body.neck ** 0.6;
-  draft.grid({ zone, cols: figure.count(48, 12), rows: figure.count(9, 4), closed: true }, (u, v) => {
+  const neck = 0.098 * frame.wide * figure.dna.body.neck ** 0.6;
+  draft.grid({ zone, cols: figure.count(48, 12), rows: figure.count(10, 4), closed: true }, (u, v) => {
     const angle = u * Math.PI * 2;
     const t = 1 - v;
     const top: Vec3 = [Math.sin(angle) * neck, throat[1], torso.ring(0.95).c[2] + Math.cos(angle) * neck];
-    const foot = torso.at(0.93, angle, 0.012 * frame.wide);
-    // It falls down the neck and runs out over the shoulders.
-    const out = t ** 1.7 + (figure.far ? 0 : 0.05 * Math.sin(angle * 9 + seed) * Math.sin(Math.PI * t));
+    const foot = torso.at(0.93, angle, 0.015 * frame.wide);
+    // It falls down the neck with soft cloth gathers and runs out over the shoulders.
+    const gather = figure.far ? 0 : 0.065 * Math.sin(angle * 7 + seed) * Math.sin(Math.PI * t) + 0.03 * Math.sin(t * Math.PI * 3);
+    const out = t ** 1.55 + gather;
     const p: Vec3 = [lerp(top[0], foot[0], out), lerp(top[1], foot[1], t), lerp(top[2], foot[2], out)];
-    return { p, w: t < 0.4 ? [['Neck', 0.7], ['Spine2', 0.3]] : torso.yoke(0.93, angle), shade: lerp(0.6, 1, smooth(0.05, 0.5, t)) };
+    return { p, w: t < 0.4 ? [['Neck', 0.7], ['Spine2', 0.3]] : torso.yoke(0.93, angle), shade: lerp(0.55, 0.98, smooth(0.05, 0.5, t)) + (figure.far ? 0 : 0.04 * Math.sin(t * Math.PI * 3)) };
   });
 }
 

@@ -1,6 +1,6 @@
 import { TissueMaterial } from './TissueMaterial';
 import * as THREE from 'three/webgpu';
-import { mix, normalMap, normalize, uniform } from 'three/tsl';
+import { dot, float, max, mix, normalMap, normalize, uniform, vec3 } from 'three/tsl';
 import { acquireTiles, type MaterialMode, type Tiles } from './materialTiles';
 import { simpleSurface } from './tileSurface';
 import type { NpcLevel } from '../rig/bones';
@@ -42,9 +42,17 @@ export function dressMaterial(material: THREE.MeshPhysicalNodeMaterial, row: unk
   material.metalnessNode = surface.metalness;
   material.emissiveNode = surface.emissive;
   const heightNormal = bumped(surface.height);
-  material.normalNode = surface.poreNormal
-    ? normalize(mix(heightNormal, normalMap(surface.poreNormal), surface.poreMask.mul(0.55)))
-    : heightNormal;
+  // Reoriented Normal Mapping (RNM, Hill & Barré-Brisebois) preserves both pore detail and expression crease slope.
+  if (surface.poreNormal) {
+    const baseN = heightNormal;
+    const detailN = normalMap(surface.poreNormal);
+    const t = baseN.add(vec3(0, 0, 1));
+    const u = vec3(detailN.x.negate(), detailN.y.negate(), detailN.z);
+    const rnm = normalize(t.mul(dot(t, u).div(max(t.z, float(1e-4)))).sub(u));
+    material.normalNode = normalize(mix(baseN, rnm, surface.poreMask.mul(0.65)));
+  } else {
+    material.normalNode = heightNormal;
+  }
   material.diffuseRoughnessNode = surface.nap;
   material.sheenNode = surface.sheen;
   material.sheenRoughnessNode = surface.sheenRoughness;

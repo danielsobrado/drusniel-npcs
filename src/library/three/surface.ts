@@ -102,11 +102,21 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const base = mix(mix(own.rgb, texel(ZONE.second).rgb, pattern.mul(0.8).mul(float(1).sub(woodFace))), texel(ZONE.trim).rgb, trimmed).mul(stitch);
 
   // Skin: blood, freckles, scars and the unevenness of age.
-  // Under blue skin it runs dark instead of red.
-  const blood = base.mul(mix(vec3(1.02, 0.6, 0.58), vec3(0.5, 0.5, 0.58), smoothstep(1.2, 1.8, base.b.div(max(base.r, 0.001)))));
-  // Lips are red; cheeks and nose are only warmer, or they look like stains.
-  const blush = flush.mul(mix(0.34, 0.72, smoothstep(0.45, 0.85, flush)));
-  const mottled = mix(base, blood, clamp(blush.add(middle.r.sub(0.5).mul(0.12)), 0, 1)).mul(middle.r.sub(0.5).mul(mix(0.05, 0.12, wrinkles)).add(1));
+  // Under blue or green skin, lips and blush run dusky/earthy instead of bright pink-red.
+  const blueSkin = smoothstep(1.15, 1.7, base.b.div(max(base.r, 0.001)));
+  const greenSkin = smoothstep(1.08, 1.45, base.g.div(max(base.r, 0.001))).mul(float(1).sub(blueSkin));
+  const warmBlood = mix(vec3(0.86, 0.52, 0.50), vec3(0.54, 0.52, 0.40), greenSkin);
+  const blood = base.mul(mix(warmBlood, vec3(0.46, 0.46, 0.58), blueSkin));
+  // Lips have richer muted vermilion; cheeks and nose are softer warmth, or they look like stains.
+  const lipZone = smoothstep(0.52, 0.88, flush);
+  const blush = flush.mul(mix(0.34, 0.76, lipZone));
+  // Multi-scale capillary and melanin variation breaks up flat plastic skin tone.
+  const skinMicro = read(34);
+  const toneShift = mix(vec3(0.96, 0.98, 1.02), vec3(1.04, 1.01, 0.97), broad.g);
+  const mottled = mix(base, blood, clamp(blush.add(middle.r.sub(0.5).mul(0.16)).add(skinMicro.g.sub(0.5).mul(0.06)), 0, 1))
+    .mul(toneShift)
+    .mul(middle.r.sub(0.5).mul(mix(0.07, 0.15, wrinkles)).add(1))
+    .mul(skinMicro.r.sub(0.5).mul(0.045).mul(seen(0.008)).add(1));
   const spots = inv(0.24, 0.1, read(9).g).mul(smoothstep(0.42, 0.62, broad.r)).mul(marks.x).mul(0.5);
   const cut = edge.mul(smoothstep(0.12, 0.3, marks.y));
   const flesh = mix(mottled.mul(mix(vec3(1), vec3(0.62, 0.48, 0.42), spots)), mottled.mul(vec3(1.25, 1.0, 1.0)).add(0.02), cut.mul(0.7));
@@ -195,9 +205,10 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
 
   const lines = abs(texture(noise, vec2(at.x.mul(2.2), at.y.mul(13)).add(shift)).r.sub(0.5)).mul(2);
   const creased = inv(0.3, 0, lines).mul(wrinkles).mul(seen(0.02)).mul(-0.00014);
+  const poreRelief = skinMicro.r.sub(0.5).mul(0.00018).mul(seen(0.006)).add(middle.g.sub(0.5).mul(0.00012).mul(seen(0.02)));
   const relief = pick(
-    [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00022).mul(seen(0.003))).add(cut.mul(0.0009)))],
-    [hair, vec3(strand.mul(mix(0.0036,0.0011,kindOf(SURFACE.hair))).mul(seen(0.04)))],
+    [skin, vec3(mix(creased.mul(ageLines.mul(2).add(1)),folds.mul(-complexion.creaseDepth),portrait).add(fine.a.mul(0.00018).mul(seen(0.003))).add(poreRelief).add(cut.mul(0.0009)))],
+    [hair, vec3(strand.mul(mix(0.0016,0.0011,kindOf(SURFACE.hair))).mul(seen(0.04)))],
     [cloth, vec3(weave.mul(0.00032).mul(plies).add(fine.r.mul(0.0012).mul(seen(0.01))).add(trimmed.mul(0.0012)).add(hang.mul(0.011)))],
     [leather, vec3(fine.g.mul(0.0011).add(middle.r.mul(0.0016)))],
     [metal, vec3(mix(middle.r.mul(0.0016), links.mul(0.0026).mul(seen(ring * 1.6)), mail))],
@@ -207,7 +218,10 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   ).x;
   const gloss = skinOil.mul(0.17).add(polished.mul(0.23)).add(kindOf(SURFACE.metal).mul(detail.z).mul(0.12));
   const micro = mail.mul(float(1).sub(seen(ring))).mul(0.16);
-  const roughness = clamp(own.a.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.16).mul(float(1).sub(eye))).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.12)), 0.06, 1);
+  // Pupils carry flush=1 on the cornea so they stay glassy while mouth lining (flush=0) stays matte.
+  const pupilCornea = is('dark').mul(step(0.5, flush));
+  const baseRough = mix(own.a, float(0.04), pupilCornea);
+  const roughness = clamp(baseRough.sub(gloss).add(micro).add(kindOf(SURFACE.ivory).mul(0.25)).add(frayed.mul(cloth).mul(0.08)).add(dents.mul(metal).mul(0.3)).add(middle.r.sub(0.5).mul(0.18).mul(float(1).sub(eye))).add(skinMicro.r.sub(0.5).mul(0.08).mul(skin)).add(splash.mul(0.3).mul(float(1).sub(clean))).sub(flush.mul(skin).mul(0.09)).sub(lipZone.mul(skin).mul(0.04)), 0.04, 1);
   let dye:Any=maps ? color.mul(fine.r.sub(0.5).mul(fleshMask).mul(0.18).add(1)) : color;
   let finish:Any=maps ? clamp((roughness as Any).add(pores.b.sub(0.54).mul(fleshMask)).sub(fine.g.mul(skinOil).mul(0.08)),0.06,1) : roughness;
   let wetness: Any = float(0);
@@ -241,10 +255,16 @@ export function npcSurface(look: THREE.Texture, row: Any, maps?: Tiles, activity
   const inside = applyClothInside(cloth, dye, sheen, finish);
   dye = inside.color;
   finish = inside.roughness;
-  // Dual-lobe specular: oil/sebum & tear-line clearcoat on skin, glossy cornea on eyes.
+  // Dual-lobe specular: oil/sebum & tear-line clearcoat on skin; Callisto thin-film wet reflectance on eyes (boosted by emotion).
   const skinCoat = skin.mul(skinOil.mul(0.18).add(0.05).add(wetness.mul(0.25))).add(tearWet.mul(0.35));
-  const clearcoat = clamp(max(skinCoat, eye.mul(0.65)), 0, 1);
-  const clearcoatRoughness = clamp(mix(mix(0.28, 0.12, max(wetness, tearWet)), 0.06, eye), 0.04, 0.5);
+  const eyeMoisture = activity ? eye.mul(activity.y.mul(0.18).add(0.68)) : eye.mul(0.68);
+  const clearcoat = clamp(max(skinCoat, eyeMoisture), 0, 1);
+  const clearcoatRoughness = clamp(mix(mix(0.28, 0.12, max(wetness, tearWet)), 0.05, eye), 0.04, 0.5);
+  // Warm dermal Color-Bleed AO on sclera/iris under closing eyelids so lid shadows never turn muddy gray.
+  const blinkAmt = activity ? activity.w : float(0);
+  const eyeLidAo = clamp(float(1).sub(eye.mul(blinkAmt).mul(0.38)), 0.35, 1) as Any;
+  const scleraBleed = mix(vec3(1), vec3(eyeLidAo.pow(0.72), eyeLidAo.pow(1.02), eyeLidAo.pow(1.18)), eye);
+  dye = dye.mul(scleraBleed);
   // Attenuate hair anisotropy where UVs pinch near scalp crown poles to prevent speckled glints.
   const hairAniso = hair.mul(tile.hairAnisotropy).mul(seen(0.012)).mul(smoothstep(0.05, 0.25, detail.z).mul(0.75).add(0.25));
   const blinkShade = activity ? eye.mul(activity.w).mul(0.35) : float(0);

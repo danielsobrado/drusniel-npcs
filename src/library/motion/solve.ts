@@ -5,6 +5,7 @@ import { ARM_AXIS, PALM_AXIS, SIDES, signOf, type Side } from '../rig/Frame';
 import { NPC_BONES, NPC_PARENTS } from '../rig/bones';
 import { FINGERS, fingerTurns, type Grip } from '../rig/grip';
 import { HAMMER, holdTurn, type Hold } from '../rig/hold';
+import { swingTwist } from '../rig/swingTwist';
 import { add, along, axisAngle, clamp, conjugate, cross, dot, fromBasis, length, multiply, nlerp, normalize, rotate, scale, sub, type Quat, type Vec3 } from '../vec';
 import type { ArmAt, FootAt, Stance, Turn } from './Stance';
 import type { BodyForm } from '../forms';
@@ -199,7 +200,10 @@ function arm(world: Map<string, Quat>, side: Side, at: ArmAt, chest: Quat, berth
     hand = nlerp(hand,multiply(axisAngle(X,angle),holdTurn(side)),at.strike);
   }
   world.set(`${side}Hand`, hand);
-  world.set(`${side}ForeArmTwist`, nlerp(lowerTurn, hand, realistic && at.grasp !== 'free' ? 0.4 : 0.55));
+  // Extract wrist-relative axial twist around the forearm longitudinal axis (-Y) so tool grips never shear the elbow.
+  const wristDelta = multiply(conjugate(lowerTurn), hand);
+  const { twist } = swingTwist(wristDelta, [0, -1, 0]);
+  world.set(`${side}ForeArmTwist`, multiply(lowerTurn, nlerp([0, 0, 0, 1], twist, 0.55)));
   fingers(world, side, hand, at.curl, grip,realistic);
 }
 

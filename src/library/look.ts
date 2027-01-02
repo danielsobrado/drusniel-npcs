@@ -12,7 +12,7 @@ export const LOOK_MARKS = 20;
 export const LOOK_TEXELS = 21;
 
 const ROUGH: Readonly<Record<Zone, number>> = {
-  skin: 0.56, hair: 0.5, main: 0.86, second: 0.84, trim: 0.7, leather: 0.6, metal: 0.36, wood: 0.7, eye: 0.16, iris: 0.1, dark: 0.34, glow: 0.4, straw: 0.82, linen: 0.9,
+  skin: 0.56, hair: 0.5, main: 0.86, second: 0.84, trim: 0.7, leather: 0.6, metal: 0.36, wood: 0.7, eye: 0.08, iris: 0.05, dark: 0.34, glow: 0.4, straw: 0.82, linen: 0.9,
   fur: 0.74, under: 0.78, scale: 0.46, membrane: 0.55, horn: 0.42
 };
 const FIXED: Readonly<Record<Zone, string>> = {

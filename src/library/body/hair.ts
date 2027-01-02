@@ -69,11 +69,12 @@ function cap(figure: Figure, { thick, wave, waves, brow = 0 }: Style, room: Hair
     // No hairline is drawn with a compass, nor with waves finer than its points.
     const grown = scalpMask(p, brow + (figure.far ? 0 : (figure.near ? 0.006 * Math.sin(turn * 29 + seed) : 0) + 0.008 * Math.sin(turn * (figure.near ? 11 : 5) - seed)));
     growth.push(grown);
-    // Strands run from a whorl behind the crown, so ridges are counted round it.
-    const round = Math.atan2(p[0], p[2] + 0.1);
-    const ridge = figure.far ? 0 : wave * Math.sin(round * waves + Math.sin(p[1] * 9 + seed) * 1.3) * smooth(0.5, 0.32, p[1]);
+    // Strands run from a whorl behind the crown; fade ridges smoothly toward the crown so no harsh pinch forms.
+    const round = Math.atan2(p[0], p[2] + 0.14);
+    const crownFade = smooth(0.45, 0.18, p[1]) * smooth(0.04, 0.16, Math.hypot(p[0], p[2] + 0.14));
+    const ridge = figure.far ? 0 : wave * 0.65 * Math.sin(round * waves + Math.sin(p[1] * 9 + seed) * 1.3) * crownFade;
     const lift = grown * (deep + (room === 'free' ? ridge : ridge * 0.25)) - (1 - grown) * 0.02;
-    return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.55, 1, smooth(0.2, 1, grown)) * (1 - (ridge < 0 ? -ridge * 16 : 0)), edge: 0 };
+    return { p: head.world(along(p, direction, lift)), w: [['Head', 1]], shade: lerp(0.42, 0.94, smooth(0.18, 0.92, grown)) * (1 - (ridge < 0 ? -ridge * 14 : 0)), edge: 0 };
   });
   shear(figure, start, faces, growth);
   if (dna.appearance?.revision===4 && !figure.far && room==="free" && waves>0) {

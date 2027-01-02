@@ -1,12 +1,14 @@
 import { usesAnatomy } from '../NpcRecipe';
 import { correctives, type Corrective } from './correctives';
 import { boneIndex } from '../rig/bones';
-import { clamp,smooth } from '../vec';
+import { evalHipRbf, evalShoulderRbf } from '../rig/rbfPose';
+import { clamp, smooth, type Quat } from '../vec';
 import art from '../../config/appearance.generated.json';
 import { braidShift, followThrough } from '../motion/secondary';
 import { normalPatch } from './faceNormals';
 import * as THREE from 'three/webgpu';
 import { NPC_MOODS, closureShift, moodShift, type FaceShift, type NpcMood } from '../body/faceField';
+import { portraitComboShift, type PortraitCombo } from '../body/portraitShift';
 import type { NpcDna } from '../NpcDna';
 import type { NpcMesh } from '../NpcMesh';
 
@@ -14,26 +16,59 @@ import type { NpcMesh } from '../NpcMesh';
 export class FaceLayer {
   /** How far each face is made now, from 0 to 1. */
   public readonly weights = new Map<NpcMood, number>();
-  private readonly shifts = new Map<NpcMood | 'blink' | 'tied' | Corrective, FaceShift>();
+  private readonly shifts = new Map<NpcMood | 'blink' | 'tied' | Corrective | PortraitCombo, FaceShift>();
   private readonly drives=new Map<string,number>();
+  private readonly combos = new Map<PortraitCombo, number>();
   private rightBlink=0;
   private blink = 0;
-  public respond(turns:Float32Array,air:number|null,pupil:number,right:number):void {
+  private dirty = false;
+  public respond(turns:Float32Array,air:number|null,pupil:number,right:number,aperture=0,eyePitch=0):void {
     if (!this.drives.size) return;
+    const setDrive = (key: string, value: number) => {
+      const prev = this.drives.get(key) ?? 0;
+      if (Math.abs(prev - value) > 1e-4) {
+        this.drives.set(key, value);
+        this.dirty = true;
+      }
+    };
     const bend=(name:string)=>2*Math.acos(clamp(Math.abs(turns[boneIndex(name)*4+3]!),0,1))*180/Math.PI;
-    this.drives.set('air',air===null?0:Math.sin(air));
-    this.drives.set('abdomen',air===null?0:Math.sin(air-Math.PI*.24));
-    this.drives.set('pupil',pupil-1);
-    this.rightBlink=right;
-    for(const side of ['Left','Right']) {
+    setDrive('air',air===null?0:Math.sin(air));
+    setDrive('abdomen',air===null?0:Math.sin(air-Math.PI*.24));
+    setDrive('pupil',pupil-1);
+    if (Math.abs(this.rightBlink - right) > 1e-4) {
+      this.rightBlink = right;
+      this.dirty = true;
+    }
+    const quatOf = (name: string): Quat => {
+      const i = boneIndex(name) * 4;
+      return [turns[i]!, turns[i + 1]!, turns[i + 2]!, turns[i + 3]!];
+    };
+    for(const side of ['Left','Right'] as const) {
       const prefix=side==='Left'?'left':'right';
       const elbow = bend(side + 'ForeArm');
-      this.drives.set(prefix+'Arm',smooth(20,105,elbow));
-      this.drives.set(prefix+'Calf',smooth(0,35,bend(side+'Foot')));
-      this.drives.set(prefix+'Elbow',smooth(35,115,elbow));
-      this.drives.set(prefix+'Shoulder',smooth(25,105,bend(side+'Arm')));
-      this.drives.set(prefix+'Hip',smooth(25,95,bend(side+'UpLeg')));
-      this.drives.set(prefix+'Knee',smooth(30,110,bend(side+'Leg')));
+      setDrive(prefix+'Arm',smooth(20,105,elbow));
+      setDrive(prefix+'Calf',smooth(0,35,bend(side+'Foot')));
+      setDrive(prefix+'Elbow',smooth(35,115,elbow));
+      setDrive(prefix+'Shoulder',evalShoulderRbf(quatOf(side+'Arm'),side));
+      setDrive(prefix+'Hip',evalHipRbf(quatOf(side+'UpLeg'),side));
+      setDrive(prefix+'Knee',smooth(30,110,bend(side+'Leg')));
+    }
+    // Coupled portrait combos: open x ring mouth funnel and gaze-driven eyelid follow.
+    if (usesAnatomy(this.dna.appearance?.revision) && this.mesh.level === 'near') {
+      const setCombo = (key: PortraitCombo, value: number) => {
+        const clamped = clamp(value, 0, 1);
+        const prev = this.combos.get(key) ?? 0;
+        if (Math.abs(prev - clamped) <= 1e-3) return;
+        if (clamped > 1e-3 && !this.shifts.has(key)) this.shifts.set(key, portraitComboShift(this.dna, this.mesh, key));
+        if (clamped <= 1e-3) this.combos.delete(key);
+        else this.combos.set(key, clamped);
+        this.dirty = true;
+      };
+      const round = this.weights.get('round') ?? 0;
+      setCombo('openRound', aperture * round);
+      const lidFree = 1 - Math.max(this.blink, right);
+      setCombo('gazeUp', Math.max(0, eyePitch / 0.45) * lidFree);
+      setCombo('gazeDown', Math.max(0, -eyePitch / 0.45) * lidFree);
     }
   }
   private lidVertices?: Set<number>;
@@ -58,7 +93,10 @@ export class FaceLayer {
         this.swing = swing;
       }
     }
-    if (changed || this.drives.size) this.pull();
+    if (changed || this.dirty) {
+      this.dirty = false;
+      this.pull();
+    }
   }
 
   private lists: { readonly position: THREE.BufferAttribute; readonly normal: THREE.BufferAttribute } | null = null;
@@ -86,6 +124,7 @@ export class FaceLayer {
     }
     const sum = (this.weights.get('round') ?? 0) + (this.weights.get('wide') ?? 0);
     if (sum > 1) for (const key of ['round', 'wide'] as const) this.weights.set(key, this.weights.get(key)! / sum);
+    if (changed) this.dirty = true;
     return changed;
   }
 
@@ -99,7 +138,7 @@ export class FaceLayer {
     for (const mood of this.weights.keys()) if (!this.shifts.has(mood)) this.shifts.set(mood, moodShift(this.dna, mesh, mood));
     const { position, normal } = this.lists;
     let [first, last] = [Infinity, -1];
-    const each = (visit: (vertex: number, i: number, shift: FaceShift, share: number) => void): void => this.shifts.forEach((shift, mood) => shift.vertices.forEach((vertex, i) => visit(vertex, i, shift, mood === 'tied' ? this.swing : mood === 'blink' ? (mesh.tissue && mesh.position[vertex*3]!<0 ? this.rightBlink : this.blink) : this.drives.get(mood) ?? this.weights.get(mood as NpcMood) ?? 0)));
+    const each = (visit: (vertex: number, i: number, shift: FaceShift, share: number) => void): void => this.shifts.forEach((shift, mood) => shift.vertices.forEach((vertex, i) => visit(vertex, i, shift, mood === 'tied' ? this.swing : mood === 'blink' ? (mesh.tissue && mesh.position[vertex*3]!<0 ? this.rightBlink : this.blink) : this.drives.get(mood) ?? this.combos.get(mood as PortraitCombo) ?? this.weights.get(mood as NpcMood) ?? 0)));
     each((vertex) => {
       for (let k = vertex * 3; k < vertex * 3 + 3; k += 1) {
         position.array[k] = mesh.position[k]!;
