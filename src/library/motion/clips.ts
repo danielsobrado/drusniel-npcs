@@ -1,5 +1,6 @@
 import activities from '../../config/activities.generated.json';
 import { ACTIVITIES, ONCE, activityAt } from './activities';
+import { MESH2MOTION_CLIP_IDS, type Mesh2MotionClipId } from './mesh2motion';
 import { clamp, lerp, smooth, type Vec3 } from '../vec';
 import type { Side } from '../rig/Frame';
 import { RUN, WALK, goAt } from './gait';
@@ -7,6 +8,11 @@ import { both, carrying, hanging, type ArmAt, type FootAt, type Stance } from '.
 
 export const NPC_CLIPS = ['idle', 'guard', 'walk', 'run', 'talk', 'hammer', 'tend', 'pray', ...ACTIVITIES] as const;
 export type NpcClip = (typeof NPC_CLIPS)[number];
+/** All playable NPC clips: procedural clips plus the 20 built-in CC0 Mesh2Motion clips. */
+export const ALL_NPC_CLIPS = [...NPC_CLIPS, ...MESH2MOTION_CLIP_IDS] as const;
+export type AnyNpcClip = NpcClip | Mesh2MotionClipId;
+const MESH2MOTION_SET: ReadonlySet<string> = new Set(MESH2MOTION_CLIP_IDS);
+export const isMesh2MotionClip = (clip: string): clip is Mesh2MotionClipId => MESH2MOTION_SET.has(clip);
 
 /** Seconds of one round. Those of `walk` and `run` follow from the speed instead. */
 export const CLIP_SECONDS: Readonly<Record<NpcClip, number>> = { idle: 7, guard: 8, walk: 1, run: 0.66, talk: 6, hammer: 1.5, tend: 4.2, pray: 8, ...activities.seconds };

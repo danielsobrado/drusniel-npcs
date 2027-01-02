@@ -193,6 +193,14 @@ export function sampleRetargetedClip(clip: RetargetedClip, time: number, loop = 
   turns.set(axisAngle(X_AXIS, -ahead * 0.85), HUMANOID.index('SkirtFront') * 4);
   turns.set(axisAngle(X_AXIS, behind * 0.75), HUMANOID.index('SkirtBack') * 4);
 
+  // Keep capes hanging downward under gravity even when Spine2 pitches forward in bows or crouches.
+  let chestWorld: Quat = IDENTITY;
+  for (const boneName of ['Root', 'Hips', 'Spine', 'Spine1', 'Spine2'] as const) {
+    const i = HUMANOID.index(boneName) * 4;
+    chestWorld = multiply(chestWorld, [turns[i]!, turns[i + 1]!, turns[i + 2]!, turns[i + 3]!]);
+  }
+  turns.set(nlerp(IDENTITY, conjugate(chestWorld), 0.75), HUMANOID.index('Cape1') * 4);
+
   const hip = new Float32Array(3);
   if (clip.hipTrack && clip.hipTrack.times.length > 0) {
     const [a, b, alpha] = findSegment(clip.hipTrack.times, t);

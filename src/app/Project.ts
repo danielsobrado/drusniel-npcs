@@ -1,5 +1,5 @@
 import { LAB, type GroundId, type TimeId } from '../config/labConfig';
-import { CREATURES, CREATURE_CLIPS, CULTURES, NPC_CLIPS, NPC_MOODS, PROFESSIONS, normalizeCreatureRecipe, normalizeNpcRecipe, resolveCreature, resolveNpc, type BeingRecipe, type CreatureClip, type CreatureDna, type CreatureKind, type CreatureRecipe, type CreatureRecipeInput, type CultureId, type NpcClip, type NpcMood, type NpcDna, type NpcLevel, type NpcRecipe, type NpcRecipeInput } from '../library/index';
+import { ALL_NPC_CLIPS, CREATURES, CREATURE_CLIPS, CULTURES, NPC_MOODS, PROFESSIONS, normalizeCreatureRecipe, normalizeNpcRecipe, resolveCreature, resolveNpc, type AnyNpcClip, type BeingRecipe, type CreatureClip, type CreatureDna, type CreatureKind, type CreatureRecipe, type CreatureRecipeInput, type CultureId, type NpcMood, type NpcDna, type NpcLevel, type NpcRecipe, type NpcRecipeInput } from '../library/index';
 import { recipeWith, valueOf } from './traits';
 import { NPC_PRESETS, presetRecipe } from '../library/presets';
 
@@ -32,7 +32,7 @@ export interface Check {
 }
 
 export interface Playing {
-  readonly clip: NpcClip;
+  readonly clip: AnyNpcClip;
   /** What a creature does instead. */
   readonly creatureClip: CreatureClip;
   /** Against their natural pace. */
@@ -186,7 +186,7 @@ export function normalizeProject(data: unknown): Project {
     recipe: isRecord(data.recipe) ? normalizeNpcRecipe(data.recipe as unknown as NpcRecipeInput) : start.recipe,
     level: oneOf(['near', 'middle', 'far'], data.level, 'near'),
     check: { ...check, stress: oneOf(STRESSES, check.stress, 'none') },
-    playing: { ...playing, clip: oneOf(NPC_CLIPS, playing.clip, 'idle'), creatureClip: oneOf(CREATURE_CLIPS, playing.creatureClip, 'idle'), mood: oneOf(NPC_MOODS, playing.mood, 'calm'), moodStrength: clamp(playing.moodStrength, 0, 1), speed: clamp(playing.speed, 0.3, 2), moment: clamp(playing.moment, 0, 1) },
+    playing: { ...playing, clip: oneOf(ALL_NPC_CLIPS, playing.clip, 'idle'), creatureClip: oneOf(CREATURE_CLIPS, playing.creatureClip, 'idle'), mood: oneOf(NPC_MOODS, playing.mood, 'calm'), moodStrength: clamp(playing.moodStrength, 0, 1), speed: clamp(playing.speed, 0.3, 2), moment: clamp(playing.moment, 0, 1) },
     scene: {
       ...scene, time: scene.time in LAB.times ? scene.time : SCENE.time, ground: scene.ground in LAB.grounds ? scene.ground : SCENE.ground,
       sun: clamp(scene.sun, 2, 88), power: clamp(scene.power, 0, 3), exposure: clamp(scene.exposure, 0.2, 3), fog: clamp(scene.fog, 0, 1),

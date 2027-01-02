@@ -3,7 +3,7 @@ import { usesAnatomy } from '../NpcRecipe';
 import { speech, speechAt, VISEME_TABLE, type VisemeId } from '../face/speech';
 import type { Footing } from '../motion/contacts';
 import type { NpcMood } from '../body/faceField';
-import type { NpcClip } from '../motion/clips';
+import type { AnyNpcClip } from '../motion/clips';
 import type { NpcMotion } from '../motion/NpcMotion';
 import type { NpcPose } from '../motion/solve';
 import type { NpcDna } from '../NpcDna';
@@ -12,7 +12,7 @@ import { BeingObject, type Act, type NpcObjectOptions } from './BeingObject';
 import { FaceLayer } from './FaceLayer';
 import { npcLooks } from './material';
 
-export interface NpcAct extends Act<NpcClip> {
+export interface NpcAct extends Act<AnyNpcClip> {
   readonly illumination?:number;
   readonly effort?:number;
   readonly rain?:number;
@@ -37,7 +37,7 @@ const OPENING = { closed: 0, contact: 0.06, open: 0.92, round: 0.35, wide: 0.22 
 const FACE = 0.22;
 
 /** Somebody on stage. */
-export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
+export class NpcObject extends BeingObject<NpcDna, AnyNpcClip, NpcAct> {
   declare public readonly motion: NpcMotion;
   private readonly face: FaceLayer;
   private attentionAge = 0;
@@ -87,7 +87,7 @@ export class NpcObject extends BeingObject<NpcDna, NpcClip, NpcAct> {
     super.update(seconds);
   }
 
-  public override hold(clip: NpcClip, share: number, clock?: number): void {
+  public override hold(clip: AnyNpcClip, share: number, clock?: number): void {
     this.act.ground?.contacts?.reset();
     this.acceleration=0;
     this.attentionAge = 1;

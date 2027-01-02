@@ -9,7 +9,7 @@ export { NPC_MOODS, moodShift, type FaceShift, type NpcMood } from './body/faceF
 export { buildNpcMesh, type NpcMesh } from './NpcMesh';
 export { bakeMotion } from './motion/bakeMotion';
 export { ACTIVITIES, BLOW, type Activity } from './motion/activities';
-export { NPC_CLIPS, type NpcClip } from './motion/clips';
+export { ALL_NPC_CLIPS, NPC_CLIPS, isMesh2MotionClip, type AnyNpcClip, type NpcClip } from './motion/clips';
 export { hammerContact, toolContact } from './motion/workstation';
 export { FootContacts, type GroundSampler, type Footing } from './motion/contacts';
 export { NpcMotion, mixPoses, type MotionState } from './motion/NpcMotion';

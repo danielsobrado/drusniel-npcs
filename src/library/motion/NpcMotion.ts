@@ -20,7 +20,8 @@ import { clamp, lerp, scale, smooth, sub, type Vec3 } from '../vec';
 import type { BodyForm } from '../forms';
 import { MOOD_BONES, type NpcMood } from '../body/faceField';
 import { ONCE } from './activities';
-import { CLIP_SECONDS, FIGHTING, NPC_CLIPS, stanceAt, type NpcClip } from './clips';
+import { CLIP_SECONDS, FIGHTING, NPC_CLIPS, isMesh2MotionClip, stanceAt, type AnyNpcClip, type NpcClip } from './clips';
+import { mesh2MotionDuration, sampleMesh2MotionClip } from './mesh2motion';
 import { shareOf, type MoveState, type Mover } from './Mover';
 import type { Stance, Turn } from './Stance';
 import { STEP, gaitOf, inForm, tailWave } from './forms';
@@ -35,7 +36,7 @@ const HUMAN_LEG = 0.809;
 const HUMAN_PACE = 1.28;
 const HUMAN_RUN = 3.3;
 
-export interface MotionState extends MoveState<NpcClip> {
+export interface MotionState extends MoveState<AnyNpcClip> {
   readonly acceleration?: number;
   readonly focusDistance?: number;
   readonly ground?: Footing;
@@ -47,7 +48,7 @@ export interface MotionState extends MoveState<NpcClip> {
 }
 
 /** How one body moves. Knows nothing of time but what it is told, so any moment can be asked for in any order. */
-export class NpcMotion implements Mover<NpcClip> {
+export class NpcMotion implements Mover<AnyNpcClip> {
   private readonly eyes?:EyeTiming;
   private readonly eyeX:number=0;
   public readonly locomotion?: LocomotionProfile;
@@ -109,7 +110,8 @@ export class NpcMotion implements Mover<NpcClip> {
     return (speed * gait.stance) / (2 * gait.reach * this.stride(clip, speed) * this.legLength);
   }
 
-  public seconds(clip: NpcClip): number {
+  public seconds(clip: AnyNpcClip): number {
+    if (isMesh2MotionClip(clip)) return mesh2MotionDuration(clip) / (this.dna.manner.energy * (this.dna.appearance?.cadence ?? 1));
     return clip === 'walk' || clip === 'run' ? 1 / this.stepRate(clip, clip === 'walk' ? this.pace : this.runPace) : CLIP_SECONDS[clip] / (this.dna.manner.energy * (this.dna.appearance?.cadence ?? 1));
   }
 
@@ -127,6 +129,11 @@ export class NpcMotion implements Mover<NpcClip> {
   }
 
   public at({ periodic=false, acceleration=0, focusDistance=eyes.fixation, clip, time, phase, speed, gaze = [0, 0], speaking, moods, aperture, ground, attentionAge = 1 }: MotionState): NpcPose {
+    if (isMesh2MotionClip(clip)) {
+      const dur = mesh2MotionDuration(clip);
+      const t = phase !== undefined ? phase * dur : time * this.dna.manner.energy * (this.dna.appearance?.cadence ?? 1);
+      return sampleMesh2MotionClip(clip, t, this.legLength);
+    }
     const { manner, seed } = this.dna;
     const going = clip === 'walk' || clip === 'run';
     const stride = going ? this.stride(clip, speed ?? (clip === 'walk' ? this.pace : this.runPace)) : 1;
@@ -198,7 +205,7 @@ export class NpcMotion implements Mover<NpcClip> {
     return [look[0] + jump(1.7) * 0.5, look[1] + jump(1), 0];
   }
 
-  public breathPhase(clip:NpcClip,p:number):number {
+  public breathPhase(clip:AnyNpcClip,p:number):number {
     const seconds=this.seconds(clip);
     if(seconds<2.5) return 0;
     return p*Math.PI*2*Math.max(1,Math.round(seconds*(0.19+0.04*this.dna.seed+0.16*Number(clip!=='idle'))));

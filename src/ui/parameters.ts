@@ -1,7 +1,7 @@
 import { usesAnatomy } from '../library/NpcRecipe';
 import { STRESSES, creatureOf, dnaOf, lookOf, type Stress, type LineupKind, type Project } from '../app/Project';
 import { LAB, type GroundId, type TimeId } from '../config/labConfig';
-import { CLIMATES, CREATURE_CLIPS, CULTURES, CULTURE_IDS, NPC_BEARDS, NPC_CLIPS, NPC_EARS, NPC_EYES, NPC_HAIR, NPC_LIMITS, NPC_MOODS, NPC_PATTERNS, NPC_PIECES, NPC_SHOULDERS, NPC_SLOTS, NPC_TUSKS, PROFESSIONS, PROFESSION_IDS, RACES, RACE_IDS, normalizeNpcRecipe, type CreatureClip, type NpcClip, type NpcDna, type NpcLevel, type NpcMood, type NpcRecipe, type NpcRecipeInput } from '../library/index';
+import { ALL_NPC_CLIPS, CLIMATES, CREATURE_CLIPS, CULTURES, CULTURE_IDS, NPC_BEARDS, NPC_EARS, NPC_EYES, NPC_HAIR, NPC_LIMITS, NPC_MOODS, NPC_PATTERNS, NPC_PIECES, NPC_SHOULDERS, NPC_SLOTS, NPC_TUSKS, PROFESSIONS, PROFESSION_IDS, RACES, RACE_IDS, normalizeNpcRecipe, type AnyNpcClip, type CreatureClip, type NpcDna, type NpcLevel, type NpcMood, type NpcRecipe, type NpcRecipeInput } from '../library/index';
 import type { ChoiceControl, ColorControl, Control, ControlGroup, Option, RangeControl } from './controls';
 import { creatureGroups, creatureManner } from './creatureParameters';
 import { named, setting, toggle } from './makeControls';
@@ -97,7 +97,7 @@ function motionGroups(project: Project): ControlGroup[] {
   const creature = project.subject === 'creature';
   const doing: Control = creature
     ? { type: 'chips', id: 'clip', label: 'Clip', fixed: true, options: named(CREATURE_CLIPS.filter((clip) => clip !== 'fly' || creatureOf(project).body.wings > 0.05)), read: ({ playing: { creatureClip } }) => creatureClip, write: (next, clip) => playing(next, { creatureClip: clip as CreatureClip }) }
-    : { type: 'chips', id: 'clip', label: 'Clip', fixed: true, options: named(NPC_CLIPS), read: (project) => project.playing.clip, write: (next, clip) => playing(next, { clip: clip as NpcClip }) };
+    : { type: 'chips', id: 'clip', label: 'Clip', fixed: true, options: named(ALL_NPC_CLIPS), read: (project) => project.playing.clip, write: (next, clip) => playing(next, { clip: clip as AnyNpcClip }) };
   return [
     { id: 'clip', tab: 'motion', label: 'Doing', controls: [
       doing,
